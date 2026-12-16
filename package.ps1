@@ -27,6 +27,19 @@ Remove: double-click "Uninstall Vanilla+ Duo.bat".
 Full guide: https://lowluke99.github.io/bo1-vanilla-duo/
 "@ | Set-Content -Encoding utf8 (Join-Path $stage 'READ ME.txt')
 
-Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
+# Compress-Archive and ZipFile.CreateFromDirectory on Windows PowerShell 5.1
+# write backslash entry paths, which some unzip tools mishandle. Write each
+# entry by hand with forward slashes.
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::Open($zip, 'Create')
+try {
+    foreach ($file in Get-ChildItem $stage -Recurse -File) {
+        $name = $file.FullName.Substring($stage.Length + 1) -replace '\\', '/'
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $name) | Out-Null
+    }
+} finally {
+    $archive.Dispose()
+}
 Remove-Item $stage -Recurse -Force
 Write-Host "  built $zip"
