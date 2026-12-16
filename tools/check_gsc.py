@@ -36,6 +36,7 @@ INCLUDE_MAP = {
     "maps\\_utility": "_utility.gsc",
     "common_scripts\\utility": "cs_utility.gsc",
     "maps\\_zombiemode_utility": "_zombiemode_utility.gsc",
+    "maps\\_hud_util": "_hud_util.gsc",
 }
 
 FUNC_DEF = re.compile(r"^([A-Za-z_]\w*)\s*\(([^)]*)\)\s*$", re.M)

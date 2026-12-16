@@ -307,7 +307,7 @@
 
   <section id="whats" aria-labelledby="whats-h">
     <h2 id="whats-h"><span class="num">04</span>What's different</h2>
-    <p class="sub">Small changes that only switch on with exactly two players. Solo and 3-4 player games stay stock.</p>
+    <p class="sub">Small changes on top of the stock game. The Thunder Gun tweak only switches on with exactly two players; classes, twists and the boss work in any game.</p>
     <div class="feats">
       <div class="feat">
         <span class="state live">In now</span>
@@ -318,6 +318,16 @@
         <span class="state soon">Coming</span>
         <h3>Stronger Pack-a-Punch</h3>
         <p>Pack-a-Punched M16, AK-74u and MP5K do 2x damage to zombies.</p>
+      </div>
+      <div class="feat">
+        <span class="state live">In now</span>
+        <h3>Pick a starting class</h3>
+        <p>A few seconds after you first spawn, a menu asks each player for a class. <strong>Aim</strong> moves to the next one, <strong>Jump</strong> picks it; after 30 s the highlighted one is picked for you. <strong>Medic</strong>: revives take half the time (stacks with Quick Revive). <strong>Gunner</strong>: starts with an SMG (AK-74u, MP5K, MP40 or M14, whatever the map has), again after a bleed-out respawn. <strong>Tank</strong>: +100 max health, Juggernog included. <strong>Scavenger</strong>: +500 points at pick and 1.25x points for hits and kills.</p>
+      </div>
+      <div class="feat">
+        <span class="state live">In now</span>
+        <h3>Round twist every 5 rounds</h3>
+        <p>Rounds 5, 10, 15 and so on get one random twist for that round: <strong>Sprint Round</strong>, <strong>Glass Zombies</strong> (half health), <strong>Iron Zombies</strong> (1.5x health, +1000 points each if you survive the round), <strong>Double Points</strong>, <strong>Insta-Kill</strong> or a <strong>Supply Drop</strong> Max Ammo. Never the same one twice in a row. A dog round pushes the twist to the next round; dogs and the boss are never changed.</p>
       </div>
       <div class="feat wide">
         <span class="state live">In now</span>
@@ -362,6 +372,19 @@
         <tr><td><code>vd_tg_reset</code></td><td></td><td>Shortcut: re-arm the pity.</td></tr>
         <tr><td><code>vd_tg_status</code></td><td></td><td>Shortcut: print the current state.</td></tr>
         <tr><td><code>vd_points</code></td><td></td><td>Shortcut: give every player N points.</td></tr>
+        <tr><td><code>vd_class</code></td><td>1</td><td>Starting class menu on/off. 0 before the map loads = stock.</td></tr>
+        <tr><td><code>vd_class_time</code></td><td>30</td><td>Seconds to pick a class.</td></tr>
+        <tr><td><code>vd_class_medic</code></td><td>0.5</td><td>Medic revive time multiplier.</td></tr>
+        <tr><td><code>vd_class_tank_hp</code></td><td>100</td><td>Tank extra max health.</td></tr>
+        <tr><td><code>vd_class_scav_start</code></td><td>500</td><td>Scavenger one-time bonus points.</td></tr>
+        <tr><td><code>vd_class_scav_mult</code></td><td>1.25</td><td>Scavenger multiplier on earned points.</td></tr>
+        <tr><td><code>vd_class_pick</code></td><td></td><td>Shortcut: open the class menu again for everyone.</td></tr>
+        <tr><td><code>vd_class_status</code></td><td></td><td>Shortcut: print every player's class and health.</td></tr>
+        <tr><td><code>vd_twist</code></td><td>1</td><td>Round twists on/off.</td></tr>
+        <tr><td><code>vd_twist_every</code></td><td>5</td><td>A twist every N rounds.</td></tr>
+        <tr><td><code>vd_twist_payday</code></td><td>1000</td><td>Iron Zombies points per surviving player.</td></tr>
+        <tr><td><code>vd_twist_now</code></td><td></td><td>Shortcut: start a twist now (sprint, glass, iron, double, insta, supply or random).</td></tr>
+        <tr><td><code>vd_twist_status</code></td><td></td><td>Shortcut: print the current twist and the next twist round.</td></tr>
         <tr><td><code>vd_boss</code></td><td>1</td><td>Boss after dog rounds on/off. 0 = stock Max Ammo, no boss.</td></tr>
         <tr><td><code>vd_boss_hp</code></td><td>10</td><td>Boss health = this x a normal zombie that round.</td></tr>
         <tr><td><code>vd_boss_tgcap</code></td><td>0.15</td><td>Most of its max health one Thunder Gun blast can take.</td></tr>
@@ -401,6 +424,17 @@
       <li><h4>Instant boss / vanilla</h4>
         <div class="console"><span>set vd_boss_spawn 1</span><button class="copy" type="button" data-copy="set vd_boss_spawn 1">Copy</button></div>
         <p>Spawns one now. For stock dog rounds: <code>set vd_boss 0; map_restart</code>.</p></li>
+    </ol>
+
+    <h3 style="font:700 1.4rem/1 var(--font-head);text-transform:uppercase;margin:2.2rem 0 0">Class + twist test (any map, solo is fine)</h3>
+    <ol class="steps">
+      <li><h4>Pick a class</h4><p>After spawning, the <code>CHOOSE YOUR CLASS</code> menu appears. Aim to move, Jump to pick. You see <code>Class: ...</code>. Gunner gets the SMG right away; Scavenger's score jumps by 500.</p></li>
+      <li><h4>Check it</h4>
+        <div class="console"><span>set vd_class_status 1</span><button class="copy" type="button" data-copy="set vd_class_status 1">Copy</button></div>
+        <p>Tank shows <code>hp 200/200</code> (260 with Juggernog). Re-open the menu with <code>set vd_class_pick 1</code>.</p></li>
+      <li><h4>Force a twist</h4>
+        <div class="console"><span>set vd_twist_now sprint</span><button class="copy" type="button" data-copy="set vd_twist_now sprint">Copy</button></div>
+        <p><code>ROUND TWIST: SPRINT ROUND</code> appears and every zombie sprints until the round ends. Try <code>glass</code>, <code>iron</code>, <code>double</code>, <code>insta</code>, <code>supply</code>.</p></li>
     </ol>
   </section>
 

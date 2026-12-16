@@ -16,6 +16,8 @@ stock.
 | 2 | Friend can join | none | pending test |
 | 3 | Stronger PaP for M16 / AK-74u / MP5K | | not started |
 | 4 | Boss zombie after dog rounds (no Max Ammo from dogs; boss drops it) | `vd_boss.gsc` | built, untested in game |
+| 5 | Starting class per player: Medic, Gunner, Tank, Scavenger | `vd_class.gsc` | built, untested in game |
+| 6 | Random round twist every 5 rounds | `vd_twist.gsc` | built, untested in game |
 
 ## Install (host PC)
 
@@ -77,6 +79,59 @@ not hooked: the Max Ammo drop lives in the map-only monkey script.
 | `vd_boss_dogs` | | Shortcut: next round is dogs, current round ends now |
 | `vd_boss_spawn` | | Shortcut: spawn a boss now |
 | `vd_boss_status` | | Shortcut: print state |
+
+## Goal 5 - Starting class
+
+A few seconds after a player first spawns, a menu shows four classes. AIM (ADS) moves to the next
+class, JUMP locks it in. When the `vd_class_time` countdown ends the highlighted class is locked
+in. Works with any player count; the friend needs nothing installed (GSC runs on the host).
+
+- **Medic**: revives take `vd_class_medic` x the time (default 0.5, stacks with Quick Revive).
+  Hook: `replacefunc` on `maps\_laststand::revive_do_revive`, stock body with the time scaled.
+- **Gunner**: gets an SMG next to the M1911: the first of AK-74u, MP5K, MP40, M14 that the map
+  includes. Given again after a bleed-out respawn. Never pushes a player past two guns.
+- **Tank**: `vd_class_tank_hp` extra max health (default +100: 200 base, 260 with Juggernog). A
+  watcher re-applies it after Juggernog, losing Juggernog and last stand.
+- **Scavenger**: `vd_class_scav_start` points once at pick (default 500), and
+  `vd_class_scav_mult` x the points from `player_add_points` (hits, kills, repairs, powerups;
+  default 1.25, rounded up to 5). Refunds and other direct score changes are not boosted. Hook:
+  `replacefunc` on `maps\_zombiemode_score::player_add_points`, stock body plus the bonus.
+
+| Dvar | Default | Meaning |
+|------|---------|---------|
+| `vd_class` | 1 | Goal 5 on/off. 0 before the map loads = stock. |
+| `vd_class_time` | 30 | Seconds to pick |
+| `vd_class_medic` | 0.5 | Medic revive time multiplier |
+| `vd_class_tank_hp` | 100 | Tank extra max health |
+| `vd_class_scav_start` | 500 | Scavenger one-time bonus points |
+| `vd_class_scav_mult` | 1.25 | Scavenger earned points multiplier |
+| `vd_class_pick` | | Shortcut: open the menu again for every player |
+| `vd_class_status` | | Shortcut: print every player's class and health |
+
+## Goal 6 - Round twist every 5 rounds
+
+Rounds 5, 10, 15 ... get one random twist for that round (never the same one twice in a row). If
+the round is a dog round, the twist moves to the next round. Only plain zombies (`animname`
+`zombie`) are changed: dogs, the boss and map special enemies are not. When the round ends
+everything is put back; a Double Points or Insta-Kill powerup that is still running keeps running.
+No `replacefunc`.
+
+| Twist | Effect |
+|-------|--------|
+| `sprint` | Every zombie sprints (crawlers keep crawling) |
+| `glass` | Zombies have half health |
+| `iron` | Zombies have 1.5x health; every player standing at round end gets `vd_twist_payday` points |
+| `double` | Double points all round |
+| `insta` | Insta-kill all round (the boss stays immune) |
+| `supply` | A Max Ammo drops at a random player |
+
+| Dvar | Default | Meaning |
+|------|---------|---------|
+| `vd_twist` | 1 | Goal 6 on/off |
+| `vd_twist_every` | 5 | A twist every N rounds |
+| `vd_twist_payday` | 1000 | Iron Zombies points per surviving player |
+| `vd_twist_now` | | Shortcut: start a twist now (a name above, or `random`) |
+| `vd_twist_status` | | Shortcut: print state |
 
 ## Development
 
