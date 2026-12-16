@@ -1,5 +1,7 @@
 # Vanilla+ Duo
 
+**Setup guide (friend + host): https://lowluke99.github.io/bo1-vanilla-duo/**
+
 Small Black Ops 1 Zombies tweaks for a 2-player co-op night on Plutonium T5. GSC scripts only: no
 mod.ff, no Mod Tools, no new assets. Private Plutonium games only.
 
