@@ -16,6 +16,7 @@ stock.
 | 2 | Friend can join | none | pending test |
 | 3 | Stronger PaP for M16 / AK-74u / MP5K | | not started |
 | 4 | Boss zombie after dog rounds (no Max Ammo from dogs; boss drops it) | `vd_boss.gsc` | built, untested in game |
+| 5 | 4 starter classes + one Thunder Gun per player | `vd_classes.gsc`, `vd_thundergun.gsc` | built, untested in game |
 
 ## Install (host PC)
 
@@ -30,6 +31,23 @@ Download: https://github.com/LowLuke99/bo1-vanilla-duo/releases/latest/download/
 
 To remove: `Uninstall Vanilla+ Duo.bat`. To also bring OVERDRIVE back, run
 `powershell -ExecutionPolicy Bypass -File uninstall.ps1 -RestoreOverdrive`.
+
+## Starter classes
+
+`vd_classes.gsc`. Each player picks a class when they first spawn: [FIRE] next, [AIM] back,
+[USE] pick. After `vd_class_time` seconds (default 15) the class on screen is used.
+
+| Class | Start bonus | Fallback when the map lacks it |
+|-------|-------------|--------------------------------|
+| Rifleman | M14 | +500 points |
+| Shotgunner | Olympia (`rottweil72_zm`), else Stakeout | +500 points |
+| Medic | Quick Revive (lost on down, like a bought one) | +500 points (no QR machine, e.g. Nacht) |
+| Banker | +1000 points | - |
+
+| Dvar | Default | Meaning |
+|------|---------|---------|
+| `vd_classes` | 1 | Picker on/off, read at map start |
+| `vd_class_time` | 15 | Seconds to pick |
 
 ## Goal 1 - Thunder Gun
 
@@ -51,6 +69,7 @@ Ascension, Nacht der Untoten), and exactly 2 players are in the game.
 | `vd_tg` | 1 | Goal 1 on/off. Set to 0 before the map loads for the stock box function. |
 | `vd_tg_mult` | 2 | Thunder Gun weight multiplier |
 | `vd_tg_pity` | 15 | Pity box hit. 0 = no pity. |
+| `vd_tg_multi` | 1 | 1 = each player can own a Thunder Gun (stock limit is 1 per game). Any player count. |
 | `vd_debug` | 0 | 1 = print odds + pity counter on every spin |
 | `vd_tg_solotest` | 0 | 1 = treat a solo game as 2 players (testing) |
 | `vd_tg_hits` | | Console shortcut: set the hit counter, e.g. `14` |

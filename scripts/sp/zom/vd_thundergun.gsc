@@ -12,11 +12,15 @@
 //    * Pity: box hit number vd_tg_pity (default 15), counted across both
 //      players, gives the Thunder Gun if nobody has owned it yet. Once per game.
 //      The teddy bear cannot appear on that one spin.
+//    * Multi: with vd_tg_multi 1 the stock "only one Thunder Gun in the game"
+//      limit is lifted, so every player can roll their own. Works with any
+//      player count. Nobody can hold two.
 //
 //  Dvars (set in console before or during a game):
 //    vd_tg 1|0            on / off (0 = stock box, needs a map restart to unhook)
 //    vd_tg_mult 2         Thunder Gun weight multiplier
 //    vd_tg_pity 15        pity box hit (0 = no pity)
+//    vd_tg_multi 1|0      1 = each player can own a Thunder Gun (stock = 1 total)
 //    vd_debug 0|1         print box odds + pity counter on every spin
 //  Test shortcuts (host console):
 //    vd_tg_solotest 1     treat a solo game as 2 players
@@ -61,6 +65,7 @@ vd_tg_boot()
 	vd_tg_dvar_default( "vd_tg", "1" );
 	vd_tg_dvar_default( "vd_tg_mult", "2" );
 	vd_tg_dvar_default( "vd_tg_pity", "15" );
+	vd_tg_dvar_default( "vd_tg_multi", "1" );
 	vd_tg_dvar_default( "vd_debug", "0" );
 	vd_tg_dvar_default( "vd_tg_solotest", "0" );
 	SetDvar( "vd_tg_hits", "" );
@@ -253,7 +258,14 @@ vd_tg_choose_weapon( player )
 				toggle_weapons_in_use += count;
 			}
 
-			if( count >= level.limited_weapons[keys2[q]] )
+			// VD: lift the one-per-game Thunder Gun limit (one per player)
+			limit = level.limited_weapons[keys2[q]];
+			if ( keys2[q] == "thundergun_zm" && GetDvarInt( "vd_tg_multi" ) == 1 && players.size > limit )
+			{
+				limit = players.size;
+			}
+
+			if( count >= limit )
 			{
 				filtered = array_remove( filtered, keys2[q] );
 			}
@@ -460,5 +472,5 @@ vd_tg_print_status()
 		pity = "not needed (owned)";
 	}
 	iprintln( "^3VD box^7 boost " + state + "  players " + get_players().size + "  map has TG " + vd_tg_map_has_it() );
-	iprintln( "^3VD box^7 hit " + level.vd_tg_hits + "/" + GetDvarInt( "vd_tg_pity" ) + "  pity " + pity + "  x" + vd_tg_mult() );
+	iprintln( "^3VD box^7 hit " + level.vd_tg_hits + "/" + GetDvarInt( "vd_tg_pity" ) + "  pity " + pity + "  x" + vd_tg_mult() + "  multi " + GetDvarInt( "vd_tg_multi" ) );
 }
