@@ -11,7 +11,7 @@ if (Test-Path $zip)   { Remove-Item $zip -Force }
 New-Item -ItemType Directory -Force (Join-Path $stage 'scripts\sp\zom') | Out-Null
 
 Copy-Item (Join-Path $root 'scripts\sp\zom\vd_*.gsc') (Join-Path $stage 'scripts\sp\zom')
-foreach ($f in 'Install Vanilla+ Duo.bat', 'Uninstall Vanilla+ Duo.bat', 'install.ps1', 'uninstall.ps1') {
+foreach ($f in 'Install Vanilla+ Duo.bat', 'Uninstall Vanilla+ Duo.bat', 'Play LAN (no account).bat', 'install.ps1', 'uninstall.ps1') {
     Copy-Item (Join-Path $root $f) $stage
 }
 @"

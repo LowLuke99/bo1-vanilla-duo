@@ -250,6 +250,20 @@
     <h2 id="help-h"><span class="num">03</span>Not working?</h2>
     <p class="sub">Try these in order.</p>
 
+    <details open>
+      <summary>Forum won't load / no Plutonium account (LAN mode)</summary>
+      <div class="body">
+        <p>Plutonium's <strong>LAN mode</strong> needs no forum account and no login. Both players use it.</p>
+        <p><strong>1.</strong> Run <code>plutonium.exe</code> from <a href="https://plutonium.pw" target="_blank" rel="noopener">plutonium.pw</a> once so it downloads its files. Close it at the login screen.</p>
+        <p><strong>2.</strong> Not in the same house? Both install <a href="https://www.radmin-vpn.com" target="_blank" rel="noopener">Radmin VPN</a> (free). The host clicks <strong>Network, Create network</strong>; the friend clicks <strong>Network, Join network</strong> with the same name and password. Same Wi-Fi? Skip this step.</p>
+        <p><strong>3.</strong> Both run <code>Play LAN (no account).bat</code> from the <a href="https://github.com/LowLuke99/bo1-vanilla-duo/releases/latest/download/VanillaPlusDuo.zip">mod zip</a> and type a name. It starts Black Ops with <code>-lan</code>. If your game isn't in the default Steam folder, open the .bat in Notepad and fix the <code>GAME=</code> line.</p>
+        <p><strong>4.</strong> Host: Zombies, then start the map (Solo works; the friend joins into it).</p>
+        <p><strong>5.</strong> Friend: open the console with <kbd>~</kbd> and connect to the host's IP: the <strong>Radmin VPN</strong> IP shown next to the host's name (starts with <code>26.</code>), or the host's <code>ipconfig</code> IPv4 on the same Wi-Fi.</p>
+        <div class="console"><span>connect 26.x.x.x</span><button class="copy" type="button" data-copy="connect 26.">Copy</button></div>
+        <p>If it times out, allow Black Ops / Plutonium through Windows Firewall on the host when Windows asks.</p>
+      </div>
+    </details>
+
     <details>
       <summary>The invite never arrives</summary>
       <div class="body">
