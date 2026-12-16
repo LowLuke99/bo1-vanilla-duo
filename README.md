@@ -1,6 +1,6 @@
 # Vanilla+ Duo
 
-**Setup guide (friend + host): https://lowluke99.github.io/bo1-vanilla-duo/**
+**Setup guide (friend + host): https://lowluke99.github.io/bo1-vanilla-duo/** · Quick version: [SETUP.md](SETUP.md)
 
 Small Black Ops 1 Zombies tweaks for a 2-player co-op night on Plutonium T5. GSC scripts only: no
 mod.ff, no Mod Tools, no new assets. Private Plutonium games only.
@@ -17,7 +17,6 @@ stock.
 | 3 | Stronger PaP for M16 / AK-74u / MP5K | | not started |
 | 4 | Boss zombie after dog rounds (no Max Ammo from dogs; boss drops it) | `vd_boss.gsc` | built, untested in game |
 | 5 | Starting class per player: Medic, Gunner, Tank, Scavenger | `vd_class.gsc` | built, untested in game |
-| 6 | Random round twist every 5 rounds | `vd_twist.gsc` | built, untested in game |
 
 ## Install (host PC)
 
@@ -107,31 +106,6 @@ in. Works with any player count; the friend needs nothing installed (GSC runs on
 | `vd_class_scav_mult` | 1.25 | Scavenger earned points multiplier |
 | `vd_class_pick` | | Shortcut: open the menu again for every player |
 | `vd_class_status` | | Shortcut: print every player's class and health |
-
-## Goal 6 - Round twist every 5 rounds
-
-Rounds 5, 10, 15 ... get one random twist for that round (never the same one twice in a row). If
-the round is a dog round, the twist moves to the next round. Only plain zombies (`animname`
-`zombie`) are changed: dogs, the boss and map special enemies are not. When the round ends
-everything is put back; a Double Points or Insta-Kill powerup that is still running keeps running.
-No `replacefunc`.
-
-| Twist | Effect |
-|-------|--------|
-| `sprint` | Every zombie sprints (crawlers keep crawling) |
-| `glass` | Zombies have half health |
-| `iron` | Zombies have 1.5x health; every player standing at round end gets `vd_twist_payday` points |
-| `double` | Double points all round |
-| `insta` | Insta-kill all round (the boss stays immune) |
-| `supply` | A Max Ammo drops at a random player |
-
-| Dvar | Default | Meaning |
-|------|---------|---------|
-| `vd_twist` | 1 | Goal 6 on/off |
-| `vd_twist_every` | 5 | A twist every N rounds |
-| `vd_twist_payday` | 1000 | Iron Zombies points per surviving player |
-| `vd_twist_now` | | Shortcut: start a twist now (a name above, or `random`) |
-| `vd_twist_status` | | Shortcut: print state |
 
 ## Development
 

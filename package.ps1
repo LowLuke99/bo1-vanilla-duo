@@ -14,6 +14,8 @@ Copy-Item (Join-Path $root 'scripts\sp\zom\vd_*.gsc') (Join-Path $stage 'scripts
 foreach ($f in 'Install Vanilla+ Duo.bat', 'Uninstall Vanilla+ Duo.bat', 'Play LAN (no account).bat', 'install.ps1', 'uninstall.ps1') {
     Copy-Item (Join-Path $root $f) $stage
 }
+# The quick setup guide, as a .txt so it opens in Notepad.
+Copy-Item (Join-Path $root 'SETUP.md') (Join-Path $stage 'SETUP GUIDE.txt')
 @"
 VANILLA+ DUO - Black Ops 1 Zombies tweaks for Plutonium T5
 
@@ -23,6 +25,7 @@ Only the HOST needs this. If you are joining a friend's game, you can skip it.
 2. Start Plutonium > Black Ops > Zombies and load a map.
 3. "Vanilla+ Duo loaded" appears top-left a few seconds after you spawn.
 
+Step-by-step for both players: open "SETUP GUIDE.txt".
 Remove: double-click "Uninstall Vanilla+ Duo.bat".
 Full guide: https://lowluke99.github.io/bo1-vanilla-duo/
 "@ | Set-Content -Encoding utf8 (Join-Path $stage 'READ ME.txt')
