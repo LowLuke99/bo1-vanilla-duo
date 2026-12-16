@@ -317,7 +317,7 @@
       <div class="feat">
         <span class="state live">In now</span>
         <h3>4 starter classes</h3>
-        <p>When you spawn, pick a class: <b>Rifleman</b> (M14), <b>Shotgunner</b> (Olympia), <b>Medic</b> (free Quick Revive) or <b>Banker</b> (+1000 points). [FIRE] next, [AIM] back, [USE] pick. 15 seconds, then it keeps what's on screen. If a map lacks the item, you get +500 points instead.</p>
+        <p>When you spawn, pick a class: <b>Tank</b> (200 health, 300 with Juggernog, 10% slower), <b>Speedy</b> (moves 20% faster), <b>Medic</b> (free Quick Revive + 750 points) or <b>Banker</b> (+1500 points and 25% more points all game). [FIRE] next, [AIM] back, [USE] pick. 15 seconds, then it keeps what's on screen. Medic on a map with no Quick Revive gets +1250 points instead.</p>
       </div>
       <div class="feat">
         <span class="state soon">Coming</span>
@@ -364,6 +364,10 @@
         <tr><td><code>vd_tg_multi</code></td><td>1</td><td>1 = each player can own a Thunder Gun. 0 = stock, one per game.</td></tr>
         <tr><td><code>vd_classes</code></td><td>1</td><td>Starter class picker on/off (read at map start).</td></tr>
         <tr><td><code>vd_class_time</code></td><td>15</td><td>Seconds to pick a class.</td></tr>
+        <tr><td><code>vd_tank_hp</code></td><td>200</td><td>Tank max health without Juggernog (stock 100).</td></tr>
+        <tr><td><code>vd_tank_speed</code></td><td>0.9</td><td>Tank move speed scale.</td></tr>
+        <tr><td><code>vd_speedy_speed</code></td><td>1.2</td><td>Speedy move speed scale.</td></tr>
+        <tr><td><code>vd_banker_bonus</code></td><td>25</td><td>Banker's extra percent on every point earned.</td></tr>
         <tr><td><code>vd_debug</code></td><td>0</td><td>1 = print odds and the pity counter on every spin.</td></tr>
         <tr><td><code>vd_tg_solotest</code></td><td>0</td><td>1 = treat a solo game as 2 players, for testing.</td></tr>
         <tr><td><code>vd_tg_hits</code></td><td></td><td>Shortcut: set the box hit counter, e.g. 14.</td></tr>

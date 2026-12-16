@@ -37,17 +37,21 @@ To remove: `Uninstall Vanilla+ Duo.bat`. To also bring OVERDRIVE back, run
 `vd_classes.gsc`. Each player picks a class when they first spawn: [FIRE] next, [AIM] back,
 [USE] pick. After `vd_class_time` seconds (default 15) the class on screen is used.
 
-| Class | Start bonus | Fallback when the map lacks it |
-|-------|-------------|--------------------------------|
-| Rifleman | M14 | +500 points |
-| Shotgunner | Olympia (`rottweil72_zm`), else Stakeout | +500 points |
-| Medic | Quick Revive (lost on down, like a bought one) | +500 points (no QR machine, e.g. Nacht) |
-| Banker | +1000 points | - |
+| Class | Bonus |
+|-------|-------|
+| Tank | 200 max health (Juggernog on top: 300), moves 10% slower |
+| Speedy | Moves 20% faster |
+| Medic | Quick Revive (lost on down, like a bought one) + 750 points. No QR machine (Nacht): +1250 points |
+| Banker | +1500 points, and 25% extra on every point earned all game |
 
 | Dvar | Default | Meaning |
 |------|---------|---------|
 | `vd_classes` | 1 | Picker on/off, read at map start |
 | `vd_class_time` | 15 | Seconds to pick |
+| `vd_tank_hp` | 200 | Tank max health without Juggernog |
+| `vd_tank_speed` | 0.9 | Tank move speed scale |
+| `vd_speedy_speed` | 1.2 | Speedy move speed scale |
+| `vd_banker_bonus` | 25 | Banker extra percent on earned points |
 
 ## Goal 1 - Thunder Gun
 

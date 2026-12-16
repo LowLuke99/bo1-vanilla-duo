@@ -2,13 +2,12 @@
 //  VANILLA+ DUO  -  Black Ops 1 Zombies tweaks for Plutonium T5
 //  vd_classes.gsc : 4 starter classes, picked by each player at game start
 //
-//      RIFLEMAN    starts with an M14
-//      SHOTGUNNER  starts with an Olympia (Stakeout if the map has no Olympia)
-//      MEDIC       starts with Quick Revive (lost on down, like a bought perk)
-//      BANKER      starts with +1000 points
+//      TANK    200 max health (Juggernog adds on top: 300), moves 10% slower
+//      SPEEDY  moves 20% faster
+//      MEDIC   Quick Revive (lost on down, like a bought perk) + 750 points
+//      BANKER  +1500 points, and earns 25% more points all game
 //
-//  If the map lacks the class item (no Quick Revive machine, no M14...), the
-//  class gives +500 points instead, so nobody starts empty-handed.
+//  Medic on a map with no Quick Revive machine (Nacht) gets +1250 points.
 //
 //  Picker: shows when you first spawn.
 //      [FIRE] next   [AIM] back   [USE] pick
@@ -16,8 +15,12 @@
 //  A player who joins mid-game gets the picker when they first spawn.
 //
 //  Dvars:
-//    vd_classes 1|0      on / off (read at map start)
-//    vd_class_time 15    picker time in seconds
+//    vd_classes 1|0       on / off (read at map start)
+//    vd_class_time 15     picker time in seconds
+//    vd_tank_hp 200       Tank max health without Juggernog (stock 100)
+//    vd_tank_speed 0.9    Tank move speed scale
+//    vd_speedy_speed 1.2  Speedy move speed scale
+//    vd_banker_bonus 25   Banker extra percent on every point earned
 // ============================================================================
 
 #include maps\_utility;
@@ -50,6 +53,10 @@ vd_cls_boot()
 
 	vd_cls_dvar_default( "vd_classes", "1" );
 	vd_cls_dvar_default( "vd_class_time", "15" );
+	vd_cls_dvar_default( "vd_tank_hp", "200" );
+	vd_cls_dvar_default( "vd_tank_speed", "0.9" );
+	vd_cls_dvar_default( "vd_speedy_speed", "1.2" );
+	vd_cls_dvar_default( "vd_banker_bonus", "25" );
 
 	if ( GetDvarInt( "vd_classes" ) != 1 )
 	{
@@ -78,13 +85,12 @@ vd_cls_dvar_default( name, value )
 //  Class table
 // ---------------------------------------------------------------------------
 
-vd_cls_add( list, id, name, desc, weapons )
+vd_cls_add( list, id, name, desc )
 {
 	c = SpawnStruct();
 	c.id = id;
 	c.name = name;
 	c.desc = desc;
-	c.weapons = weapons;
 	list[ list.size ] = c;
 	return list;
 }
@@ -92,22 +98,10 @@ vd_cls_add( list, id, name, desc, weapons )
 vd_cls_build()
 {
 	list = [];
-
-	w = [];
-	w[0] = "m14_zm";
-	list = vd_cls_add( list, "rifleman", "RIFLEMAN", "Starts with an M14", w );
-
-	w = [];
-	w[0] = "rottweil72_zm";
-	w[1] = "ithaca_zm";
-	list = vd_cls_add( list, "shotgunner", "SHOTGUNNER", "Starts with an Olympia", w );
-
-	w = [];
-	list = vd_cls_add( list, "medic", "MEDIC", "Starts with Quick Revive", w );
-
-	w = [];
-	list = vd_cls_add( list, "banker", "BANKER", "Starts with +1000 points", w );
-
+	list = vd_cls_add( list, "tank", "TANK", "200 health, 10% slower" );
+	list = vd_cls_add( list, "speedy", "SPEEDY", "Moves 20% faster" );
+	list = vd_cls_add( list, "medic", "MEDIC", "Quick Revive + 750 points" );
+	list = vd_cls_add( list, "banker", "BANKER", "+1500 points, +25% points all game" );
 	return list;
 }
 
@@ -153,6 +147,7 @@ vd_cls_player_init()
 
 vd_cls_apply( c )
 {
+	self endon( "disconnect" );
 	self.vd_class = c.id;
 
 	// Downed while picking: wait until revived (or respawned next round).
@@ -161,52 +156,52 @@ vd_cls_apply( c )
 		wait 0.5;
 	}
 
-	given = false;
 	switch ( c.id )
 	{
-		case "rifleman":
-		case "shotgunner":
-			given = self vd_cls_give_weapon( c );
+		case "tank":
+			self.vd_speed = vd_cls_clamp( GetDvarFloat( "vd_tank_speed" ), 0.5, 1.5 );
+			self thread vd_cls_speed_watch();
+			self thread vd_cls_tank_watch();
+			break;
+
+		case "speedy":
+			self.vd_speed = vd_cls_clamp( GetDvarFloat( "vd_speedy_speed" ), 0.5, 1.5 );
+			self thread vd_cls_speed_watch();
 			break;
 
 		case "medic":
-			given = self vd_cls_give_revive();
+			if ( self vd_cls_give_revive() )
+			{
+				self maps\_zombiemode_score::add_to_player_score( 750 );
+			}
+			else
+			{
+				self maps\_zombiemode_score::add_to_player_score( 1250 );
+				self iPrintLnBold( "^3MEDIC^7 - no Quick Revive on this map, +1250 points instead" );
+				return;
+			}
 			break;
 
 		case "banker":
-			self maps\_zombiemode_score::add_to_player_score( 1000 );
-			given = true;
+			self maps\_zombiemode_score::add_to_player_score( 1500 );
+			self thread vd_cls_banker_watch();
 			break;
 	}
 
-	if ( given )
-	{
-		self iPrintLnBold( "^3" + c.name + "^7 - " + c.desc );
-	}
-	else
-	{
-		self maps\_zombiemode_score::add_to_player_score( 500 );
-		self iPrintLnBold( "^3" + c.name + "^7 - not on this map, +500 points instead" );
-	}
+	self iPrintLnBold( "^3" + c.name + "^7 - " + c.desc );
 }
 
-vd_cls_give_weapon( c )
+vd_cls_clamp( value, low, high )
 {
-	for ( i = 0; i < c.weapons.size; i++ )
+	if ( value < low )
 	{
-		weapon = c.weapons[i];
-		if ( !maps\_zombiemode_weapons::is_weapon_included( weapon ) )
-		{
-			continue;
-		}
-		if ( !self HasWeapon( weapon ) )
-		{
-			self maps\_zombiemode_weapons::weapon_give( weapon );
-		}
-		self SwitchToWeapon( weapon );
-		return true;
+		return low;
 	}
-	return false;
+	if ( value > high )
+	{
+		return high;
+	}
+	return value;
 }
 
 // Only on maps with a Quick Revive machine: the perk icon is precached there.
@@ -228,6 +223,77 @@ vd_cls_give_revive()
 		}
 	}
 	return false;
+}
+
+// ---------------------------------------------------------------------------
+//  Class effects
+// ---------------------------------------------------------------------------
+
+// Move speed. Set again after every respawn. moveSpeedScale is the value
+// Shangri-La's water puts back when you leave it.
+vd_cls_speed_watch()
+{
+	self endon( "disconnect" );
+	for ( ;; )
+	{
+		self.moveSpeedScale = self.vd_speed;
+		self SetMoveSpeedScale( self.vd_speed );
+		self waittill( "spawned_player" );
+		wait 0.5;
+	}
+}
+
+// Max health. Stock code resets it on respawn and when Juggernog is lost,
+// so keep putting it back. With Juggernog: Juggernog health + the Tank bonus.
+vd_cls_tank_watch()
+{
+	self endon( "disconnect" );
+	for ( ;; )
+	{
+		if ( self.sessionstate == "playing" && !self maps\_laststand::player_is_in_laststand() )
+		{
+			bonus = GetDvarInt( "vd_tank_hp" ) - 100;
+			if ( bonus < 0 )
+			{
+				bonus = 0;
+			}
+			target = 100 + bonus;
+			if ( self HasPerk( "specialty_armorvest" ) )
+			{
+				target = level.zombie_vars["zombie_perk_juggernaut_health"] + bonus;
+			}
+			if ( self.maxhealth != target )
+			{
+				self SetMaxHealth( target );
+			}
+		}
+		wait 1;
+	}
+}
+
+// Every point the Banker earns pays vd_banker_bonus percent extra, paid out
+// in steps of 10 like stock points. Spending (score going down) is ignored.
+vd_cls_banker_watch()
+{
+	self endon( "disconnect" );
+	last = self.score;
+	carry = 0;
+	for ( ;; )
+	{
+		wait 0.1;
+		delta = self.score - last;
+		if ( delta > 0 )
+		{
+			carry += delta * GetDvarInt( "vd_banker_bonus" ) / 100.0;
+			bonus = int( carry / 10 ) * 10;
+			if ( bonus > 0 )
+			{
+				carry -= bonus;
+				self maps\_zombiemode_score::add_to_player_score( bonus );
+			}
+		}
+		last = self.score;
+	}
 }
 
 // ---------------------------------------------------------------------------
