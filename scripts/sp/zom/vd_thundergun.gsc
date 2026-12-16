@@ -96,6 +96,12 @@ vd_tg_dvar_default( name, value )
 
 vd_tg_announce()
 {
+	// flag_wait errors if the flag does not exist yet, and custom scripts may
+	// start before _zombiemode creates it.
+	while ( !IsDefined( level.flag ) || !IsDefined( level.flag["all_players_connected"] ) )
+	{
+		wait 0.5;
+	}
 	flag_wait( "all_players_connected" );
 	wait 5;
 	iprintln( "^3Vanilla+ Duo^7 loaded" );

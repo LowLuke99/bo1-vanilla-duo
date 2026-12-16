@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vanilla+ Duo - BO1 Zombies co-op setup</title>
+<meta name="description" content="How to set up Plutonium T5 and join a Black Ops 1 Zombies co-op game running the Vanilla+ Duo scripts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0c0b;
+    --panel: #171513;
+    --panel-2: #201d1a;
+    --line: #3a332c;
+    --text: #e9e2d6;
+    --muted: #a99f90;
+    --glow: #7dff6a;          /* Element 115 */
+    --glow-dim: #3f8f35;
+    --blood: #c8402c;
+    --warn: #f0b44a;
+    --radius: 6px;
+    --font-head: "Oswald", "Arial Narrow", sans-serif;
+    --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;
+    --font-mono: "IBM Plex Mono", Consolas, monospace;
+    --space-section: clamp(3rem, 2rem + 4vw, 6rem);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; transition: none !important; } }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(125,255,106,.10), transparent 60%),
+      radial-gradient(700px 400px at -10% 30%, rgba(200,64,44,.08), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font: 400 1.03rem/1.65 var(--font-body);
+  }
+  /* film grain */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .06; z-index: 10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  a { color: var(--glow); text-underline-offset: 3px; }
+  a:hover { color: #b6ffab; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--glow); outline-offset: 3px; border-radius: 3px; }
+  .wrap { width: min(980px, 92vw); margin: 0 auto; }
+
+  /* hero */
+  header.hero { padding: clamp(3rem, 2rem + 6vw, 7rem) 0 2.5rem; border-bottom: 1px solid var(--line); }
+  .tag { font: 500 .8rem/1 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--glow); }
+  h1 {
+    font: 700 clamp(2.8rem, 1.2rem + 7vw, 6.2rem)/.92 var(--font-head);
+    text-transform: uppercase; letter-spacing: -.01em; margin: .6rem 0 1rem;
+  }
+  h1 .plus { color: var(--glow); text-shadow: 0 0 24px rgba(125,255,106,.45); }
+  .lede { max-width: 60ch; color: var(--muted); font-size: 1.12rem; margin: 0 0 1.8rem; }
+  .jump { display: flex; flex-wrap: wrap; gap: .8rem; }
+  .btn {
+    display: inline-flex; align-items: center; gap: .5rem;
+    font: 600 .95rem/1 var(--font-body); text-decoration: none;
+    padding: .85rem 1.15rem; border-radius: var(--radius); border: 1px solid var(--line);
+    color: var(--text); background: var(--panel); transition: transform .15s, border-color .15s, background .15s;
+  }
+  .btn:hover { transform: translateY(-2px); border-color: var(--glow-dim); color: var(--text); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { background: var(--glow); color: #0c1a09; border-color: var(--glow); box-shadow: 0 0 0 0 rgba(125,255,106,.4); }
+  .btn.primary:hover { background: #a6ff97; color: #0c1a09; box-shadow: 0 0 28px -4px rgba(125,255,106,.6); }
+
+  /* who-needs-what strip */
+  .split { display: grid; grid-template-columns: 1.15fr .85fr; gap: 1rem; margin: 2.5rem 0 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.3rem 1.4rem; }
+  .card h3 { margin: 0 0 .4rem; font: 700 1.25rem/1.1 var(--font-head); text-transform: uppercase; letter-spacing: .02em; }
+  .card p { margin: 0; color: var(--muted); }
+  .card.you { border-left: 4px solid var(--glow); }
+  .card.host { border-left: 4px solid var(--warn); }
+  @media (max-width: 720px) { .split { grid-template-columns: 1fr; } }
+
+  section { padding: var(--space-section) 0 0; }
+  h2 {
+    font: 700 clamp(1.9rem, 1.2rem + 2.6vw, 3rem)/1 var(--font-head); text-transform: uppercase;
+    margin: 0 0 .5rem; display: flex; align-items: baseline; gap: .8rem;
+  }
+  h2 .num { font: 500 .9rem/1 var(--font-mono); color: var(--glow); letter-spacing: .1em; }
+  .sub { color: var(--muted); margin: 0 0 2rem; max-width: 62ch; }
+
+  /* steps */
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: .9rem; }
+  ol.steps > li {
+    counter-increment: s; position: relative; background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 1.15rem 1.3rem 1.15rem 4.6rem;
+  }
+  ol.steps > li::before {
+    content: counter(s, decimal-leading-zero); position: absolute; left: 1.1rem; top: 1rem;
+    font: 700 2rem/1 var(--font-head); color: var(--glow-dim);
+  }
+  ol.steps > li:hover::before { color: var(--glow); }
+  ol.steps h4 { margin: 0 0 .25rem; font: 600 1.08rem/1.3 var(--font-body); }
+  ol.steps p, ol.steps ul { margin: .25rem 0 0; color: var(--muted); }
+  ol.steps ul { padding-left: 1.1rem; }
+
+  code, kbd { font: 500 .92em var(--font-mono); background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; padding: .08em .38em; color: var(--text); }
+  kbd { border-bottom-width: 2px; }
+
+  /* console blocks with copy */
+  .console {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    background: #070807; border: 1px solid #22301f; border-radius: var(--radius);
+    padding: .75rem .9rem; margin: .6rem 0 0; font: 500 .95rem/1.4 var(--font-mono); color: var(--glow);
+  }
+  .console span::before { content: "> "; color: var(--glow-dim); }
+  .copy {
+    font: 600 .75rem/1 var(--font-body); letter-spacing: .06em; text-transform: uppercase;
+    background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 4px;
+    padding: .45rem .6rem; cursor: pointer; flex-shrink: 0; transition: color .15s, border-color .15s;
+  }
+  .copy:hover { color: var(--glow); border-color: var(--glow-dim); }
+  .copy.done { color: var(--glow); border-color: var(--glow); }
+
+  .note { border-left: 3px solid var(--warn); background: rgba(240,180,74,.06); padding: .9rem 1.1rem; border-radius: 0 var(--radius) var(--radius) 0; margin: 1.4rem 0 0; color: var(--text); }
+  .note strong { color: var(--warn); }
+
+  /* troubleshooting */
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 .7rem; }
+  summary { cursor: pointer; padding: 1rem 1.2rem; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 1rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font: 700 1.3rem/1 var(--font-head); color: var(--glow); }
+  details[open] summary::after { content: "-"; }
+  details .body { padding: 0 1.2rem 1.1rem; color: var(--muted); }
+  details .body p { margin: .4rem 0; }
+
+  /* feature table */
+  .feats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .feat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem 1.3rem; }
+  .feat .state { font: 500 .72rem/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; padding: .3rem .5rem; border-radius: 3px; display: inline-block; margin-bottom: .7rem; }
+  .state.live { background: rgba(125,255,106,.12); color: var(--glow); }
+  .state.soon { background: rgba(169,159,144,.12); color: var(--muted); }
+  .feat h3 { margin: 0 0 .3rem; font: 700 1.2rem/1.15 var(--font-head); text-transform: uppercase; }
+  .feat p { margin: 0; color: var(--muted); font-size: .97rem; }
+  .feat.wide { grid-column: span 2; }
+  @media (max-width: 720px) { .feats { grid-template-columns: 1fr; } .feat.wide { grid-column: auto; } }
+
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; margin-top: 1rem; }
+  th, td { text-align: left; padding: .6rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 600 .78rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  td:first-child { white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+
+  footer { margin: var(--space-section) 0 0; padding: 2rem 0 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="tag">Black Ops 1 Zombies &middot; Plutonium T5 &middot; 2-player co-op</div>
+    <h1>Vanilla<span class="plus">+</span> Duo</h1>
+    <p class="lede">A few small tweaks to stock Zombies for two players. You join a game I host. You only need Black Ops and Plutonium: you install nothing from this mod.</p>
+    <nav class="jump" aria-label="Sections">
+      <a class="btn primary" href="#friend">Friend setup</a>
+      <a class="btn" href="#join">Joining the game</a>
+      <a class="btn" href="#help">Not working?</a>
+      <a class="btn" href="#host">Host notes</a>
+    </nav>
+
+    <div class="split">
+      <div class="card you">
+        <h3>You (joining)</h3>
+        <p>Black Ops (2010) on Steam + Plutonium + a free Plutonium forum account. About 15 minutes, mostly downloading.</p>
+      </div>
+      <div class="card host">
+        <h3>Host</h3>
+        <p>Runs the mod scripts. Every change happens on the host's PC, so the game you join already has them.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="friend" aria-labelledby="friend-h">
+    <h2 id="friend-h"><span class="num">01</span>Friend setup</h2>
+    <p class="sub">Do these once, in order. Steps 2 to 4 follow Plutonium's official <a href="https://plutonium.pw/docs/install/" target="_blank" rel="noopener">install guide</a>.</p>
+
+    <ol class="steps">
+      <li>
+        <h4>Install Call of Duty: Black Ops on Steam</h4>
+        <p>The original <strong>Black Ops (2010)</strong>, not Black Ops III or Cold War. It installs to
+        <code>C:\Program Files (x86)\Steam\steamapps\common\Call of Duty Black Ops</code>.</p>
+        <p>Kino der Toten and Five come with the base game. If we play a DLC map, both of us need that DLC
+        (Ascension is in <em>First Strike</em>).</p>
+      </li>
+      <li>
+        <h4>Make a Plutonium forum account</h4>
+        <p>Register at <a href="https://forum.plutonium.pw/register" target="_blank" rel="noopener">forum.plutonium.pw/register</a>. This is your login for the launcher. It is free.</p>
+      </li>
+      <li>
+        <h4>Download and log in to the launcher</h4>
+        <p>Get it from <a href="https://plutonium.pw" target="_blank" rel="noopener">plutonium.pw</a> (the Download button gives <code>plutonium.exe</code>). Run it and log in with your forum account.</p>
+        <p>If Windows SmartScreen pops up: <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+      </li>
+      <li>
+        <h4>Point it at your game</h4>
+        <p>In the launcher click <strong>Black Ops</strong>, then <strong>SETUP</strong>, and pick the
+        <code>Call of Duty Black Ops</code> folder from step 1. Let it download its files.</p>
+      </li>
+      <li>
+        <h4>Follow the host on the forum</h4>
+        <p>Plutonium's friends list comes from the forum. Open the host's forum profile (ask for the username) and click <strong>Follow</strong>. The host follows you back. Restart the game if the friend does not show up.</p>
+      </li>
+      <li>
+        <h4>Open Black Ops Zombies once</h4>
+        <p>Launcher: <strong>Black Ops</strong>, then <strong>PLAY</strong>, then <strong>Zombies</strong>. If it reaches the menu you are ready.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section id="join" aria-labelledby="join-h">
+    <h2 id="join-h"><span class="num">02</span>Joining the game</h2>
+    <p class="sub">From Plutonium's <a href="https://plutonium.pw/docs/custom-games/" target="_blank" rel="noopener">playing with friends</a> page. For T5 Zombies, invites work from the lobby.</p>
+
+    <ol class="steps">
+      <li>
+        <h4>Both of you: start Zombies</h4>
+        <p>Launch Black Ops through Plutonium and go to Zombies.</p>
+      </li>
+      <li>
+        <h4>Host: open the lobby and invite</h4>
+        <p>Set party privacy to <strong>Open</strong> or <strong>Friends only</strong>, open the friends list and invite you.</p>
+      </li>
+      <li>
+        <h4>You: accept the invite</h4>
+        <p>You land in the host's lobby. The host picks the map and starts.</p>
+      </li>
+      <li>
+        <h4>Check the mod is on</h4>
+        <p>A few seconds after spawning, <strong style="color:var(--warn)">Vanilla+ Duo loaded</strong> appears top-left. Nothing else looks different: the changes are in the box odds, Pack-a-Punch and rounds.</p>
+      </li>
+    </ol>
+
+    <div class="note"><strong>Invite not showing?</strong> Use the direct connect in <a href="#help">Not working?</a> below.</div>
+  </section>
+
+  <section id="help" aria-labelledby="help-h">
+    <h2 id="help-h"><span class="num">03</span>Not working?</h2>
+    <p class="sub">Try these in order.</p>
+
+    <details>
+      <summary>The invite never arrives</summary>
+      <div class="body">
+        <p>Restart the game on both PCs. Check that you follow each other on the forum.</p>
+        <p>Then use direct connect. Open the console with <kbd>~</kbd> (the key under Esc) and type the host's public IP:</p>
+        <div class="console"><span>connect HOST-IP-HERE</span><button class="copy" type="button" data-copy="connect HOST-IP-HERE">Copy</button></div>
+        <p>The host finds the IP in the Plutonium overlay's <strong>Network</strong> tab, or at <a href="https://www.whatismyip.com" target="_blank" rel="noopener">whatismyip.com</a>. Send it privately; don't post it.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Direct connect times out</summary>
+      <div class="body">
+        <p>The host's router has to let you in. The host either turns on <strong>UPnP</strong> on the router and sets the Windows network to <strong>Private</strong>, or port-forwards <code>3074</code> <strong>UDP</strong> to the host PC. Only the host does this.</p>
+        <p>Also check that Windows Firewall or antivirus is not blocking Black Ops / Plutonium on either PC.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Same house / same Wi-Fi</summary>
+      <div class="body">
+        <p>Use the host's local IPv4 address instead (host runs <code>ipconfig</code> in Command Prompt, looks for <em>IPv4 Address</em>, like <code>192.168.1.20</code>). No port forwarding needed.</p>
+        <div class="console"><span>connect 192.168.1.20</span><button class="copy" type="button" data-copy="connect 192.168.1.20">Copy</button></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Launcher says the game folder is wrong</summary>
+      <div class="body">
+        <p>In the launcher open <strong>Game settings</strong> and pick the folder that contains <code>BlackOps.exe</code>. Don't pick <code>C:\</code>. If files seem broken, Plutonium has a <a href="https://plutonium.pw/docs/repair/" target="_blank" rel="noopener">repair guide</a>.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Do I need the mod files too?</summary>
+      <div class="body">
+        <p>No. The mod is GSC scripts, and GSC runs only on the host, which is the server in a co-op game. You join with a normal Plutonium install. If you see the "loaded" message on your screen, it is working for you too.</p>
+      </div>
+    </details>
+  </section>
+
+  <section id="whats" aria-labelledby="whats-h">
+    <h2 id="whats-h"><span class="num">04</span>What's different</h2>
+    <p class="sub">Small changes that only switch on with exactly two players. Solo and 3-4 player games stay stock.</p>
+    <div class="feats">
+      <div class="feat">
+        <span class="state live">In now</span>
+        <h3>Thunder Gun, a bit kinder</h3>
+        <p>About 2x the stock box odds on maps that already have it (Kino der Toten, Ascension, Nacht der Untoten). If neither of us has had it by the 15th box hit (counted across both players), that hit gives it, with no teddy bear. Once per game.</p>
+      </div>
+      <div class="feat">
+        <span class="state soon">Coming</span>
+        <h3>Stronger Pack-a-Punch</h3>
+        <p>Pack-a-Punched M16, AK-74u and MP5K do 2x damage to zombies.</p>
+      </div>
+      <div class="feat wide">
+        <span class="state soon">Coming</span>
+        <h3>Boss after dog rounds</h3>
+        <p>The dog round's Max Ammo is replaced by a glowing, sprinting boss zombie at the start of the next round. It has 10x health and the Thunder Gun can't one-shot it. Killing it drops the Max Ammo.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="host" aria-labelledby="host-h">
+    <h2 id="host-h"><span class="num">05</span>Host notes</h2>
+    <p class="sub">Only the host does this. Everything is in the <a href="https://github.com/LowLuke99/bo1-vanilla-duo" target="_blank" rel="noopener">GitHub repo</a>.</p>
+
+    <ol class="steps">
+      <li>
+        <h4>Install the scripts</h4>
+        <p>Download the repo (<strong>Code</strong>, then <strong>Download ZIP</strong>), unzip it, and run <code>Install Vanilla+ Duo.bat</code>. It copies <code>vd_*.gsc</code> to
+        <code>%LOCALAPPDATA%\Plutonium\storage\t5\scripts\sp\zom\</code>. It moves any OVERDRIVE <code>od_*.gsc</code> scripts aside so the game stays vanilla.</p>
+      </li>
+      <li>
+        <h4>Start a game and look for the message</h4>
+        <p><strong>Vanilla+ Duo loaded</strong> appears top-left a few seconds after you spawn. If it doesn't, open the console and look for a red script error naming a <code>vd_</code> file.</p>
+      </li>
+      <li>
+        <h4>Remove it</h4>
+        <p><code>Uninstall Vanilla+ Duo.bat</code>. To also restore OVERDRIVE, run <code>uninstall.ps1 -RestoreOverdrive</code>.</p>
+      </li>
+    </ol>
+
+    <h3 style="font:700 1.4rem/1 var(--font-head);text-transform:uppercase;margin:2.2rem 0 0">Console dvars</h3>
+    <p class="sub" style="margin:.5rem 0 0">Type these in the host console (<kbd>~</kbd>). Each feature has its own on/off switch.</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Dvar</th><th>Default</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>vd_tg</code></td><td>1</td><td>Thunder Gun tweak on/off. Set to 0 before the map loads for the stock box.</td></tr>
+        <tr><td><code>vd_tg_mult</code></td><td>2</td><td>Thunder Gun box weight multiplier.</td></tr>
+        <tr><td><code>vd_tg_pity</code></td><td>15</td><td>Box hit that guarantees it. 0 = no pity.</td></tr>
+        <tr><td><code>vd_debug</code></td><td>0</td><td>1 = print odds and the pity counter on every spin.</td></tr>
+        <tr><td><code>vd_tg_solotest</code></td><td>0</td><td>1 = treat a solo game as 2 players, for testing.</td></tr>
+        <tr><td><code>vd_tg_hits</code></td><td></td><td>Shortcut: set the box hit counter, e.g. 14.</td></tr>
+        <tr><td><code>vd_tg_reset</code></td><td></td><td>Shortcut: re-arm the pity.</td></tr>
+        <tr><td><code>vd_tg_status</code></td><td></td><td>Shortcut: print the current state.</td></tr>
+        <tr><td><code>vd_points</code></td><td></td><td>Shortcut: give every player N points.</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3 style="font:700 1.4rem/1 var(--font-head);text-transform:uppercase;margin:2.2rem 0 0">5-minute solo test (Kino der Toten)</h3>
+    <ol class="steps" style="margin-top:1rem">
+      <li><h4>Turn on debug and solo test mode</h4>
+        <div class="console"><span>set vd_debug 1; set vd_tg_solotest 1; set vd_points 50000</span><button class="copy" type="button" data-copy="set vd_debug 1; set vd_tg_solotest 1; set vd_points 50000">Copy</button></div>
+        <div class="console"><span>set vd_tg_status 1</span><button class="copy" type="button" data-copy="set vd_tg_status 1">Copy</button></div>
+        <p>Expect <code>boost ON  players 1  map has TG 1</code> and <code>hit 0/15  pity armed  x2</code>.</p></li>
+      <li><h4>Spin the box once</h4><p>Expect a line like <code>VD box hit 1/15  TG 2/31 = 6.4%  x2</code>.</p></li>
+      <li><h4>Force the pity</h4>
+        <div class="console"><span>set vd_tg_hits 14</span><button class="copy" type="button" data-copy="set vd_tg_hits 14">Copy</button></div>
+        <p>Spin again. Expect <code>PITY: Thunder Gun forced, no teddy</code>, then take it and see <code>Thunder Gun now owned - pity off</code>.</p></li>
+      <li><h4>Check solo stays vanilla</h4>
+        <div class="console"><span>set vd_tg_solotest 0; set vd_tg_status 1</span><button class="copy" type="button" data-copy="set vd_tg_solotest 0; set vd_tg_status 1">Copy</button></div>
+        <p>Expect <code>boost OFF</code>. Spins print nothing.</p></li>
+      <li><h4>Pure vanilla</h4>
+        <div class="console"><span>set vd_tg 0; map_restart</span><button class="copy" type="button" data-copy="set vd_tg 0; map_restart">Copy</button></div>
+        <p>Stock box, no prints. Set <code>vd_tg 1</code> again afterwards: dvars stay set until the game closes.</p></li>
+    </ol>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Vanilla+ Duo is a fan-made script tweak for private Plutonium games. It is not affiliated with Activision, Treyarch or Plutonium. It needs a legitimately owned copy of Call of Duty: Black Ops.</p>
+    <p><a href="https://plutonium.pw" target="_blank" rel="noopener">plutonium.pw</a> &middot; <a href="https://plutonium.pw/docs/" target="_blank" rel="noopener">Plutonium docs</a> &middot; <a href="https://github.com/LowLuke99/bo1-vanilla-duo" target="_blank" rel="noopener">Source on GitHub</a></p>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy');
+      var done = function () {
+        btn.textContent = 'Copied';
+        btn.classList.add('done');
+        setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { btn.textContent = 'Select + Ctrl+C'; });
+      } else {
+        btn.textContent = 'Select + Ctrl+C';
+      }
+    });
+  });
+</script>
+</body>
+</html>
