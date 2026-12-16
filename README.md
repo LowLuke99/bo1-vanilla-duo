@@ -15,9 +15,12 @@ stock.
 | 1 | Thunder Gun 2x box odds + pity on hit 15 (2 players only) | `vd_thundergun.gsc` | built, untested in game |
 | 2 | Friend can join | none | pending test |
 | 3 | Stronger PaP for M16 / AK-74u / MP5K | | not started |
-| 4 | Boss zombie after dog rounds | | not started |
+| 4 | Boss zombie after dog rounds (no Max Ammo from dogs; boss drops it) | `vd_boss.gsc` | built, untested in game |
 
 ## Install (host PC)
+
+Download: https://github.com/LowLuke99/bo1-vanilla-duo/releases/latest/download/VanillaPlusDuo.zip
+(`package.ps1` builds it into `dist/`).
 
 1. Double-click `Install Vanilla+ Duo.bat`. It copies `vd_*.gsc` into
    `%LOCALAPPDATA%\Plutonium\storage\t5\scripts\sp\zom\`. It moves any OVERDRIVE `od_*.gsc`
@@ -54,6 +57,26 @@ Ascension, Nacht der Untoten), and exactly 2 players are in the game.
 | `vd_tg_reset` | | Console shortcut: re-arm the pity |
 | `vd_tg_status` | | Console shortcut: print the current state |
 | `vd_points` | | Console shortcut: give every player N points |
+
+## Goal 4 - Boss after dog rounds
+
+When a dog round ends the stock Max Ammo drop is skipped (`replacefunc` on
+`maps\_zombiemode_ai_dogs::dog_round_aftermath`). At the start of the next round one stock zombie
+spawns as the boss: sprinting, green `powerup_on` glow, `vd_boss_hp` x that round's zombie health.
+Thunder Gun blasts take at most `vd_boss_tgcap` of its max health and never fling it (stock
+`thundergun_fling_func` / `thundergun_knockdown_func` overrides). Insta-Kill and Nuke skip it. A boss
+that falls below the world or stands still for 20 s with no player near is respawned at a zombie
+spawn point with its remaining health. It drops a Max Ammo on death. Ascension's monkey rounds are
+not hooked: the Max Ammo drop lives in the map-only monkey script.
+
+| Dvar | Default | Meaning |
+|------|---------|---------|
+| `vd_boss` | 1 | Goal 4 on/off. 0 before the map loads = stock dog rounds. |
+| `vd_boss_hp` | 10 | Boss health multiplier |
+| `vd_boss_tgcap` | 0.15 | Max share of max health per Thunder Gun blast |
+| `vd_boss_dogs` | | Shortcut: next round is dogs, current round ends now |
+| `vd_boss_spawn` | | Shortcut: spawn a boss now |
+| `vd_boss_status` | | Shortcut: print state |
 
 ## Development
 

@@ -1,0 +1,32 @@
+# Builds dist\VanillaPlusDuo.zip: installers + scripts, ready to unzip and run.
+
+$ErrorActionPreference = 'Stop'
+$root  = $PSScriptRoot
+$dist  = Join-Path $root 'dist'
+$stage = Join-Path $dist 'VanillaPlusDuo'
+$zip   = Join-Path $dist 'VanillaPlusDuo.zip'
+
+if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+if (Test-Path $zip)   { Remove-Item $zip -Force }
+New-Item -ItemType Directory -Force (Join-Path $stage 'scripts\sp\zom') | Out-Null
+
+Copy-Item (Join-Path $root 'scripts\sp\zom\vd_*.gsc') (Join-Path $stage 'scripts\sp\zom')
+foreach ($f in 'Install Vanilla+ Duo.bat', 'Uninstall Vanilla+ Duo.bat', 'install.ps1', 'uninstall.ps1') {
+    Copy-Item (Join-Path $root $f) $stage
+}
+@"
+VANILLA+ DUO - Black Ops 1 Zombies tweaks for Plutonium T5
+
+Only the HOST needs this. If you are joining a friend's game, you can skip it.
+
+1. Double-click "Install Vanilla+ Duo.bat".
+2. Start Plutonium > Black Ops > Zombies and load a map.
+3. "Vanilla+ Duo loaded" appears top-left a few seconds after you spawn.
+
+Remove: double-click "Uninstall Vanilla+ Duo.bat".
+Full guide: https://lowluke99.github.io/bo1-vanilla-duo/
+"@ | Set-Content -Encoding utf8 (Join-Path $stage 'READ ME.txt')
+
+Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
+Remove-Item $stage -Recurse -Force
+Write-Host "  built $zip"

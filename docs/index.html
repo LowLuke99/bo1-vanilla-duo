@@ -67,6 +67,8 @@
   .btn:hover { transform: translateY(-2px); border-color: var(--glow-dim); color: var(--text); }
   .btn:active { transform: translateY(0); }
   .btn.primary { background: var(--glow); color: #0c1a09; border-color: var(--glow); box-shadow: 0 0 0 0 rgba(125,255,106,.4); }
+  .btn.dl { border-color: var(--warn); color: var(--warn); }
+  .btn.dl:hover { background: rgba(240,180,74,.1); color: #ffd48a; border-color: #ffd48a; }
   .btn.primary:hover { background: #a6ff97; color: #0c1a09; box-shadow: 0 0 28px -4px rgba(125,255,106,.6); }
 
   /* who-needs-what strip */
@@ -157,9 +159,10 @@
   <div class="wrap">
     <div class="tag">Black Ops 1 Zombies &middot; Plutonium T5 &middot; 2-player co-op</div>
     <h1>Vanilla<span class="plus">+</span> Duo</h1>
-    <p class="lede">A few small tweaks to stock Zombies for two players. You join a game I host. You only need Black Ops and Plutonium: you install nothing from this mod.</p>
+    <p class="lede">A few small tweaks to stock Zombies for two players. To join a game I host you only need Black Ops and Plutonium. The mod download is for whoever hosts.</p>
     <nav class="jump" aria-label="Sections">
       <a class="btn primary" href="#friend">Friend setup</a>
+      <a class="btn dl" href="https://github.com/LowLuke99/bo1-vanilla-duo/releases/latest/download/VanillaPlusDuo.zip">&#8595; Download mod (.zip)</a>
       <a class="btn" href="#join">Joining the game</a>
       <a class="btn" href="#help">Not working?</a>
       <a class="btn" href="#host">Host notes</a>
@@ -303,9 +306,9 @@
         <p>Pack-a-Punched M16, AK-74u and MP5K do 2x damage to zombies.</p>
       </div>
       <div class="feat wide">
-        <span class="state soon">Coming</span>
+        <span class="state live">In now</span>
         <h3>Boss after dog rounds</h3>
-        <p>The dog round's Max Ammo is replaced by a glowing, sprinting boss zombie at the start of the next round. It has 10x health and the Thunder Gun can't one-shot it. Killing it drops the Max Ammo.</p>
+        <p>The dog round's Max Ammo is gone. Instead, a glowing, sprinting boss zombie spawns at the start of the next round with 10x a normal zombie's health. Each Thunder Gun blast takes at most 15% of its health and never flings it; Insta-Kill and Nukes don't touch it; normal guns work as usual. Kill it for the Max Ammo. Maps with dog rounds only (Kino der Toten, Der Riese, Shi No Numa); Ascension's monkey rounds stay stock.</p>
       </div>
     </div>
   </section>
@@ -317,7 +320,7 @@
     <ol class="steps">
       <li>
         <h4>Install the scripts</h4>
-        <p>Download the repo (<strong>Code</strong>, then <strong>Download ZIP</strong>), unzip it, and run <code>Install Vanilla+ Duo.bat</code>. It copies <code>vd_*.gsc</code> to
+        <p><a href="https://github.com/LowLuke99/bo1-vanilla-duo/releases/latest/download/VanillaPlusDuo.zip">Download VanillaPlusDuo.zip</a>, unzip it anywhere (Desktop is fine), and double-click <code>Install Vanilla+ Duo.bat</code>. It copies <code>vd_*.gsc</code> to
         <code>%LOCALAPPDATA%\Plutonium\storage\t5\scripts\sp\zom\</code>. It moves any OVERDRIVE <code>od_*.gsc</code> scripts aside so the game stays vanilla.</p>
       </li>
       <li>
@@ -345,6 +348,12 @@
         <tr><td><code>vd_tg_reset</code></td><td></td><td>Shortcut: re-arm the pity.</td></tr>
         <tr><td><code>vd_tg_status</code></td><td></td><td>Shortcut: print the current state.</td></tr>
         <tr><td><code>vd_points</code></td><td></td><td>Shortcut: give every player N points.</td></tr>
+        <tr><td><code>vd_boss</code></td><td>1</td><td>Boss after dog rounds on/off. 0 = stock Max Ammo, no boss.</td></tr>
+        <tr><td><code>vd_boss_hp</code></td><td>10</td><td>Boss health = this x a normal zombie that round.</td></tr>
+        <tr><td><code>vd_boss_tgcap</code></td><td>0.15</td><td>Most of its max health one Thunder Gun blast can take.</td></tr>
+        <tr><td><code>vd_boss_dogs</code></td><td></td><td>Shortcut: next round is a dog round, current round ends now.</td></tr>
+        <tr><td><code>vd_boss_spawn</code></td><td></td><td>Shortcut: spawn a boss right now.</td></tr>
+        <tr><td><code>vd_boss_status</code></td><td></td><td>Shortcut: print boss state and next dog round.</td></tr>
       </tbody>
     </table>
     </div>
@@ -365,6 +374,19 @@
       <li><h4>Pure vanilla</h4>
         <div class="console"><span>set vd_tg 0; map_restart</span><button class="copy" type="button" data-copy="set vd_tg 0; map_restart">Copy</button></div>
         <p>Stock box, no prints. Set <code>vd_tg 1</code> again afterwards: dvars stay set until the game closes.</p></li>
+    </ol>
+    <h3 style="font:700 1.4rem/1 var(--font-head);text-transform:uppercase;margin:2.2rem 0 0">Boss test (Kino der Toten, solo is fine)</h3>
+    <ol class="steps" style="margin-top:1rem">
+      <li><h4>Skip to a dog round</h4>
+        <div class="console"><span>set vd_debug 1; set vd_boss_dogs 1</span><button class="copy" type="button" data-copy="set vd_debug 1; set vd_boss_dogs 1">Copy</button></div>
+        <p>The current round ends and the next one is dogs. Kill the dogs.</p></li>
+      <li><h4>No Max Ammo</h4><p>The last dog drops nothing and you see <code>dog round over - no Max Ammo, boss next round</code>.</p></li>
+      <li><h4>Boss arrives</h4><p>About 3 s into the next round: <code>BOSS ZOMBIE - kill it for a Max Ammo</code>. It glows green and sprints. Debug shows <code>spawned hp ...</code>.</p></li>
+      <li><h4>Thunder Gun cap</h4><p>Blast it (get one with <code>set vd_tg_hits 14</code> + a box spin). Each blast prints <code>-</code> about 15% of its max health. It doesn't fly away.</p></li>
+      <li><h4>Kill it</h4><p><code>BOSS down!</code> and a Max Ammo drops where it died. The round can't end while it is alive.</p></li>
+      <li><h4>Instant boss / vanilla</h4>
+        <div class="console"><span>set vd_boss_spawn 1</span><button class="copy" type="button" data-copy="set vd_boss_spawn 1">Copy</button></div>
+        <p>Spawns one now. For stock dog rounds: <code>set vd_boss 0; map_restart</code>.</p></li>
     </ol>
   </section>
 

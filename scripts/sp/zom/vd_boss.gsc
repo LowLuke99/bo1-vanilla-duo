@@ -1,0 +1,533 @@
+// ============================================================================
+//  VANILLA+ DUO  -  Black Ops 1 Zombies tweaks for Plutonium T5
+//  vd_boss.gsc : Goal 4 - boss zombie after every dog round
+//
+//  When a dog round ends, the stock Max Ammo drop is skipped. At the start of
+//  the next round one boss zombie spawns:
+//    * stock zombie model, sprinting, green powerup glow on its body
+//    * health = vd_boss_hp x a normal zombie's health for that round
+//    * Thunder Gun: each blast does at most vd_boss_tgcap of its max health
+//      and never flings it. Normal guns hurt it normally.
+//    * immune to Insta-Kill and Nuke (they would skip the fight)
+//    * if it falls out of the map or gets stuck, it is respawned at a zombie
+//      spawn point with the health it had left
+//    * when it dies it drops a Max Ammo
+//  Maps without dog rounds (Five, Ascension, Call of the Dead, Shangri-La,
+//  Moon) are unchanged. Ascension monkeys are skipped on purpose: their Max
+//  Ammo drop sits inside the map-only monkey script.
+//
+//  Dvars:
+//    vd_boss 1|0         on / off (0 = stock dog round Max Ammo, no boss)
+//    vd_boss_hp 10       boss health multiplier
+//    vd_boss_tgcap 0.15  max share of boss max health per Thunder Gun blast
+//    vd_debug 0|1        print boss spawn, health and Thunder Gun hits
+//  Test shortcuts (host console):
+//    vd_boss_dogs 1      next round is a dog round, and ends this round now
+//    vd_boss_spawn 1     spawn a boss right now
+//    vd_boss_status 1    print the current state once
+//
+//  Hooks: replacefunc on maps\_zombiemode_ai_dogs::dog_round_aftermath (stock
+//  body, drop made conditional). Thunder Gun, Insta-Kill and Nuke use the
+//  stock per-zombie override fields (thundergun_fling_func,
+//  thundergun_knockdown_func, instakill_func, nuke_damage_func).
+// ============================================================================
+
+#include maps\_utility;
+#include common_scripts\utility;
+#include maps\_zombiemode_utility;
+
+main()
+{
+	level thread vd_boss_boot();
+}
+
+init()
+{
+	level thread vd_boss_boot();
+}
+
+vd_boss_boot()
+{
+	if ( is_true( level.vd_boss_booted ) )
+	{
+		return;
+	}
+	level.vd_boss_booted = true;
+
+	if ( GetDvar( "zombiemode" ) != "1" )
+	{
+		return;
+	}
+
+	vd_boss_dvar_default( "vd_boss", "1" );
+	vd_boss_dvar_default( "vd_boss_hp", "10" );
+	vd_boss_dvar_default( "vd_boss_tgcap", "0.15" );
+	vd_boss_dvar_default( "vd_debug", "0" );
+	SetDvar( "vd_boss_dogs", "" );
+	SetDvar( "vd_boss_spawn", "" );
+	SetDvar( "vd_boss_status", "" );
+
+	level.vd_boss_pending = false;
+	level.vd_boss = undefined;
+
+	if ( GetDvarInt( "vd_boss" ) != 1 )
+	{
+		return;
+	}
+
+	replacefunc( maps\_zombiemode_ai_dogs::dog_round_aftermath, ::vd_boss_dog_round_aftermath );
+
+	level thread vd_boss_round_watch();
+	level thread vd_boss_shortcut_watch();
+}
+
+vd_boss_dvar_default( name, value )
+{
+	if ( GetDvar( name ) == "" )
+	{
+		SetDvar( name, value );
+	}
+}
+
+vd_boss_enabled()
+{
+	return GetDvarInt( "vd_boss" ) == 1;
+}
+
+vd_boss_debug( msg )
+{
+	if ( GetDvarInt( "vd_debug" ) == 1 )
+	{
+		iprintln( "^1VD boss^7 " + msg );
+	}
+}
+
+// ---------------------------------------------------------------------------
+//  Replacement for dog_round_aftermath: stock body, Max Ammo only when the
+//  boss feature is off.
+// ---------------------------------------------------------------------------
+
+vd_boss_dog_round_aftermath()
+{
+	level waittill( "last_dog_down" );
+
+	level thread maps\_zombiemode_audio::change_zombie_music( "dog_end" );
+
+	power_up_origin = level.last_dog_origin;
+
+	if ( vd_boss_enabled() )
+	{
+		level.vd_boss_pending = true;
+		vd_boss_debug( "dog round over - no Max Ammo, boss next round" );
+	}
+	else if( IsDefined( power_up_origin ) )
+	{
+		level thread maps\_zombiemode_powerups::specific_powerup_drop( "full_ammo", power_up_origin );
+	}
+
+	wait(2);
+	clientnotify( "dog_stop" );
+	wait(6);
+	level.dog_intermission = false;
+}
+
+// ---------------------------------------------------------------------------
+//  Spawning
+// ---------------------------------------------------------------------------
+
+vd_boss_round_watch()
+{
+	level endon( "end_game" );
+	for ( ;; )
+	{
+		level waittill( "start_of_round" );
+
+		if ( !level.vd_boss_pending || flag( "dog_round" ) )
+		{
+			continue;
+		}
+		level.vd_boss_pending = false;
+
+		if ( !vd_boss_enabled() )
+		{
+			continue;
+		}
+
+		wait 3;
+		level thread vd_boss_spawn( undefined );
+	}
+}
+
+// Spawns the boss. health_left is set when respawning a stuck boss.
+vd_boss_spawn( health_left )
+{
+	level endon( "end_game" );
+
+	if ( IsDefined( level.vd_boss ) && IsAlive( level.vd_boss ) )
+	{
+		vd_boss_debug( "a boss is already alive" );
+		return undefined;
+	}
+
+	ai = undefined;
+	for ( tries = 0; tries < 30 && !IsDefined( ai ); tries++ )
+	{
+		if ( IsDefined( level.enemy_spawns ) && level.enemy_spawns.size > 0 )
+		{
+			spawner = level.enemy_spawns[ RandomInt( level.enemy_spawns.size ) ];
+			ai = spawn_zombie( spawner );
+		}
+		if ( !IsDefined( ai ) )
+		{
+			wait 1;
+		}
+	}
+
+	if ( !IsDefined( ai ) )
+	{
+		vd_boss_debug( "^1spawn failed^7 after 30 tries" );
+		return undefined;
+	}
+
+	level.vd_boss = ai;
+	ai.vd_is_boss = true;
+	ai.ignore_round_spawn_failsafe = true;	// our own stuck check replaces it
+
+	if ( !is_true( ai.zombie_init_done ) )
+	{
+		ai waittill( "zombie_init_done" );
+	}
+	if ( !IsDefined( ai ) || !IsAlive( ai ) )
+	{
+		return undefined;
+	}
+
+	mult = GetDvarFloat( "vd_boss_hp" );
+	if ( mult < 1 )
+	{
+		mult = 1;
+	}
+	ai.maxhealth = int( level.zombie_health * mult );
+	if ( IsDefined( health_left ) && health_left > 0 && health_left < ai.maxhealth )
+	{
+		ai.health = health_left;
+	}
+	else
+	{
+		ai.health = ai.maxhealth;
+	}
+
+	ai.thundergun_fling_func = ::vd_boss_thundergun_hit;
+	ai.thundergun_knockdown_func = ::vd_boss_thundergun_knockdown;
+	ai.instakill_func = ::vd_boss_ignore;
+	ai.nuke_damage_func = ::vd_boss_ignore;
+	ai.no_gib = true;
+
+	ai maps\_zombiemode_spawner::set_zombie_run_cycle( "sprint" );
+
+	if ( IsDefined( level._effect["powerup_on"] ) )
+	{
+		PlayFxOnTag( level._effect["powerup_on"], ai, "j_spine4" );
+	}
+
+	ai thread vd_boss_death_watch();
+	ai thread vd_boss_keep_sprint();
+	ai thread vd_boss_stuck_watch();
+	ai thread vd_boss_health_debug();
+
+	if ( !IsDefined( health_left ) )
+	{
+		iprintlnbold( "^1BOSS ZOMBIE^7 - kill it for a Max Ammo" );
+	}
+	vd_boss_debug( "spawned  hp " + ai.health + "/" + ai.maxhealth + "  (" + mult + "x " + level.zombie_health + ")" );
+	return ai;
+}
+
+// ---------------------------------------------------------------------------
+//  Boss behaviour
+// ---------------------------------------------------------------------------
+
+vd_boss_ignore()
+{
+}
+
+vd_boss_tg_damage()
+{
+	cap = GetDvarFloat( "vd_boss_tgcap" );
+	if ( cap <= 0 )
+	{
+		cap = 0.15;
+	}
+	if ( cap > 1 )
+	{
+		cap = 1;
+	}
+	damage = int( self.maxhealth * cap );
+	if ( damage < 1 )
+	{
+		damage = 1;
+	}
+	return damage;
+}
+
+// Called instead of the fling: capped damage, no ragdoll, no launch.
+vd_boss_thundergun_hit( player )
+{
+	self endon( "death" );
+	damage = vd_boss_tg_damage();
+	vd_boss_debug( "Thunder Gun blast -" + damage );
+	self playsound( "fly_thundergun_forcehit" );
+	self DoDamage( damage, player.origin, player );
+	if ( self.health <= 0 )
+	{
+		player maps\_zombiemode_score::player_add_points( "thundergun_fling", 30 );
+	}
+}
+
+// Called instead of the knockdown damage. The stock knockdown then adds its
+// small fixed damage and pain animation.
+vd_boss_thundergun_knockdown( player, gib )
+{
+	self endon( "death" );
+	damage = vd_boss_tg_damage();
+	if ( IsDefined( level.zombie_vars["thundergun_knockdown_damage"] ) )
+	{
+		damage = damage - level.zombie_vars["thundergun_knockdown_damage"];
+	}
+	if ( damage < 1 )
+	{
+		damage = 1;
+	}
+	vd_boss_debug( "Thunder Gun knockdown -" + damage + " (+ stock knockdown)" );
+	self DoDamage( damage, player.origin, player );
+}
+
+vd_boss_death_watch()
+{
+	last_good = self.origin;
+	self thread vd_boss_track_origin();
+
+	self waittill( "death" );
+
+	// "death" also fires when the entity is deleted (stuck respawn).
+	if ( !IsDefined( self ) || is_true( self.vd_respawning ) )
+	{
+		return;
+	}
+
+	if ( IsDefined( self.vd_last_good_origin ) )
+	{
+		last_good = self.vd_last_good_origin;
+	}
+	level.vd_boss = undefined;
+
+	iprintlnbold( "^1BOSS^7 down!" );
+	level thread maps\_zombiemode_powerups::specific_powerup_drop( "full_ammo", last_good );
+}
+
+// Remembers the last origin above the world floor, for the Max Ammo drop.
+vd_boss_track_origin()
+{
+	self endon( "death" );
+	for ( ;; )
+	{
+		if ( self.origin[2] > level.zombie_vars["below_world_check"] )
+		{
+			self.vd_last_good_origin = self.origin;
+		}
+		wait 0.5;
+	}
+}
+
+// Fell out of the world, or has not moved 24 units in 20 s while no player
+// is near it: respawn at a zombie spawn point with the health it has left.
+vd_boss_stuck_watch()
+{
+	self endon( "death" );
+	prev = self.origin;
+	still = 0;
+	for ( ;; )
+	{
+		wait 1;
+
+		if ( self.origin[2] < level.zombie_vars["below_world_check"] )
+		{
+			self vd_boss_respawn( "fell out of the map" );
+			return;
+		}
+
+		busy = vd_boss_player_near( self.origin, 150 );
+		if ( IsDefined( self.lastchunk_destroy_time ) && GetTime() - self.lastchunk_destroy_time < 8000 )
+		{
+			busy = true;
+		}
+
+		if ( !busy && DistanceSquared( self.origin, prev ) < 576 )
+		{
+			still++;
+		}
+		else
+		{
+			still = 0;
+		}
+		prev = self.origin;
+
+		if ( still >= 20 )
+		{
+			self vd_boss_respawn( "stuck" );
+			return;
+		}
+	}
+}
+
+vd_boss_player_near( origin, radius )
+{
+	players = get_players();
+	for ( i = 0; i < players.size; i++ )
+	{
+		if ( DistanceSquared( players[i].origin, origin ) < radius * radius )
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+vd_boss_respawn( reason )
+{
+	self.vd_respawning = true;
+	vd_boss_debug( reason + " - respawning with hp " + self.health );
+	level thread vd_boss_respawn_swap( self );
+}
+
+// The old boss stays alive (and keeps the round open) until the new one exists.
+vd_boss_respawn_swap( old )
+{
+	health_left = old.health;
+	level.vd_boss = undefined;
+	fresh = vd_boss_spawn( health_left );
+
+	if ( !IsDefined( old ) )
+	{
+		return;
+	}
+	if ( !IsDefined( fresh ) )
+	{
+		// No spawn point worked: keep the old boss and try again later.
+		old.vd_respawning = false;
+		level.vd_boss = old;
+		old thread vd_boss_stuck_watch();
+		return;
+	}
+	old Delete();
+}
+
+// Other stock code can reset the run speed; put the sprint back. Crawlers
+// (legs blown off) keep their crawl.
+vd_boss_keep_sprint()
+{
+	self endon( "death" );
+	for ( ;; )
+	{
+		wait 2;
+		if ( is_true( self.has_legs ) && IsDefined( self.zombie_move_speed ) && self.zombie_move_speed != "sprint" )
+		{
+			self maps\_zombiemode_spawner::set_zombie_run_cycle( "sprint" );
+		}
+	}
+}
+
+vd_boss_health_debug()
+{
+	self endon( "death" );
+	last = self.health;
+	for ( ;; )
+	{
+		wait 0.5;
+		if ( self.health != last )
+		{
+			last = self.health;
+			vd_boss_debug( "hp " + self.health + "/" + self.maxhealth );
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+//  Console shortcuts
+// ---------------------------------------------------------------------------
+
+vd_boss_shortcut_watch()
+{
+	level endon( "end_game" );
+	for ( ;; )
+	{
+		wait 0.5;
+
+		if ( GetDvar( "vd_boss_dogs" ) != "" )
+		{
+			SetDvar( "vd_boss_dogs", "" );
+			vd_boss_jump_to_dogs();
+		}
+
+		if ( GetDvar( "vd_boss_spawn" ) != "" )
+		{
+			SetDvar( "vd_boss_spawn", "" );
+			level thread vd_boss_spawn( undefined );
+		}
+
+		if ( GetDvar( "vd_boss_status" ) != "" )
+		{
+			SetDvar( "vd_boss_status", "" );
+			vd_boss_print_status();
+		}
+	}
+}
+
+// Makes the next round a dog round and ends the current round now.
+vd_boss_jump_to_dogs()
+{
+	if ( !is_true( level.dog_rounds_enabled ) )
+	{
+		iprintln( "^1VD boss^7 this map has no dog rounds" );
+		return;
+	}
+	if ( flag( "dog_round" ) )
+	{
+		iprintln( "^1VD boss^7 already a dog round" );
+		return;
+	}
+	if ( IsDefined( level.vd_boss ) && IsAlive( level.vd_boss ) )
+	{
+		iprintln( "^1VD boss^7 kill the boss first" );
+		return;
+	}
+
+	level.next_dog_round = level.round_number + 1;
+	level.zombie_total = 0;
+
+	zombies = GetAiSpeciesArray( "axis", "all" );
+	for ( i = 0; i < zombies.size; i++ )
+	{
+		if ( IsDefined( zombies[i] ) && IsAlive( zombies[i] ) && !is_true( zombies[i].vd_is_boss ) )
+		{
+			zombies[i] DoDamage( zombies[i].health + 666, zombies[i].origin );
+		}
+	}
+	iprintln( "^1VD boss^7 round " + level.next_dog_round + " will be dogs" );
+}
+
+vd_boss_print_status()
+{
+	alive = "none";
+	if ( IsDefined( level.vd_boss ) && IsAlive( level.vd_boss ) )
+	{
+		alive = "hp " + level.vd_boss.health + "/" + level.vd_boss.maxhealth;
+	}
+	next_dogs = "no dogs on this map";
+	if ( is_true( level.dog_rounds_enabled ) && IsDefined( level.next_dog_round ) )
+	{
+		next_dogs = "next dogs round " + level.next_dog_round;
+	}
+	iprintln( "^1VD boss^7 on " + vd_boss_enabled() + "  pending " + level.vd_boss_pending + "  boss " + alive );
+	iprintln( "^1VD boss^7 round " + level.round_number + "  " + next_dogs + "  x" + GetDvarFloat( "vd_boss_hp" ) + "  TG cap " + GetDvarFloat( "vd_boss_tgcap" ) );
+}
