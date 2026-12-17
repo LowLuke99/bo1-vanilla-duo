@@ -148,8 +148,8 @@ vd_lz_only_zombie()
 
 vd_lz_ping( z )
 {
-	// The boss already glows.
-	is_boss = IsDefined( level.vd_boss ) && level.vd_boss == z;
+	// The boss and the bounty (vd_bounty.gsc) already glow.
+	is_boss = ( IsDefined( level.vd_boss ) && level.vd_boss == z ) || is_true( z.vd_is_bounty );
 	if ( !is_boss && IsDefined( level._effect["powerup_on"] ) )
 	{
 		PlayFxOnTag( level._effect["powerup_on"], z, "j_spine4" );

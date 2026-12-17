@@ -20,6 +20,8 @@ stock.
 | 6 | 6 kits with kit levels + upgrades (balanced by tougher zombies/boss) | `vd_classes.gsc` | built, untested in game |
 | 7 | Faster games: zombies-left counter, start round 5, fast early rounds | `vd_rounds.gsc` | built, untested in game |
 | 8 | Last zombie revealed: glow + distance/direction after it hides 30 s | `vd_lastzombie.gsc` | built, untested in game |
+| 9 | Bounty board: buy a 20x bounty zombie at the box from round 25, PaP weapon reward | `vd_bounty.gsc` | built, untested in game |
+| 10 | Elite hellhounds: 2 fire dogs per dog round from round 25, 3x health, drop a Carpenter | `vd_dogs.gsc` | built, untested in game |
 
 ## Install (host PC)
 
@@ -116,6 +118,79 @@ plus ABOVE / BELOW on another floor). It clears when the zombie dies or the roun
 |------|---------|---------|
 | `vd_lastping` | 1 | On/off, read at map start |
 | `vd_lastping_time` | 30 | Seconds the last zombie must hide first (min 5) |
+
+## Bounty board
+
+`vd_bounty.gsc`. From round `vd_bounty_round` (25), stand next to the Mystery Box, **crouch and hold
+[AIM] + [MELEE]** for 1.5 s to pay `vd_bounty_cost` (3000) for one bounty zombie. [USE] is not used
+(it would spin the box) and neither is [MELEE] + [USE] (kit upgrade menu). A hint with the price shows
+while you stand at the box and the board is open. Only during a round: not in the round break, not
+in dog rounds, not while the boss is alive. One bounty alive at a time, `vd_bounty_per_round` (1)
+per round. If no zombie spawn point works, the points are refunded.
+
+The bounty is a stock zombie: sprinting, red powerup glow (green on a map without the red effect),
+`vd_bounty_hp` (20) x that round's zombie health, plus `vd_bounty_lvl_hp` (1) x per average kit level
+above 1. That is twice the boss (10x + 0.5x per level) at every kit level.
+
+Nothing cheeses it. Its own `overrideActorDamage` runs in front of the normal damage override for
+every hit:
+
+- One hit from a player does at most `vd_bounty_hitcap` (10%) of its max health. A Thunder Gun blast
+  does at most `vd_bounty_tgcap` (8%) and never flings it (`thundergun_fling_func` /
+  `thundergun_knockdown_func`). Insta-Kill and Nuke skip it (`instakill_func`, `nuke_damage_func`).
+- A trap or any other non-player kill does at most `vd_bounty_trapcap` (4%), once every 2 s, and a
+  hit that was meant to kill it throws it back to a zombie spawn point with the health it has left.
+  So one trap = one 4% hit, then it runs back. This covers the common electric/fire traps (Kino, Five)
+  through `fire_damage_func`, the spinning traps and Ascension's centrifuge through
+  `trap_reaction_func` (the ragdoll never runs), Der Riese / Verruckt / Shi No Numa electric traps,
+  Shi No Numa's flogger (`.flung`, it skips the bounty), the teleporters on Der Riese, Kino and Five,
+  Call of the Dead's flinger, Shangri-La's spike and waterfall traps and Moon's excavators.
+- Call of the Dead freezing water (`ignore_water_damage`), the humangun (`humangun_hit_response`), the
+  Shrink Ray and Shangri-La minecart (`.shrinked`) skip it.
+- If it falls out of the map, stands still for 20 s with no player near, or a map script deletes it
+  (Ascension lander, Five's zombie clean-up), it respawns with the health it had left.
+
+**Reward** to the killer (the nearest living player if no player killed it), given once that player
+is up and not drinking a perk:
+
+- Always a random Pack-a-Punched weapon: the base weapon is in this map's box, its upgraded version
+  is loaded on this map, and the player holds neither. Limited weapons follow the stock count and
+  `vd_thundergun.gsc` (one Thunder Gun per player with `vd_tg_multi`). Given with the stock PaP give
+  path (`weapon_give`): with a full hand it replaces the gun you are holding, like the PaP machine.
+- `vd_bounty_perk_chance` (33%): a random perk the killer does not have, from the perk machines on
+  this map (stock `give_perk`). Nothing if they have them all.
+- `vd_bounty_pay_chance` (33%), rolled separately: every player gets `vd_bounty_pay` (800) points.
+
+| Dvar | Default | Meaning |
+|------|---------|---------|
+| `vd_bounty` | 1 | On/off, read at map start |
+| `vd_bounty_round` | 25 | First round the board is open |
+| `vd_bounty_cost` | 3000 | Price |
+| `vd_bounty_per_round` | 1 | Purchases per round |
+| `vd_bounty_hold` | 1.5 | Seconds to hold the buttons (min 0.5) |
+| `vd_bounty_hp` | 20 | Health multiplier |
+| `vd_bounty_lvl_hp` | 1 | Extra health multiplier per average kit level above 1 |
+| `vd_bounty_hitcap` | 0.1 | Max share of max health per hit from a player |
+| `vd_bounty_tgcap` | 0.08 | Max share of max health per Thunder Gun blast |
+| `vd_bounty_trapcap` | 0.04 | Max share of max health per trap hit (one per 2 s) |
+| `vd_bounty_perk_chance` | 33 | % chance of a free perk for the killer |
+| `vd_bounty_pay_chance` | 33 | % chance every player gets `vd_bounty_pay` |
+| `vd_bounty_pay` | 800 | Points per player for that roll |
+| `vd_bounty_spawn` | | Shortcut: spawn a bounty now (free, ignores the rules) |
+| `vd_bounty_status` | | Shortcut: print state |
+
+## Elite hellhounds
+
+`vd_dogs.gsc`. From round `vd_elite_round`, the first `vd_elite_count` dogs of each dog round are
+elite: always fire dogs (fire trail, explode on death), `vd_elite_hp` x the round's dog health, a
+Thunder Gun blast takes 40% of their health instead of killing them, and each drops a Carpenter.
+
+| Dvar | Default | Meaning |
+|------|---------|---------|
+| `vd_elite_dogs` | 1 | On/off, read at map start |
+| `vd_elite_round` | 25 | First round with elite dogs |
+| `vd_elite_count` | 2 | Elite dogs per dog round |
+| `vd_elite_hp` | 3 | Health multiplier |
 
 ## Goal 1 - Thunder Gun
 
