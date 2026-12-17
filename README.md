@@ -19,6 +19,7 @@ stock.
 | 5 | Starter kits (now 6, see goal 6) + one Thunder Gun per player | `vd_classes.gsc`, `vd_thundergun.gsc` | built, untested in game |
 | 6 | 6 kits with kit levels + upgrades (balanced by tougher zombies/boss) | `vd_classes.gsc` | built, untested in game |
 | 7 | Faster games: zombies-left counter, start round 5, fast early rounds | `vd_rounds.gsc` | built, untested in game |
+| 8 | Last zombie revealed: glow + distance/direction after it hides 30 s | `vd_lastzombie.gsc` | built, untested in game |
 
 ## Install (host PC)
 
@@ -103,6 +104,18 @@ scaled through that zombie's `meleeDamage` for the one call).
 | `vd_fast_spawn` | 0.75 | Max seconds between spawns in those rounds |
 | `vd_last_sprint` | 3 | Last N zombies sprint (0 = off) |
 | `vd_round_break` | 6 | Seconds between rounds |
+
+## Last zombie
+
+`vd_lastzombie.gsc`. Once every zombie of the round has spawned, if the same single zombie is still
+alive after `vd_lastping_time` seconds, it gets the green powerup glow and each player sees
+**LAST ZOMBIE 23m LEFT** under the counter (AHEAD / LEFT / RIGHT / BEHIND from where you are looking,
+plus ABOVE / BELOW on another floor). It clears when the zombie dies or the round ends.
+
+| Dvar | Default | Meaning |
+|------|---------|---------|
+| `vd_lastping` | 1 | On/off, read at map start |
+| `vd_lastping_time` | 30 | Seconds the last zombie must hide first (min 5) |
 
 ## Goal 1 - Thunder Gun
 
