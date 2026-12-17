@@ -9,6 +9,11 @@
 //    * Thunder Gun: each blast does at most vd_boss_tgcap of its max health
 //      and never flings it. Normal guns hurt it normally.
 //    * immune to Insta-Kill and Nuke (they would skip the fight)
+//    * nothing one-shots it: one hit from a player does at most vd_boss_hitcap
+//      of its max health, and a trap (or any other non-player kill) does at
+//      most vd_boss_trapcap, once every 2 seconds. Traps never fling it.
+//    * more health when kits level up: + vd_boss_lvl_hp x per average kit
+//      level above 1 (vd_classes.gsc)
 //    * if it falls out of the map or gets stuck, it is respawned at a zombie
 //      spawn point with the health it had left
 //    * when it dies it drops a Max Ammo
@@ -20,6 +25,9 @@
 //    vd_boss 1|0         on / off (0 = stock dog round Max Ammo, no boss)
 //    vd_boss_hp 10       boss health multiplier
 //    vd_boss_tgcap 0.15  max share of boss max health per Thunder Gun blast
+//    vd_boss_hitcap 0.2  max share of boss max health per hit from a player
+//    vd_boss_trapcap 0.08  max share per trap hit (one every 2 s)
+//    vd_boss_lvl_hp 0.5  extra health multiplier per average kit level above 1
 //    vd_debug 0|1        print boss spawn, health and Thunder Gun hits
 //  Test shortcuts (host console):
 //    vd_boss_dogs 1      next round is a dog round, and ends this round now
@@ -29,7 +37,11 @@
 //  Hooks: replacefunc on maps\_zombiemode_ai_dogs::dog_round_aftermath (stock
 //  body, drop made conditional). Thunder Gun, Insta-Kill and Nuke use the
 //  stock per-zombie override fields (thundergun_fling_func,
-//  thundergun_knockdown_func, instakill_func, nuke_damage_func).
+//  thundergun_knockdown_func, instakill_func, nuke_damage_func). Damage caps
+//  use the per-entity overrideActorDamage, which runs in front of the stock
+//  damage override for every hit, traps included. Common traps use
+//  fire_damage_func / trap_reaction_func; Shi No Numa's flogger skips any
+//  zombie with .flung set.
 // ============================================================================
 
 #include maps\_utility;
@@ -62,6 +74,9 @@ vd_boss_boot()
 	vd_boss_dvar_default( "vd_boss", "1" );
 	vd_boss_dvar_default( "vd_boss_hp", "10" );
 	vd_boss_dvar_default( "vd_boss_tgcap", "0.15" );
+	vd_boss_dvar_default( "vd_boss_hitcap", "0.2" );
+	vd_boss_dvar_default( "vd_boss_trapcap", "0.08" );
+	vd_boss_dvar_default( "vd_boss_lvl_hp", "0.5" );
 	vd_boss_dvar_default( "vd_debug", "0" );
 	SetDvar( "vd_boss_dogs", "" );
 	SetDvar( "vd_boss_spawn", "" );
@@ -207,6 +222,11 @@ vd_boss_spawn( health_left )
 	{
 		mult = 1;
 	}
+	// Balance for kit levels (vd_classes.gsc).
+	if ( IsDefined( level.vd_kit_avg_level ) && level.vd_kit_avg_level > 1 )
+	{
+		mult += GetDvarFloat( "vd_boss_lvl_hp" ) * ( level.vd_kit_avg_level - 1 );
+	}
 	ai.maxhealth = int( level.zombie_health * mult );
 	if ( IsDefined( health_left ) && health_left > 0 && health_left < ai.maxhealth )
 	{
@@ -223,6 +243,13 @@ vd_boss_spawn( health_left )
 	ai.nuke_damage_func = ::vd_boss_ignore;
 	ai.no_gib = true;
 
+	// Damage caps and traps.
+	ai.overrideActorDamage = ::vd_boss_damage;
+	ai.fire_damage_func = ::vd_boss_trap_hit;
+	ai.trap_reaction_func = ::vd_boss_trap_spin;
+	ai.flung = 1;
+	ai.vd_trap_next = 0;
+
 	ai maps\_zombiemode_spawner::set_zombie_run_cycle( "sprint" );
 
 	if ( IsDefined( level._effect["powerup_on"] ) )
@@ -234,6 +261,7 @@ vd_boss_spawn( health_left )
 	ai thread vd_boss_keep_sprint();
 	ai thread vd_boss_stuck_watch();
 	ai thread vd_boss_health_debug();
+	ai thread vd_boss_unmark();
 
 	if ( !IsDefined( health_left ) )
 	{
@@ -249,6 +277,96 @@ vd_boss_spawn( health_left )
 
 vd_boss_ignore()
 {
+}
+
+vd_boss_cap( dvar, fallback )
+{
+	cap = GetDvarFloat( dvar );
+	if ( cap <= 0 )
+	{
+		cap = fallback;
+	}
+	if ( cap > 1 )
+	{
+		cap = 1;
+	}
+	damage = int( self.maxhealth * cap );
+	if ( damage < 1 )
+	{
+		damage = 1;
+	}
+	return damage;
+}
+
+// Runs for every hit on the boss, in front of the normal damage override
+// (stock, or the kit one from vd_classes.gsc). Caps the result so no single
+// hit, trap or script kill can one-shot it.
+vd_boss_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, vpoint, vdir, sHitLoc, modelIndex, psOffsetTime )
+{
+	if ( IsDefined( level.overrideActorDamage ) )
+	{
+		damage = self [[ level.overrideActorDamage ]]( inflictor, attacker, damage, flags, meansofdeath, weapon, vpoint, vdir, sHitLoc, modelIndex, psOffsetTime );
+	}
+	if ( !IsDefined( damage ) || damage <= 0 )
+	{
+		return damage;
+	}
+
+	if ( IsDefined( attacker ) && IsPlayer( attacker ) )
+	{
+		cap = vd_boss_cap( "vd_boss_hitcap", 0.2 );
+		if ( damage > cap )
+		{
+			vd_boss_debug( "hit capped " + damage + " -> " + cap );
+			damage = cap;
+		}
+		return damage;
+	}
+
+	// Trap, map script or world damage.
+	if ( GetTime() < self.vd_trap_next )
+	{
+		return 0;
+	}
+	self.vd_trap_next = GetTime() + 2000;
+	cap = vd_boss_cap( "vd_boss_trapcap", 0.08 );
+	if ( damage > cap )
+	{
+		vd_boss_debug( "trap hit capped " + damage + " -> " + cap );
+		damage = cap;
+	}
+	return damage;
+}
+
+// Common electric / fire traps call this instead of their kill.
+vd_boss_trap_hit( trap )
+{
+	self DoDamage( self.health + 666, self.origin, trap );
+}
+
+// Common spinning traps call this before they ragdoll the zombie. Take the
+// capped hit, then hold this trap thread until the boss dies so the ragdoll
+// never runs on a live boss.
+vd_boss_trap_spin( trap )
+{
+	self DoDamage( self.health + 666, self.origin, trap );
+	self waittill( "death" );
+}
+
+// Traps mark a zombie for death and then skip it. Clear the mark so the boss
+// can still attack, give points and be hit by the trap again.
+vd_boss_unmark()
+{
+	self endon( "death" );
+	for ( ;; )
+	{
+		wait 0.5;
+		if ( is_true( self.marked_for_death ) )
+		{
+			wait 2;
+			self.marked_for_death = undefined;
+		}
+	}
 }
 
 vd_boss_tg_damage()
@@ -322,6 +440,7 @@ vd_boss_death_watch()
 	level.vd_boss = undefined;
 
 	iprintlnbold( "^1BOSS^7 down!" );
+	level notify( "vd_boss_killed" );
 	level thread maps\_zombiemode_powerups::specific_powerup_drop( "full_ammo", last_good );
 }
 
@@ -530,4 +649,5 @@ vd_boss_print_status()
 	}
 	iprintln( "^1VD boss^7 on " + vd_boss_enabled() + "  pending " + level.vd_boss_pending + "  boss " + alive );
 	iprintln( "^1VD boss^7 round " + level.round_number + "  " + next_dogs + "  x" + GetDvarFloat( "vd_boss_hp" ) + "  TG cap " + GetDvarFloat( "vd_boss_tgcap" ) );
+	iprintln( "^1VD boss^7 hit cap " + GetDvarFloat( "vd_boss_hitcap" ) + "  trap cap " + GetDvarFloat( "vd_boss_trapcap" ) + "  +" + GetDvarFloat( "vd_boss_lvl_hp" ) + "x per kit level" );
 }

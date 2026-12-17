@@ -16,7 +16,9 @@ stock.
 | 2 | Friend can join | none | pending test |
 | 3 | Stronger PaP for M16 / AK-74u / MP5K | | not started |
 | 4 | Boss zombie after dog rounds (no Max Ammo from dogs; boss drops it) | `vd_boss.gsc` | built, untested in game |
-| 5 | 4 starter classes + one Thunder Gun per player | `vd_classes.gsc`, `vd_thundergun.gsc` | built, untested in game |
+| 5 | Starter kits (now 6, see goal 6) + one Thunder Gun per player | `vd_classes.gsc`, `vd_thundergun.gsc` | built, untested in game |
+| 6 | 6 kits with kit levels + upgrades (balanced by tougher zombies/boss) | `vd_classes.gsc` | built, untested in game |
+| 7 | Faster games: zombies-left counter, start round 5, fast early rounds | `vd_rounds.gsc` | built, untested in game |
 
 ## Install (host PC)
 
@@ -32,26 +34,75 @@ Download: https://github.com/LowLuke99/bo1-vanilla-duo/releases/latest/download/
 To remove: `Uninstall Vanilla+ Duo.bat`. To also bring OVERDRIVE back, run
 `powershell -ExecutionPolicy Bypass -File uninstall.ps1 -RestoreOverdrive`.
 
-## Starter classes
+## Kits
 
-`vd_classes.gsc`. Each player picks a class when they first spawn: [FIRE] next, [AIM] back,
-[USE] pick. After `vd_class_time` seconds (default 15) the class on screen is used.
+`vd_classes.gsc`. Each player picks a kit when they first spawn: [FIRE] next, [AIM] back, [USE]
+pick. After `vd_class_time` seconds (default 15) the kit on screen is used.
 
-| Class | Bonus |
-|-------|-------|
-| Tank | 200 max health (Juggernog on top: 300), moves 10% slower |
-| Speedy | Moves 20% faster |
-| Medic | Quick Revive (lost on down, like a bought one) + 750 points. No QR machine (Nacht): +1250 points |
-| Banker | +1500 points, and 25% extra on every point earned all game |
+| Kit | Strength | Drawback | Upgrades (3 ranks each) |
+|-----|----------|----------|-------------------------|
+| Tank | 175 max health (Juggernog adds +75 on top) | 8% slower | Plating +25 health, Iron Hide -8% damage taken, Brawler +75% knife damage |
+| Speedy | 15% faster | Takes 10% more damage | Sprinter +4% speed, Dodge 8% chance to ignore a zombie hit, Adrenaline speed burst when hit (1.5/2.5/3.5 s) |
+| Medic | Quick Revive + 500 points (no QR machine: +1000 points) | Deals 10% less damage | Healing Aura (teammates within 350 units +4 hp/s per rank, Medic +2), Rescuer (+150 pts per rank on a revive, zombies ignore both players 1.5 s per rank), Second Wind (self-revive 4 s after going down, refills every 9/6/3 rounds) |
+| Banker | +1000 points, +20% on every point earned | Loses 10% of points when downed | Interest +10% points, Payday +10 x round number at each round start, Share teammates get 10% of what the Banker earns |
+| Gunner | +10% bullet damage | 80 max health | Firepower +8% bullet damage, Deadeye +20% headshot damage, Bandolier every 15 s refills 4% of the held gun's reserve (not wonder/limited weapons) |
+| Berserker | +50% knife damage, every kill heals 5 hp | 75 max health | Bloodlust kills heal +6, Rage +15% damage while under half health, Rampage knife kills give +40 pts and a speed burst |
+
+**Kit levels.** Kills give kit XP (1 per kill, +25 for everyone when the boss dies, 8 per round
+skipped by `vd_rounds`). Levels 2 to 10 need 20, 50, 100, 170, 260, 380, 530, 720, 950 XP in total
+(about round 25-28 in a duo game). Each level gives one upgrade point; 9 points max a kit. The
+upgrade menu opens by itself in the round break when you have points, or press [MELEE] and [USE]
+together: [MELEE] next upgrade, [USE] buy. Top right shows your kit, level, kills to the next level,
+and "UPGRADE READY".
+
+**Balance.** Stronger kits make the game harder: at each round start, zombie health goes up
+`vd_kit_zhp`% (1.5) per average kit level above 1 (+13.5% at level 10), and the boss gets
+`vd_boss_lvl_hp` (0.5) extra health multiplier per average level (10x becomes 14.5x at level 10).
 
 | Dvar | Default | Meaning |
 |------|---------|---------|
-| `vd_classes` | 1 | Picker on/off, read at map start |
+| `vd_classes` | 1 | Kits on/off, read at map start |
 | `vd_class_time` | 15 | Seconds to pick |
-| `vd_tank_hp` | 200 | Tank max health without Juggernog |
-| `vd_tank_speed` | 0.9 | Tank move speed scale |
-| `vd_speedy_speed` | 1.2 | Speedy move speed scale |
-| `vd_banker_bonus` | 25 | Banker extra percent on earned points |
+| `vd_kit_levels` | 1 | Kit XP + upgrades on/off |
+| `vd_kit_xp_scale` | 1 | XP needed per level x this |
+| `vd_kit_menu_time` | 8 | Upgrade menu closes after this many idle seconds |
+| `vd_kit_zhp` | 1.5 | Zombie health % per average kit level above 1 |
+| `vd_tank_speed` | 0.92 | Tank move speed scale |
+| `vd_speedy_speed` | 1.15 | Speedy move speed scale |
+| `vd_kit_xp` | | Shortcut: give every player N kit XP |
+| `vd_kit_status` | | Shortcut: print kits, levels and upgrades |
+
+Damage hooks: the kit damage bonus wraps `level.overrideActorDamage`; damage taken uses each
+player's `overridePlayerDamage` in front of the stock `player_damage_override` (a zombie hit is
+scaled through that zombie's `meleeDamage` for the one call).
+
+## Faster games
+
+`vd_rounds.gsc`.
+
+- **ZOMBIES LEFT** counter at the top centre (zombies still to spawn + alive), with **+ BOSS** while
+  the boss is up. Hidden between rounds.
+- **Start round.** The game starts at `vd_start_round` (5). Each player gets `vd_skip_points` (500)
+  per skipped round, and kits get 8 XP per skipped round. Spawn delay and walk/run speed are set to
+  what stock would have reached. If the first dog round would be skipped it moves to 2-3 rounds
+  after the start.
+- **Fast early rounds.** Below round `vd_fast_until` (10) zombies spawn at most `vd_fast_spawn`
+  (0.75) seconds apart. The stock spawn delay is restored at the end of each round, so later rounds
+  are stock.
+- **Last zombies sprint.** When every zombie of the round has spawned and `vd_last_sprint` (3) or
+  fewer are left, normal zombies with legs sprint.
+- **Shorter break.** `vd_round_break` (6) seconds between rounds instead of 10.
+
+| Dvar | Default | Meaning |
+|------|---------|---------|
+| `vd_rounds` | 1 | Everything above on/off, read at map start |
+| `vd_counter` | 1 | Zombies left counter |
+| `vd_start_round` | 5 | First round (1 = stock) |
+| `vd_skip_points` | 500 | Points per skipped round, per player |
+| `vd_fast_until` | 10 | Fast spawning below this round (0 = off) |
+| `vd_fast_spawn` | 0.75 | Max seconds between spawns in those rounds |
+| `vd_last_sprint` | 3 | Last N zombies sprint (0 = off) |
+| `vd_round_break` | 6 | Seconds between rounds |
 
 ## Goal 1 - Thunder Gun
 
@@ -89,7 +140,15 @@ spawns as the boss: sprinting, green `powerup_on` glow, `vd_boss_hp` x that roun
 Thunder Gun blasts take at most `vd_boss_tgcap` of its max health and never fling it (stock
 `thundergun_fling_func` / `thundergun_knockdown_func` overrides). Insta-Kill and Nuke skip it. A boss
 that falls below the world or stands still for 20 s with no player near is respawned at a zombie
-spawn point with its remaining health. It drops a Max Ammo on death. Ascension's monkey rounds are
+spawn point with its remaining health. It drops a Max Ammo on death.
+
+Nothing one-shots the boss. Its own `overrideActorDamage` runs in front of the normal damage
+override for every hit: one hit from a player does at most `vd_boss_hitcap` (20%) of its max health,
+and a trap or any other non-player kill (electric/fire traps, Der Riese and Shi No Numa traps, Kino's
+teleporter) does at most `vd_boss_trapcap` (8%), once every 2 seconds. The trap's "marked for death"
+flag is cleared after 2 s so the boss keeps attacking and can be trapped again. Spinning traps and Shi
+No Numa's flogger never ragdoll it (`trap_reaction_func`, `.flung`), so the flogger does nothing to
+it. Ascension's monkey rounds are
 not hooked: the Max Ammo drop lives in the map-only monkey script.
 
 | Dvar | Default | Meaning |
@@ -97,9 +156,16 @@ not hooked: the Max Ammo drop lives in the map-only monkey script.
 | `vd_boss` | 1 | Goal 4 on/off. 0 before the map loads = stock dog rounds. |
 | `vd_boss_hp` | 10 | Boss health multiplier |
 | `vd_boss_tgcap` | 0.15 | Max share of max health per Thunder Gun blast |
+| `vd_boss_hitcap` | 0.2 | Max share of max health per hit from a player |
+| `vd_boss_trapcap` | 0.08 | Max share of max health per trap hit (one per 2 s) |
+| `vd_boss_lvl_hp` | 0.5 | Extra health multiplier per average kit level above 1 |
 | `vd_boss_dogs` | | Shortcut: next round is dogs, current round ends now |
 | `vd_boss_spawn` | | Shortcut: spawn a boss now |
 | `vd_boss_status` | | Shortcut: print state |
+
+## Ideas
+
+See [`IDEAS.md`](IDEAS.md) for the backlog, each with the balance cost it would need.
 
 ## Development
 
