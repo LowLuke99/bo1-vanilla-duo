@@ -95,7 +95,7 @@ trap 4% / 2 s. Reward: random PaP weapon, 33% free perk, 33% 800 points each.
 
 First 2 dogs of each dog round: fire dog, 3x dog health, Thunder Gun takes 40%, drop a Carpenter.
 
-## Elite zombies (`vd_elites.gsc`), round 15+
+## Elite zombies (`vd_elites.gsc`), round 20+
 
 | | Value |
 |--|-------|
@@ -104,12 +104,12 @@ First 2 dogs of each dog round: fire dog, 3x dog health, Thunder Gun takes 40%, 
 | Armor | gun/explosive body hits x0.5; head and knife full (so body-shot-only = 6x health). Insta-Kill: headshot or knife only |
 | Speed | never sprints (run) |
 | Reward | 100 points + 5 kit XP to the killer |
-| Chance | 4% at round 15, +1% per 5 rounds, max 15% (+2% each per `vd_hard`) |
+| Chance | 4% at round 20, +1% per 5 rounds, max 15% (+2% each per `vd_hard`) |
 
-| Round | 15 | 20 | 25 | 30 | 40 | 50 | 70+ |
+| Round | 20 | 25 | 30 | 35 | 40 | 50 | 75+ |
 |-------|----|----|----|----|----|----|-----|
-| Chance | 4% | 5% | 6% | 7% | 9% | 11% | 15% |
-| Elites per round (duo, about) | 3 | 5 | 8 | 13 | 28 | 52 | - |
+| Chance | 4% | 5% | 6% | 7% | 8% | 10% | 15% |
+| Elites per round (duo, about) | 4 | 7 | 11 | 17 | 25 | 47 | - |
 
 ## Round challenges (`vd_challenges.gsc`), round 10+, every 3rd round
 
@@ -165,7 +165,7 @@ resets on a failed challenge or when a player bleeds out.
 | Shop | Prices go up per buy; Training 2 per round. Mystery Perk is the best value; watch it. |
 | Boss | Brute is the hardest. Stalker and Splitter are tricks, not walls. Enrage stops stalling. |
 | Bounty | About 2x a boss, paid with a PaP gun; fair for 3000. |
-| Elites | The main late wall: 11% of zombies at round 50 with armor. Headshots are the answer, which suits Gunner. |
+| Elites | The main late wall: 10% of zombies at round 50 with armor. Headshots are the answer, which suits Gunner. |
 | Elite dogs, challenges, last zombie | Small and fair. |
 | `vd_hard` | Fine up to 2. At 3, the +60% XP speeds up prestige, and prestige scaling stacks on top. |
 

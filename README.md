@@ -25,7 +25,7 @@ stock.
 | 11 | Kit prestige P1-P5 after level 10 (Mastery upgrade) + points shop in the kit menu | `vd_classes.gsc` | v0.8, untested in game |
 | 12 | Duo synergy between kit pairs + bleed-out XP penalty | `vd_classes.gsc` | v0.8, untested in game |
 | 13 | Boss types (Brute / Stalker / Splitter), boss streak, enrage timer | `vd_boss.gsc` | v0.8, untested in game |
-| 14 | Elite zombies from round 15 (armored, burning head and chest) + `vd_hard` difficulty dial | `vd_elites.gsc` | v0.8, untested in game |
+| 14 | Elite zombies from round 20 (armored, burning head and chest) + `vd_hard` difficulty dial | `vd_elites.gsc` | v0.8, untested in game |
 | 15 | Round challenges with a streak bonus from round 10 | `vd_challenges.gsc` | v0.8, untested in game |
 
 **Not tested in game yet (v0.8):** everything in goals 11-15, plus the new kit picker. It passes the
@@ -43,6 +43,11 @@ The release zip is still v0.7.1. To play v0.8 now, take the branch `lp/nifty-rub
 
 Then double-click `Install Vanilla+ Duo.bat` in that folder. In game the top-left message says
 **Vanilla+ Duo v0.8 loaded**.
+
+**Just play: no console commands needed.** The mod starts on its standard balance (`vd_hard 0`,
+everything on), aimed at a duo that reached round 37: elites from round 20, and it gets hard from
+round 30 on. Only the host installs it; your friend joins as normal. Test commands
+(`vd_points`, `vd_tg_solotest`, ...) last until the game is closed, so restart Plutonium after testing.
 
 ## Install (host PC)
 
@@ -270,12 +275,12 @@ Thunder Gun blast takes 40% of their health instead of killing them, and each dr
 
 ## Elite zombies and the difficulty dial
 
-`vd_elites.gsc`. From round `vd_elite_zstart` (15) some normal zombies spawn as **elites**: they
+`vd_elites.gsc`. From round `vd_elite_zstart` (20) some normal zombies spawn as **elites**: they
 have a **burning head and chest** the whole time they live (the boss glows green, a bounty red, the
 revealed last zombie yellow), never sprint, have `vd_elite_zhp` (3) x the round's health and
 are armored: gun and explosive hits to the body do `vd_elite_body` (50%). Headshots and the knife do
 full damage, and Insta-Kill only one-shots them with a headshot or the knife. Killing one gives the killer
-`vd_elite_points` (100) points and `vd_elite_xp` (5) kit XP. Chance per zombie: 4% at round 15,
+`vd_elite_points` (100) points and `vd_elite_xp` (5) kit XP. Chance per zombie: 4% at round 20,
 +1% every 5 rounds, max 15%. Never in dog rounds, never the boss, a bounty or Splitter spawns.
 
 **`vd_hard` 0-3** is one switch for the whole mod. Each step: zombies +15% health, boss and bounty
@@ -284,7 +289,7 @@ full damage, and Insta-Kill only one-shots them with a headshot or the knife. Ki
 | Dvar | Default | Meaning |
 |------|---------|---------|
 | `vd_elites` | 1 | Elites on/off, read at map start |
-| `vd_elite_zstart` | 15 | First round with elites |
+| `vd_elite_zstart` | 20 | First round with elites |
 | `vd_elite_chance` | 4 | % per zombie at the start round |
 | `vd_elite_max` | 15 | % cap |
 | `vd_elite_zhp` | 3 | Health multiplier |

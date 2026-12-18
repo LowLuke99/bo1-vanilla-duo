@@ -2,7 +2,7 @@
 //  VANILLA+ DUO  -  Black Ops 1 Zombies tweaks for Plutonium T5
 //  vd_elites.gsc : elite zombies + difficulty dial
 //
-//  ELITE ZOMBIES (from round vd_elite_zstart, default 15)
+//  ELITE ZOMBIES (from round vd_elite_zstart, default 20)
 //    Some normal zombies spawn as elites. You can tell: their head and chest
 //    are on fire the whole time and they never sprint (the boss glows green,
 //    the bounty red).
@@ -24,7 +24,7 @@
 //
 //  Dvars:
 //    vd_elites 1|0         elite zombies on / off (read at map start)
-//    vd_elite_zstart 15    first round with elites
+//    vd_elite_zstart 20    first round with elites
 //    vd_elite_chance 4     % chance per zombie at the start round
 //    vd_elite_max 15       % chance cap
 //    vd_elite_zhp 3        health multiplier
@@ -65,7 +65,7 @@ vd_el_boot()
 	}
 
 	vd_el_dvar_default( "vd_elites", "1" );
-	vd_el_dvar_default( "vd_elite_zstart", "15" );
+	vd_el_dvar_default( "vd_elite_zstart", "20" );
 	vd_el_dvar_default( "vd_elite_chance", "4" );
 	vd_el_dvar_default( "vd_elite_max", "15" );
 	vd_el_dvar_default( "vd_elite_zhp", "3" );

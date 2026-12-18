@@ -14,7 +14,7 @@ GSC-only (no new models, sounds or menus) unless marked.
 | Boss types: Brute, Stalker, Splitter | `vd_boss.gsc` | Each is its own skill check |
 | Boss streak (+1x health, extra power-up from the 2nd kill) | `vd_boss.gsc` | Harder fight, better loot |
 | Boss timer (became **enrage**: 2x hits, 25% less damage taken after 90 s; it can't sprint faster) | `vd_boss.gsc` | It's the cost |
-| Elite zombies from round 15 (armored body, burning head and chest, run) | `vd_elites.gsc` | Itself a cost; pays 100 pts + 5 XP |
+| Elite zombies from round 20 (armored body, burning head and chest, run) | `vd_elites.gsc` | Itself a cost; pays 100 pts + 5 XP |
 | Difficulty dial `vd_hard 0-3` | `vd_elites.gsc` (+ boss, bounty, kits) | Zombies +15%, boss/bounty +25% per step for +20% XP |
 | Round challenges (5 kinds + streak bonus) | `vd_challenges.gsc` | Optional; failing loses the streak |
 
