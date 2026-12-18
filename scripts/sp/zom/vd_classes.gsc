@@ -26,19 +26,17 @@
 //                   Bloodlust kills heal +6 | Rage +15% damage below half health |
 //                   Rampage knife kills give points + a speed burst
 //
-//  PRESTIGE (after level 10): kill XP keeps going into prestige levels P1-P10.
-//  Each prestige gives 1 prestige point for two more upgrades (5 ranks each):
-//      MASTERY    the kit's 4th upgrade (Bulwark, Slipstream, Triage,
-//                 Compound, Overkill, Frenzy)
-//      OVERDRIVE  ultimate charges 10% faster and lasts 15% longer per rank
-//  P1 unlocks the kit ULTIMATE: charged by kills, fired by holding
-//  [AIM] + [MELEE] standing (crouching is the bounty board):
-//      TANK IRON WALL 5 s no damage     SPEEDY GHOST 4 s zombies ignore you
-//      MEDIC LIFELINE revive teammate from anywhere (or heal everyone)
-//      BANKER JACKPOT 10 s double kit points   GUNNER LOCK AND LOAD 8 s no reload
-//      BERSERKER BLOODBATH 8 s knife kills anything (boss caps still apply)
-//    Costs: one ultimate per round, charge is lost when you go down, half
-//    charge speed while a boss or bounty is alive.
+//  PRESTIGE (after level 10): kill XP keeps going into prestige levels P1-P5.
+//  Each prestige gives 1 point for the kit's MASTERY upgrade (5 ranks):
+//      Bulwark, Slipstream, Triage, Compound, Overkill, Frenzy
+//
+//  SHOP (in the same menu, any time): spend points on
+//      AMMO      refill the gun in your hands (not wonder weapons)
+//      TRAINING  kit XP (10 + round number)
+//      PERK      a random perk you don't have from this map's machines
+//      INSURANCE your next bleed-out costs no kit XP
+//    Prices go up with the round, and AMMO / TRAINING / PERK also with
+//    every one you already bought.
 //
 //  DUO SYNERGY (both players within vd_synergy_range):
 //      TANK + MEDIC       aura heals the Tank 50% more
@@ -54,14 +52,14 @@
 //      average level
 //    * each prestige makes zombie hits on YOU vd_prestige_dmg % harder
 //    * bleeding out (not revived) loses vd_bleed_penalty % of the XP toward
-//      your next level or prestige
+//      your next level or prestige (and the challenge streak)
 //    * vd_hard 0-3 (vd_elites.gsc): +20% kill XP per step, with tougher
 //      zombies, boss and bounty
 //
 //  Kit picker (first spawn):  [FIRE] next   [AIM] back   [USE] pick
-//  Upgrade menu: opens by itself at the end of a round when you have points,
-//  or any time with [MELEE] + [USE] together.
-//                [MELEE] next upgrade   [USE] buy
+//  Kit menu: opens by itself at the end of a round when you have points,
+//  or any time with [MELEE] + [USE] together: upgrades, then the shop.
+//                [MELEE] next   [USE] buy
 //
 //  Dvars:
 //    vd_classes 1|0        on / off (read at map start)
@@ -74,18 +72,16 @@
 //    vd_speedy_speed 1.15  Speedy move speed scale
 //    vd_prestige 1|0       prestige after level 10 on / off
 //    vd_prestige_xp 200    XP for P1 (after level 10)
-//    vd_prestige_step 25   each next prestige needs this much more XP
+//    vd_prestige_step 75   each next prestige needs this much more XP
 //    vd_prestige_zhp 2     extra % zombie health per average prestige
 //    vd_prestige_dmg 3     % more damage zombies do to you per prestige
-//    vd_ult 1|0            ultimates on / off
-//    vd_ult_kills 40       kills to charge an ultimate (Overdrive lowers it)
-//    vd_bleed_penalty 25   % of progress lost when you bleed out (0 = off)
+//    vd_bleed_penalty 50   % of progress lost when you bleed out (0 = off)
+//    vd_shop 1|0           shop in the kit menu on / off
 //    vd_synergy 1|0        duo synergy on / off
 //    vd_synergy_range 600  units between players for synergy
 //  Test shortcuts (host console):
 //    vd_kit_xp 100         give every player 100 kit XP
 //    vd_kit_status 1       print every player's kit, level and upgrades
-//    vd_ult_fill 1         fill every player's ultimate charge
 // ============================================================================
 
 #include maps\_utility;
@@ -126,18 +122,16 @@ vd_cls_boot()
 	vd_cls_dvar_default( "vd_speedy_speed", "1.15" );
 	vd_cls_dvar_default( "vd_prestige", "1" );
 	vd_cls_dvar_default( "vd_prestige_xp", "200" );
-	vd_cls_dvar_default( "vd_prestige_step", "25" );
+	vd_cls_dvar_default( "vd_prestige_step", "75" );
 	vd_cls_dvar_default( "vd_prestige_zhp", "2" );
 	vd_cls_dvar_default( "vd_prestige_dmg", "3" );
-	vd_cls_dvar_default( "vd_ult", "1" );
-	vd_cls_dvar_default( "vd_ult_kills", "40" );
-	vd_cls_dvar_default( "vd_bleed_penalty", "25" );
+	vd_cls_dvar_default( "vd_bleed_penalty", "50" );
+	vd_cls_dvar_default( "vd_shop", "1" );
 	vd_cls_dvar_default( "vd_synergy", "1" );
 	vd_cls_dvar_default( "vd_synergy_range", "600" );
 	vd_cls_dvar_default( "vd_hard", "0" );
 	SetDvar( "vd_kit_xp", "" );
 	SetDvar( "vd_kit_status", "" );
-	SetDvar( "vd_ult_fill", "" );
 
 	if ( GetDvarInt( "vd_classes" ) != 1 )
 	{
@@ -145,10 +139,11 @@ vd_cls_boot()
 	}
 
 	level.vd_classes = vd_cls_build();
+	level.vd_shop_items = vd_cls_shop_build();
 	level.vd_kit_max_level = 10;
 	level.vd_kit_avg_level = 1;	// level + prestige, averaged over players
 	level.vd_kit_avg_prestige = 0;
-	level.vd_prestige_max = 10;
+	level.vd_prestige_max = 5;
 	level.vd_syn_announced = [];
 
 	// Total XP (kills) needed to reach level index+1.
@@ -213,9 +208,9 @@ vd_cls_prestige_on()
 	return vd_cls_levels_on() && GetDvarInt( "vd_prestige" ) == 1;
 }
 
-vd_cls_ult_on()
+vd_cls_shop_on()
 {
-	return vd_cls_prestige_on() && GetDvarInt( "vd_ult" ) == 1;
+	return GetDvarInt( "vd_shop" ) == 1;
 }
 
 vd_cls_synergy_on()
@@ -234,12 +229,14 @@ vd_cls_hard()
 // ---------------------------------------------------------------------------
 
 // Arrays are copied when passed, so the caller appends the returned struct.
-vd_cls_add( list, id, name, desc, ups )
+// good / bad are the two lines the picker shows.
+vd_cls_add( list, id, name, good, bad, ups )
 {
 	c = SpawnStruct();
 	c.id = id;
 	c.name = name;
-	c.desc = desc;
+	c.good = good;
+	c.bad = bad;
 	c.ups = ups;
 	c.stats = [];
 	return c;
@@ -253,73 +250,64 @@ vd_cls_stat( c, id, name, desc )
 	s.name = name;
 	s.desc = desc;
 	s.max = 3;
-	s.prestige = false;
+	s.pool = "kit";
 	c.stats[ c.stats.size ] = s;
 }
 
-// Prestige upgrade: 5 ranks, paid with prestige points, shown from P1.
-vd_cls_stat_p( c, id, name, desc )
+// Mastery: 5 ranks, paid with prestige points, shown from P1.
+vd_cls_mastery( c, id, name, desc )
 {
 	vd_cls_stat( c, id, name, desc );
 	s = c.stats[ c.stats.size - 1 ];
 	s.max = 5;
-	s.prestige = true;
-}
-
-// Mastery + Overdrive + the kit ultimate (unlocked at P1).
-vd_cls_prestige_kit( c, id, name, desc, ult, ult_desc )
-{
-	vd_cls_stat_p( c, id, name, desc );
-	vd_cls_stat_p( c, "overdrive", "OVERDRIVE", "Ultimate: -10% kills to charge, +15% longer per rank" );
-	c.ult = ult;
-	c.ult_desc = ult_desc;
+	s.pool = "pres";
 }
 
 vd_cls_build()
 {
 	list = [];
 
-	c = vd_cls_add( list, "tank", "TANK", "150 health, 10% slower", "Plating / Iron Hide / Brawler" );
+	c = vd_cls_add( list, "tank", "TANK", "Tough: 150 health", "Moves 10% slower", "Upgrades: more health, take less damage, harder knife" );
 	list[ list.size ] = c;
 	vd_cls_stat( c, "plating", "PLATING", "+15 max health per rank" );
 	vd_cls_stat( c, "ironhide", "IRON HIDE", "-5% damage taken per rank" );
 	vd_cls_stat( c, "brawler", "BRAWLER", "+50% knife damage per rank" );
-	vd_cls_prestige_kit( c, "bulwark", "BULWARK", "Mastery: +10 max health per rank", "IRON WALL", "Prestige ultimate: IRON WALL - no damage for 5 s" );
+	vd_cls_mastery( c, "bulwark", "BULWARK", "Mastery: +10 max health per rank" );
 
-	c = vd_cls_add( list, "speedy", "SPEEDY", "15% faster, takes 10% more damage", "Sprinter / Dodge / Adrenaline" );
+	c = vd_cls_add( list, "speedy", "SPEEDY", "Fast: moves 15% faster", "Takes 10% more damage", "Upgrades: even faster, dodge hits, speed burst when hit" );
 	list[ list.size ] = c;
 	vd_cls_stat( c, "sprinter", "SPRINTER", "+4% move speed per rank" );
 	vd_cls_stat( c, "dodge", "DODGE", "8% chance per rank to dodge a zombie hit" );
 	vd_cls_stat( c, "adrenaline", "ADRENALINE", "Speed burst when hit, longer per rank" );
-	vd_cls_prestige_kit( c, "slipstream", "SLIPSTREAM", "Mastery: +2% speed and +2% dodge per rank", "GHOST", "Prestige ultimate: GHOST - zombies ignore you for 4 s" );
+	vd_cls_mastery( c, "slipstream", "SLIPSTREAM", "Mastery: +2% move speed per rank" );
 
-	c = vd_cls_add( list, "medic", "MEDIC", "Quick Revive + 500 points, 10% less damage", "Healing Aura / Rescuer / Second Wind" );
+	c = vd_cls_add( list, "medic", "MEDIC", "Free Quick Revive, heals your partner", "Does 10% less damage", "Upgrades: heal your partner, revive bonus, self-revive" );
 	list[ list.size ] = c;
 	vd_cls_stat( c, "aura", "HEALING AURA", "Heals teammates near you, more per rank" );
 	vd_cls_stat( c, "rescuer", "RESCUER", "Revive: +150 pts per rank, zombies ignore you both" );
 	vd_cls_stat( c, "secondwind", "SECOND WIND", "Self-revive charge, refills every 9 / 6 / 3 rounds" );
-	vd_cls_prestige_kit( c, "triage", "TRIAGE", "Mastery: aura +1 hp/s and +40 range per rank", "LIFELINE", "Prestige ultimate: LIFELINE - revive your teammate from anywhere" );
+	vd_cls_mastery( c, "triage", "TRIAGE", "Mastery: aura +50 range per rank, +1 hp/s at ranks 2 and 4" );
 
-	c = vd_cls_add( list, "banker", "BANKER", "+1000 points, +20% points, -10% when downed", "Interest / Payday / Share" );
+	c = vd_cls_add( list, "banker", "BANKER", "Rich: +1000 points, +20% on all points", "Loses 10% of points when downed", "Upgrades: more points, pay each round, share with partner" );
 	list[ list.size ] = c;
 	vd_cls_stat( c, "interest", "INTEREST", "+10% points per rank" );
 	vd_cls_stat( c, "payday", "PAYDAY", "Round start: +10 x round number per rank" );
 	vd_cls_stat( c, "share", "SHARE", "Teammates get 10% per rank of what you earn" );
-	vd_cls_prestige_kit( c, "compound", "COMPOUND", "Mastery: +5% points per rank", "JACKPOT", "Prestige ultimate: JACKPOT - +100% points for 10 s" );
+	vd_cls_mastery( c, "compound", "COMPOUND", "Mastery: +5% points per rank" );
 
-	c = vd_cls_add( list, "gunner", "GUNNER", "+10% bullet damage, 80 health", "Firepower / Deadeye / Bandolier" );
+	c = vd_cls_add( list, "gunner", "GUNNER", "Guns do 10% more damage", "Only 80 health", "Upgrades: more damage, headshot bonus, ammo refill" );
 	list[ list.size ] = c;
 	vd_cls_stat( c, "firepower", "FIREPOWER", "+8% bullet damage per rank" );
 	vd_cls_stat( c, "deadeye", "DEADEYE", "+20% headshot damage per rank" );
 	vd_cls_stat( c, "bandolier", "BANDOLIER", "Refills reserve ammo over time, more per rank" );
-	vd_cls_prestige_kit( c, "overkill", "OVERKILL", "Mastery: +4% bullet damage per rank", "LOCK AND LOAD", "Prestige ultimate: LOCK AND LOAD - no reloading for 8 s" );
+	vd_cls_mastery( c, "overkill", "OVERKILL", "Mastery: +4% bullet damage per rank" );
 
-	c = vd_cls_add( list, "berserker", "BERSERKER", "+50% knife damage, kills heal, 75 health", "Bloodlust / Rage / Rampage" );
+	c = vd_cls_add( list, "berserker", "BERSERKER", "Knife +50%, every kill heals you", "Only 75 health", "Upgrades: more healing, rage at low health, knife bonus" );
 	list[ list.size ] = c;
 	vd_cls_stat( c, "bloodlust", "BLOODLUST", "Kills heal +6 health per rank" );
 	vd_cls_stat( c, "rage", "RAGE", "+15% damage per rank below half health" );
 	vd_cls_stat( c, "rampage", "RAMPAGE", "Knife kills: +40 pts per rank and a speed burst" );
-	vd_cls_prestige_kit( c, "frenzy", "FRENZY", "Mastery: +10% knife damage, kills heal +2 per rank", "BLOODBATH", "Prestige ultimate: BLOODBATH - knife kills anything for 8 s" );
+	vd_cls_mastery( c, "frenzy", "FRENZY", "Mastery: +10% knife damage, kills heal +2 per rank" );
 
 	return list;
 }
@@ -401,9 +389,11 @@ vd_cls_apply( c )
 	self.vd_prestige = 0;
 	self.vd_pres_points = 0;
 	self.vd_xp_carry = 0;
-	self.vd_ult_charge = 0;
-	self.vd_ult_round = -1;
-	self.vd_ult_until = 0;
+	self.vd_insured = false;
+	if ( !IsDefined( self.vd_shop_buys ) )
+	{
+		self.vd_shop_buys = [];
+	}
 	self.vd_burst_until = 0;
 	self.vd_burst_mult = 1;
 	self.vd_sw_charges = 0;
@@ -426,7 +416,6 @@ vd_cls_apply( c )
 			else
 			{
 				self vd_cls_give_points( 1000 );
-				self iPrintLnBold( "^3MEDIC^7 - no Quick Revive on this map, +1000 points instead" );
 			}
 			self thread vd_cls_aura_watch();
 			self thread vd_cls_second_wind_watch();
@@ -461,18 +450,13 @@ vd_cls_apply( c )
 		self thread vd_cls_bonus_xp_watch();
 		self thread vd_cls_bleed_watch();
 	}
-	if ( vd_cls_ult_on() )
-	{
-		self thread vd_cls_ult_watch();
-		self thread vd_cls_ult_down_watch();
-	}
 	if ( vd_cls_synergy_on() )
 	{
 		self thread vd_cls_syn_knife_watch();
 		level thread vd_cls_syn_announce();
 	}
 
-	self iPrintLnBold( "^3" + c.name + "^7 - " + c.desc );
+	self iPrintLn( "^3" + c.name + "^7 - " + c.good );
 }
 
 vd_cls_clamp( value, low, high )
@@ -579,20 +563,10 @@ vd_cls_add_xp( amount )
 		}
 	}
 
-	if ( gained > 0 )
+	// The HUD shows UPGRADE READY; just a sound here.
+	if ( gained > 0 || pres_gained > 0 )
 	{
 		self playlocalsound( "zmb_cha_ching" );
-		self iPrintLnBold( "^3KIT LEVEL " + self.vd_level + "^7 - upgrade ready: [MELEE] + [USE]" );
-	}
-	if ( pres_gained > 0 )
-	{
-		self playlocalsound( "zmb_cha_ching" );
-		self iPrintLnBold( "^5PRESTIGE " + self.vd_prestige + "^7 - prestige point ready: [MELEE] + [USE]" );
-		self iPrintLn( "^5PRESTIGE^7 zombies now hit you " + ( GetDvarInt( "vd_prestige_dmg" ) * self.vd_prestige ) + "% harder" );
-		if ( self.vd_prestige == pres_gained && vd_cls_ult_on() && IsDefined( self.vd_kit.ult ) )
-		{
-			self iPrintLnBold( "^1ULTIMATE UNLOCKED^7 - " + self.vd_kit.ult + ": hold [AIM] + [MELEE] when charged" );
-		}
 	}
 	if ( gained > 0 || pres_gained > 0 )
 	{
@@ -638,6 +612,12 @@ vd_cls_bleed_watch()
 	for ( ;; )
 	{
 		self waittill( "bled_out" );
+		if ( is_true( self.vd_insured ) )
+		{
+			self.vd_insured = false;
+			self iPrintLn( "^3INSURANCE^7 used - no kit XP lost" );
+			continue;
+		}
 		pct = vd_cls_clamp( GetDvarInt( "vd_bleed_penalty" ), 0, 100 );
 		if ( pct <= 0 )
 		{
@@ -648,7 +628,7 @@ vd_cls_bleed_watch()
 		if ( lose > 0 )
 		{
 			self.vd_xp -= lose;
-			self iPrintLnBold( "^1BLED OUT^7 - lost " + lose + " kit XP" );
+			self iPrintLn( "^1BLED OUT^7 - lost " + lose + " kit XP" );
 			self notify( "vd_kit_hud" );
 		}
 	}
@@ -732,7 +712,6 @@ vd_cls_kill_watch()
 		gain = int( self.vd_xp_carry );
 		self.vd_xp_carry -= gain;
 		self vd_cls_add_xp( gain );
-		self vd_cls_ult_charge( delta );
 	}
 }
 
@@ -805,14 +784,12 @@ vd_cls_round_watch()
 				{
 					pay = 10 * level.round_number * rank;
 					p vd_cls_give_points( pay );
-					p iPrintLn( "^3PAYDAY^7 +" + ( int( pay / 10 ) * 10 ) );
 
 					// Synergy: Payday also restocks a Gunner nearby.
 					gunner = p vd_cls_partner( "gunner" );
 					if ( IsDefined( gunner ) )
 					{
 						gunner vd_cls_refill_reserve( 0.10 );
-						gunner iPrintLn( "^2SYNERGY^7 Payday ammo" );
 					}
 				}
 			}
@@ -895,16 +872,6 @@ vd_cls_actor_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, v
 		}
 	}
 
-	// BLOODBATH: knife kills anything. A boss or bounty caps this hit after
-	// (their own override runs this one first, then applies the cap).
-	if ( meansofdeath == "MOD_MELEE" && attacker vd_cls_is( "berserker" ) && attacker vd_cls_ult_active() )
-	{
-		if ( damage < self.health + 1 )
-		{
-			damage = self.health + 1;
-		}
-	}
-
 	if ( meansofdeath == "MOD_MELEE" && damage >= self.health )
 	{
 		attacker notify( "vd_melee_kill" );
@@ -971,12 +938,6 @@ vd_cls_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sW
 {
 	zombie_hit = IsDefined( eAttacker ) && is_true( eAttacker.is_zombie );
 
-	// IRON WALL: nothing gets through.
-	if ( self vd_cls_is( "tank" ) && self vd_cls_ult_active() )
-	{
-		return 0;
-	}
-
 	mult = 1.0;
 	if ( self vd_cls_is( "tank" ) )
 	{
@@ -995,10 +956,9 @@ vd_cls_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sW
 
 	if ( zombie_hit && self vd_cls_is( "speedy" ) )
 	{
-		dodge = 8 * self vd_cls_rank( "dodge" ) + 2 * self vd_cls_rank( "slipstream" );
+		dodge = 8 * self vd_cls_rank( "dodge" );
 		if ( dodge > 0 && RandomInt( 100 ) < dodge )
 		{
-			self iPrintLn( "^2DODGE" );
 			return 0;
 		}
 	}
@@ -1182,8 +1142,8 @@ vd_cls_speed_respawn()
 // ---------------------------------------------------------------------------
 
 // Every second: teammates within 350 units heal 4 per rank, the Medic 2 per
-// rank. Triage adds +1 hp/s for both and +40 range per rank. Synergy: a Tank
-// teammate heals 50% more.
+// rank. Triage adds +50 range per rank and +1 hp/s for both at ranks 2 and 4.
+// Synergy: a Tank teammate heals 50% more.
 vd_cls_aura_watch()
 {
 	self endon( "disconnect" );
@@ -1196,18 +1156,19 @@ vd_cls_aura_watch()
 		{
 			continue;
 		}
-		range = 350 + 40 * triage;
+		range = 350 + 50 * triage;
+		extra = int( triage / 2 );
 		players = get_players();
 		for ( i = 0; i < players.size; i++ )
 		{
 			p = players[i];
 			if ( p == self )
 			{
-				p vd_cls_heal( 2 * rank + triage );
+				p vd_cls_heal( 2 * rank + extra );
 			}
 			else if ( DistanceSquared( p.origin, self.origin ) < range * range )
 			{
-				heal = 4 * rank + triage;
+				heal = 4 * rank + extra;
 				if ( vd_cls_synergy_on() && p vd_cls_is( "tank" ) )
 				{
 					heal = int( heal * 1.5 );
@@ -1238,7 +1199,6 @@ vd_cls_revive_watch()
 		reviver vd_cls_give_points( 150 * rank );
 		self thread vd_cls_ignore_for( 1.5 * rank );
 		reviver thread vd_cls_ignore_for( 1.5 * rank );
-		reviver iPrintLn( "^2RESCUER^7 +" + ( 150 * rank ) );
 	}
 }
 
@@ -1267,7 +1227,7 @@ vd_cls_second_wind_watch()
 			continue;
 		}
 		self.vd_sw_busy = true;
-		self iPrintLnBold( "^2SECOND WIND^7 - getting up in 4 seconds" );
+		self iPrintLn( "^2SECOND WIND^7 - up in 4 s" );
 		wait 4;
 		if ( self maps\_laststand::player_is_in_laststand() && self.vd_sw_charges > 0 )
 		{
@@ -1301,10 +1261,6 @@ vd_cls_banker_watch()
 		}
 
 		pct = 20 + 10 * self vd_cls_rank( "interest" ) + 5 * self vd_cls_rank( "compound" );
-		if ( self vd_cls_ult_active() )
-		{
-			pct += 100;	// JACKPOT
-		}
 		carry += delta * pct / 100.0;
 		bonus = int( carry / 10 ) * 10;
 		if ( bonus > 0 )
@@ -1449,263 +1405,6 @@ vd_cls_rampage_watch()
 }
 
 // ---------------------------------------------------------------------------
-//  Ultimates (prestige 1+). self = player.
-// ---------------------------------------------------------------------------
-
-vd_cls_ult_unlocked()
-{
-	return vd_cls_ult_on() && IsDefined( self.vd_kit ) && IsDefined( self.vd_prestige ) && self.vd_prestige >= 1;
-}
-
-vd_cls_ult_active()
-{
-	return IsDefined( self.vd_ult_until ) && GetTime() < self.vd_ult_until;
-}
-
-vd_cls_ult_need()
-{
-	need = GetDvarInt( "vd_ult_kills" );
-	if ( need < 5 )
-	{
-		need = 5;
-	}
-	need = int( need * ( 1 - 0.1 * self vd_cls_rank( "overdrive" ) ) );
-	if ( need < 3 )
-	{
-		need = 3;
-	}
-	return need;
-}
-
-vd_cls_ult_ready()
-{
-	return self vd_cls_ult_unlocked() && self.vd_ult_charge >= self vd_cls_ult_need() && self.vd_ult_round != level.round_number;
-}
-
-// Seconds the ultimate lasts: base x Overdrive.
-vd_cls_ult_time( base )
-{
-	return base * ( 1 + 0.15 * self vd_cls_rank( "overdrive" ) );
-}
-
-vd_cls_big_enemy_alive()
-{
-	if ( IsDefined( level.vd_boss ) && IsAlive( level.vd_boss ) )
-	{
-		return true;
-	}
-	return IsDefined( level.vd_bty ) && IsAlive( level.vd_bty );
-}
-
-// Kills charge it. Half speed while a boss or bounty is alive, no charge
-// while it is running.
-vd_cls_ult_charge( kills )
-{
-	if ( !self vd_cls_ult_unlocked() || self vd_cls_ult_active() )
-	{
-		return;
-	}
-	need = self vd_cls_ult_need();
-	if ( self.vd_ult_charge >= need )
-	{
-		return;
-	}
-	amount = kills;
-	if ( vd_cls_big_enemy_alive() )
-	{
-		amount = kills * 0.5;
-	}
-	self.vd_ult_charge += amount;
-	if ( self.vd_ult_charge >= need )
-	{
-		self.vd_ult_charge = need;
-		if ( self.vd_ult_round != level.round_number )
-		{
-			self playlocalsound( "zmb_cha_ching" );
-			self iPrintLn( "^1" + self.vd_kit.ult + "^7 ready - hold [AIM] + [MELEE]" );
-		}
-	}
-	self notify( "vd_kit_hud" );
-}
-
-// Hold [AIM] + [MELEE] for 0.3 s, standing or prone (crouch is the bounty board).
-vd_cls_ult_watch()
-{
-	self endon( "disconnect" );
-	held = 0;
-	for ( ;; )
-	{
-		wait 0.1;
-		if ( self AdsButtonPressed() && self MeleeButtonPressed() && self GetStance() != "crouch" && self vd_cls_playing() )
-		{
-			held += 0.1;
-		}
-		else
-		{
-			held = 0;
-		}
-		if ( held < 0.3 )
-		{
-			continue;
-		}
-		held = 0;
-		self vd_cls_ult_try();
-		while ( self AdsButtonPressed() && self MeleeButtonPressed() )
-		{
-			wait 0.1;
-		}
-	}
-}
-
-vd_cls_ult_try()
-{
-	if ( !self vd_cls_ult_unlocked() || self vd_cls_ult_active() )
-	{
-		return;
-	}
-	if ( self.vd_ult_charge < self vd_cls_ult_need() )
-	{
-		left = int( self vd_cls_ult_need() - self.vd_ult_charge + 0.99 );
-		self iPrintLn( "^1" + self.vd_kit.ult + "^7 not charged - " + left + " kills" );
-		return;
-	}
-	if ( self.vd_ult_round == level.round_number )
-	{
-		self iPrintLn( "^1" + self.vd_kit.ult + "^7 already used this round" );
-		return;
-	}
-
-	self.vd_ult_charge = 0;
-	self.vd_ult_round = level.round_number;
-	self playlocalsound( "zmb_cha_ching" );
-
-	switch ( self.vd_class )
-	{
-		case "tank":
-			t = self vd_cls_ult_time( 5 );
-			self.vd_ult_until = GetTime() + int( t * 1000 );
-			self iPrintLnBold( "^1IRON WALL^7 - no damage" );
-			break;
-
-		case "speedy":
-			t = self vd_cls_ult_time( 4 );
-			self.vd_ult_until = GetTime() + int( t * 1000 );
-			self thread vd_cls_ignore_for( t );
-			self iPrintLnBold( "^1GHOST^7 - zombies ignore you" );
-			break;
-
-		case "medic":
-			self vd_cls_lifeline();
-			break;
-
-		case "banker":
-			t = self vd_cls_ult_time( 10 );
-			self.vd_ult_until = GetTime() + int( t * 1000 );
-			self iPrintLnBold( "^1JACKPOT^7 - +100% points" );
-			break;
-
-		case "gunner":
-			t = self vd_cls_ult_time( 8 );
-			self.vd_ult_until = GetTime() + int( t * 1000 );
-			self thread vd_cls_lock_and_load();
-			self iPrintLnBold( "^1LOCK AND LOAD^7 - no reloading" );
-			break;
-
-		case "berserker":
-			t = self vd_cls_ult_time( 8 );
-			self.vd_ult_until = GetTime() + int( t * 1000 );
-			self iPrintLnBold( "^1BLOODBATH^7 - knife kills anything" );
-			break;
-	}
-	self notify( "vd_kit_hud" );
-	self thread vd_cls_ult_end_hud();
-}
-
-vd_cls_ult_end_hud()
-{
-	self endon( "disconnect" );
-	while ( self vd_cls_ult_active() )
-	{
-		wait 0.25;
-	}
-	self notify( "vd_kit_hud" );
-}
-
-// Going down loses the charge and ends a running ultimate.
-vd_cls_ult_down_watch()
-{
-	self endon( "disconnect" );
-	for ( ;; )
-	{
-		self waittill( "player_downed" );
-		if ( self.vd_ult_charge > 0 && self vd_cls_ult_unlocked() )
-		{
-			self iPrintLn( "^1ULTIMATE^7 charge lost" );
-		}
-		self.vd_ult_charge = 0;
-		self.vd_ult_until = 0;
-		self notify( "vd_kit_hud" );
-	}
-}
-
-// MEDIC: revive a downed teammate from anywhere. Nobody down: everyone heals
-// to full and zombies ignore you both for a moment.
-vd_cls_lifeline()
-{
-	revived = false;
-	players = get_players();
-	for ( i = 0; i < players.size; i++ )
-	{
-		p = players[i];
-		if ( p != self && p.sessionstate == "playing" && p maps\_laststand::player_is_in_laststand() )
-		{
-			p thread maps\_laststand::auto_revive( self );
-			p iPrintLnBold( "^1LIFELINE^7 - the Medic brought you back" );
-			revived = true;
-		}
-	}
-	if ( revived )
-	{
-		self iPrintLnBold( "^1LIFELINE^7 - teammate revived" );
-		return;
-	}
-
-	t = self vd_cls_ult_time( 2 );
-	for ( i = 0; i < players.size; i++ )
-	{
-		p = players[i];
-		if ( p vd_cls_playing() )
-		{
-			p.health = p.maxhealth;
-			p thread vd_cls_ignore_for( t );
-		}
-	}
-	self iPrintLnBold( "^1LIFELINE^7 - nobody down: full heal" );
-}
-
-// GUNNER: keep the held gun's clip full while it runs.
-vd_cls_lock_and_load()
-{
-	self endon( "disconnect" );
-	while ( self vd_cls_ult_active() )
-	{
-		if ( self vd_cls_playing() )
-		{
-			weapon = self GetCurrentWeapon();
-			if ( IsDefined( weapon ) && weapon != "none" && self vd_cls_bandolier_ok( weapon ) )
-			{
-				clip = WeaponClipSize( weapon );
-				if ( clip > 0 && self GetWeaponAmmoClip( weapon ) < clip )
-				{
-					self SetWeaponAmmoClip( weapon, clip );
-				}
-			}
-		}
-		wait 0.1;
-	}
-}
-
-// ---------------------------------------------------------------------------
 //  Duo synergy
 // ---------------------------------------------------------------------------
 
@@ -1796,7 +1495,7 @@ vd_cls_syn_pair( a, b, text )
 }
 
 // ---------------------------------------------------------------------------
-//  Upgrade menu. self = player.  [MELEE] next   [USE] buy
+//  Kit menu: upgrades, then the shop. self = player.  [MELEE] next   [USE] buy
 // ---------------------------------------------------------------------------
 
 // [MELEE] + [USE] together opens the menu.
@@ -1808,17 +1507,13 @@ vd_cls_menu_hotkey()
 		wait 0.1;
 		if ( self MeleeButtonPressed() && self UseButtonPressed() && self vd_cls_playing() )
 		{
-			if ( self vd_cls_total_points() > 0 )
+			if ( self vd_cls_total_points() > 0 || vd_cls_shop_on() )
 			{
 				self thread vd_cls_upgrade_menu();
 			}
 			else if ( self vd_cls_xp_to_next() > 0 )
 			{
-				self iPrintLn( "^3KIT^7 no upgrade points - " + self vd_cls_xp_to_next() + " kills to next level" );
-			}
-			else
-			{
-				self iPrintLn( "^3KIT^7 fully maxed" );
+				self iPrintLn( "^3KIT^7 " + self vd_cls_xp_to_next() + " kills to next level" );
 			}
 			while ( self MeleeButtonPressed() || self UseButtonPressed() )
 			{
@@ -1828,16 +1523,45 @@ vd_cls_menu_hotkey()
 	}
 }
 
-// Upgrades this player can see: kit upgrades always, prestige ones from P1.
+// Shop items (pool "cash"), same struct shape as the kit upgrades.
+vd_cls_shop_build()
+{
+	list = [];
+	list[ list.size ] = vd_cls_shop_item( "ammo", "AMMO", "Refill the gun in your hands" );
+	list[ list.size ] = vd_cls_shop_item( "training", "TRAINING", "Kit XP: 10 + the round number" );
+	list[ list.size ] = vd_cls_shop_item( "perk", "MYSTERY PERK", "A random perk you don't have (power on)" );
+	list[ list.size ] = vd_cls_shop_item( "insurance", "INSURANCE", "Your next bleed-out costs no kit XP" );
+	return list;
+}
+
+vd_cls_shop_item( id, name, desc )
+{
+	s = SpawnStruct();
+	s.id = id;
+	s.name = name;
+	s.desc = desc;
+	s.max = 0;
+	s.pool = "cash";
+	return s;
+}
+
+// What this player sees: kit upgrades, Mastery from P1, then the shop.
 vd_cls_menu_stats()
 {
 	list = [];
 	stats = self.vd_kit.stats;
 	for ( i = 0; i < stats.size; i++ )
 	{
-		if ( !stats[i].prestige || ( vd_cls_prestige_on() && self.vd_prestige >= 1 ) )
+		if ( stats[i].pool == "kit" || ( vd_cls_prestige_on() && self.vd_prestige >= 1 ) )
 		{
 			list[ list.size ] = stats[i];
+		}
+	}
+	if ( vd_cls_shop_on() )
+	{
+		for ( i = 0; i < level.vd_shop_items.size; i++ )
+		{
+			list[ list.size ] = level.vd_shop_items[i];
 		}
 	}
 	return list;
@@ -1845,17 +1569,50 @@ vd_cls_menu_stats()
 
 vd_cls_points_for( s )
 {
-	if ( s.prestige )
+	if ( s.pool == "pres" )
 	{
 		return self.vd_pres_points;
 	}
 	return self.vd_kit_points;
 }
 
+vd_cls_shop_bought( id )
+{
+	if ( !IsDefined( self.vd_shop_buys[ id ] ) )
+	{
+		return 0;
+	}
+	return self.vd_shop_buys[ id ];
+}
+
+// Prices rise with the round, and with every one you bought this game.
+vd_cls_shop_price( id )
+{
+	r = level.round_number;
+	n = self vd_cls_shop_bought( id );
+	switch ( id )
+	{
+		case "ammo":
+			return 1000 + 50 * r + 250 * n;
+		case "training":
+			return 1000 + 50 * r + 500 * n;
+		case "perk":
+			return 2500 + 50 * r + 1500 * n;
+		case "insurance":
+			return 1500 + 50 * r;
+	}
+	return 0;
+}
+
 vd_cls_upgrade_menu()
 {
 	self endon( "disconnect" );
 	if ( is_true( self.vd_menu_open ) )
+	{
+		return;
+	}
+	stats = self vd_cls_menu_stats();
+	if ( stats.size == 0 )
 	{
 		return;
 	}
@@ -1867,11 +1624,16 @@ vd_cls_upgrade_menu()
 		timeout = 3;
 	}
 
-	stats = self vd_cls_menu_stats();
+	// Start on the first upgrade you can buy, else on the shop.
 	index = 0;
 	for ( i = 0; i < stats.size; i++ )
 	{
-		if ( self vd_cls_rank( stats[i].id ) < stats[i].max && self vd_cls_points_for( stats[i] ) > 0 )
+		if ( stats[i].pool != "cash" && self vd_cls_rank( stats[i].id ) < stats[i].max && self vd_cls_points_for( stats[i] ) > 0 )
+		{
+			index = i;
+			break;
+		}
+		if ( stats[i].pool == "cash" )
 		{
 			index = i;
 			break;
@@ -1884,42 +1646,33 @@ vd_cls_upgrade_menu()
 	melee_was = true;
 	use_was = true;
 	shown = -1;
-	shown_pool = -1;
+	shown_pool = "";
 	elapsed = 0;
 
-	while ( elapsed < timeout && self vd_cls_total_points() > 0 && self.sessionstate == "playing" )
+	while ( elapsed < timeout && self vd_cls_playing() )
 	{
 		s = stats[ index ];
 		if ( index != shown )
 		{
 			huds["name"] SetText( s.name );
 			huds["desc"] SetText( s.desc );
-			huds["rank"] SetValue( self vd_cls_rank( s.id ) );
 			shown = index;
-
-			pool = 0;
-			if ( s.prestige )
+			if ( s.pool != shown_pool )
 			{
-				pool = 1;
-			}
-			if ( pool != shown_pool )
-			{
-				shown_pool = pool;
-				if ( s.prestige )
-				{
-					huds["title"] SetText( "PRESTIGE UPGRADE - points:" );
-					huds["ranklbl"] SetText( "rank (max 5):" );
-					huds["name"].color = ( 0.5, 0.8, 1 );
-				}
-				else
-				{
-					huds["title"] SetText( "KIT UPGRADE - points:" );
-					huds["ranklbl"] SetText( "rank (max 3):" );
-					huds["name"].color = ( 1, 0.8, 0.2 );
-				}
+				shown_pool = s.pool;
+				self vd_cls_menu_pool_labels( huds, s.pool );
 			}
 		}
-		huds["pts"] SetValue( self vd_cls_points_for( s ) );
+		if ( s.pool == "cash" )
+		{
+			huds["pts"] SetValue( self vd_cls_shop_price( s.id ) );
+			huds["rank"] SetValue( self.score );
+		}
+		else
+		{
+			huds["pts"] SetValue( self vd_cls_points_for( s ) );
+			huds["rank"] SetValue( self vd_cls_rank( s.id ) );
+		}
 
 		melee_now = self MeleeButtonPressed();
 		if ( melee_now && !melee_was )
@@ -1932,9 +1685,13 @@ vd_cls_upgrade_menu()
 		use_now = self UseButtonPressed();
 		if ( use_now && !use_was )
 		{
-			if ( self vd_cls_buy( s ) )
+			if ( s.pool == "cash" )
 			{
-				huds["rank"] SetValue( self vd_cls_rank( s.id ) );
+				self vd_cls_shop_buy( s );
+			}
+			else
+			{
+				self vd_cls_buy( s );
 			}
 			elapsed = 0;
 		}
@@ -1949,6 +1706,29 @@ vd_cls_upgrade_menu()
 	self notify( "vd_kit_hud" );
 }
 
+// Only these fixed strings go through SetText.
+vd_cls_menu_pool_labels( huds, pool )
+{
+	if ( pool == "cash" )
+	{
+		huds["title"] SetText( "SHOP - price:" );
+		huds["ranklbl"] SetText( "your points:" );
+		huds["name"].color = ( 0.4, 1, 0.4 );
+	}
+	else if ( pool == "pres" )
+	{
+		huds["title"] SetText( "MASTERY - points:" );
+		huds["ranklbl"] SetText( "rank (max 5):" );
+		huds["name"].color = ( 0.5, 0.8, 1 );
+	}
+	else
+	{
+		huds["title"] SetText( "KIT UPGRADE - points:" );
+		huds["ranklbl"] SetText( "rank (max 3):" );
+		huds["name"].color = ( 1, 0.8, 0.2 );
+	}
+}
+
 vd_cls_buy( s )
 {
 	rank = self vd_cls_rank( s.id );
@@ -1959,17 +1739,10 @@ vd_cls_buy( s )
 	}
 	if ( self vd_cls_points_for( s ) <= 0 )
 	{
-		if ( s.prestige )
-		{
-			self iPrintLn( "^5PRESTIGE^7 no prestige points - next one: " + self vd_cls_xp_to_next() + " kills" );
-		}
-		else
-		{
-			self iPrintLn( "^3KIT^7 no kit points for this one" );
-		}
+		self playlocalsound( "zmb_no_cha_ching" );
 		return false;
 	}
-	if ( s.prestige )
+	if ( s.pool == "pres" )
 	{
 		self.vd_pres_points--;
 	}
@@ -1985,9 +1758,119 @@ vd_cls_buy( s )
 		self.vd_sw_charges = 1;
 		self.vd_sw_rounds = 0;
 	}
-	self iPrintLn( "^3" + s.name + "^7 rank " + ( rank + 1 ) );
 	self notify( "vd_kit_hud" );
 	return true;
+}
+
+vd_cls_shop_buy( s )
+{
+	price = self vd_cls_shop_price( s.id );
+	if ( self.score < price )
+	{
+		self playlocalsound( "zmb_no_cha_ching" );
+		return false;
+	}
+
+	// Check first, so nothing is charged for an item that can't be used.
+	weapon = undefined;
+	perk = undefined;
+	switch ( s.id )
+	{
+		case "ammo":
+			weapon = self GetCurrentWeapon();
+			if ( !IsDefined( weapon ) || weapon == "none" || !self vd_cls_bandolier_ok( weapon ) )
+			{
+				self iPrintLn( "^3AMMO^7 - not for this weapon" );
+				return false;
+			}
+			if ( self GetWeaponAmmoStock( weapon ) >= WeaponMaxAmmo( weapon ) )
+			{
+				self iPrintLn( "^3AMMO^7 - already full" );
+				return false;
+			}
+			break;
+
+		case "training":
+			if ( self vd_cls_xp_to_next() <= 0 )
+			{
+				self iPrintLn( "^3TRAINING^7 - kit is maxed" );
+				return false;
+			}
+			break;
+
+		case "perk":
+			if ( IsDefined( level.flag["power_on"] ) && !flag( "power_on" ) )
+			{
+				self iPrintLn( "^3PERK^7 - turn the power on first" );
+				return false;
+			}
+			if ( self is_drinking() )
+			{
+				return false;
+			}
+			perk = self vd_cls_pick_perk();
+			if ( !IsDefined( perk ) )
+			{
+				self iPrintLn( "^3PERK^7 - you have every perk here" );
+				return false;
+			}
+			break;
+
+		case "insurance":
+			if ( is_true( self.vd_insured ) )
+			{
+				self iPrintLn( "^3INSURANCE^7 - already insured" );
+				return false;
+			}
+			break;
+	}
+
+	self maps\_zombiemode_score::minus_to_player_score( price );
+	self.vd_score_last = self.score;
+	self.vd_shop_buys[ s.id ] = self vd_cls_shop_bought( s.id ) + 1;
+	self playlocalsound( "zmb_cha_ching" );
+
+	switch ( s.id )
+	{
+		case "ammo":
+			self SetWeaponAmmoStock( weapon, WeaponMaxAmmo( weapon ) );
+			break;
+		case "training":
+			self vd_cls_add_xp( 10 + level.round_number );
+			break;
+		case "perk":
+			self maps\_zombiemode_perks::give_perk( perk );
+			break;
+		case "insurance":
+			self.vd_insured = true;
+			break;
+	}
+	return true;
+}
+
+// A perk from this map's machines that this player does not have.
+vd_cls_pick_perk()
+{
+	machines = GetEntArray( "zombie_vending", "targetname" );
+	perks = [];
+	for ( i = 0; i < machines.size; i++ )
+	{
+		perk = machines[i].script_noteworthy;
+		if ( !IsDefined( perk ) || self HasPerk( perk ) )
+		{
+			continue;
+		}
+		if ( IsDefined( self.perk_purchased ) && self.perk_purchased == perk )
+		{
+			continue;
+		}
+		perks[ perks.size ] = perk;
+	}
+	if ( perks.size == 0 )
+	{
+		return undefined;
+	}
+	return perks[ RandomInt( perks.size ) ];
 }
 
 vd_cls_upgrade_create()
@@ -2009,7 +1892,6 @@ vd_cls_upgrade_create()
 	huds["title"] = self vd_cls_text( 50, 1.1, ( 0.7, 0.7, 0.7 ) );
 	huds["title"].alignX = "right";
 	huds["title"].x = -4;
-	huds["title"] SetText( "KIT UPGRADE - points:" );
 	huds["pts"] = self vd_cls_text( 50, 1.1, ( 1, 0.8, 0.2 ) );
 	huds["pts"].alignX = "left";
 	huds["pts"].x = 4;
@@ -2018,7 +1900,6 @@ vd_cls_upgrade_create()
 	huds["ranklbl"] = self vd_cls_text( 113, 1.1, ( 0.7, 0.7, 0.7 ) );
 	huds["ranklbl"].alignX = "right";
 	huds["ranklbl"].x = -4;
-	huds["ranklbl"] SetText( "rank (max 3):" );
 	huds["rank"] = self vd_cls_text( 113, 1.1, ( 0.4, 1, 0.4 ) );
 	huds["rank"].alignX = "left";
 	huds["rank"].x = 4;
@@ -2028,7 +1909,7 @@ vd_cls_upgrade_create()
 }
 
 // ---------------------------------------------------------------------------
-//  Kit HUD (top right): kit name, level, kills to next level, upgrade ready
+//  Kit HUD (top right): kit name + level, prestige, kills to next, upgrade ready
 // ---------------------------------------------------------------------------
 
 vd_cls_hud_text( x, y, scale, color )
@@ -2059,44 +1940,32 @@ vd_cls_hud()
 	}
 	self.vd_hud = [];
 
-	levels = vd_cls_levels_on();
-
 	self.vd_hud["name"] = self vd_cls_hud_text( -34, 12, 1.4, ( 1, 0.8, 0.2 ) );
-	if ( levels )
-	{
-		self.vd_hud["name"] SetText( self.vd_kit.name + "  LV" );
-		self.vd_hud["lv"] = self vd_cls_hud_text( -12, 12, 1.4, ( 1, 1, 1 ) );
-		self.vd_hud["nextlbl"] = self vd_cls_hud_text( -34, 30, 1.0, ( 0.7, 0.7, 0.7 ) );
-		self.vd_hud["nextlbl"] SetText( "kills to next level" );
-		self.vd_hud["next"] = self vd_cls_hud_text( -12, 30, 1.0, ( 1, 1, 1 ) );
-		self.vd_hud["ready"] = self vd_cls_hud_text( -12, 44, 1.0, ( 0.4, 1, 0.4 ) );
-		self.vd_hud["ready"] SetText( "UPGRADE READY  [MELEE]+[USE]" );
-		self.vd_hud["preslbl"] = self vd_cls_hud_text( -34, 58, 1.1, ( 0.5, 0.8, 1 ) );
-		self.vd_hud["preslbl"] SetText( "PRESTIGE" );
-		self.vd_hud["pres"] = self vd_cls_hud_text( -12, 58, 1.1, ( 0.5, 0.8, 1 ) );
-		self.vd_hud["ultlbl"] = self vd_cls_hud_text( -34, 74, 1.0, ( 1, 0.4, 0.4 ) );
-		self.vd_hud["ultlbl"] SetText( "kills to " + self.vd_kit.ult );
-		self.vd_hud["ult"] = self vd_cls_hud_text( -12, 74, 1.0, ( 1, 1, 1 ) );
-		self.vd_hud["ultready"] = self vd_cls_hud_text( -12, 74, 1.0, ( 1, 0.3, 0.3 ) );
-		self.vd_hud["ultready"] SetText( self.vd_kit.ult + " READY  [AIM]+[MELEE]" );
-		self.vd_hud["ultstate"] = self vd_cls_hud_text( -12, 74, 1.0, ( 0.7, 0.7, 0.7 ) );
-		self.vd_hud["ultstate"] SetText( self.vd_kit.ult + " used - next round" );
-		self.vd_hud["ulton"] = self vd_cls_hud_text( -12, 74, 1.0, ( 1, 0.3, 0.3 ) );
-		self.vd_hud["ulton"] SetText( self.vd_kit.ult + " ACTIVE" );
-	}
-	else
+	if ( !vd_cls_levels_on() )
 	{
 		self.vd_hud["name"].x = -12;
 		self.vd_hud["name"] SetText( self.vd_kit.name );
 		return;
 	}
 
+	self.vd_hud["name"] SetText( self.vd_kit.name + "  LV" );
+	self.vd_hud["lv"] = self vd_cls_hud_text( -12, 12, 1.4, ( 1, 1, 1 ) );
+	self.vd_hud["nextlbl"] = self vd_cls_hud_text( -34, 30, 1.0, ( 0.7, 0.7, 0.7 ) );
+	self.vd_hud["nextlbl"] SetText( "next level" );
+	self.vd_hud["next"] = self vd_cls_hud_text( -12, 30, 1.0, ( 1, 1, 1 ) );
+	self.vd_hud["pres"] = self vd_cls_hud_text( -12, 44, 1.0, ( 0.5, 0.8, 1 ) );
+	self.vd_hud["presname"] = self vd_cls_hud_text( -30, 44, 1.0, ( 0.5, 0.8, 1 ) );
+	self.vd_hud["presname"] SetText( "PRESTIGE" );
+	self.vd_hud["ready"] = self vd_cls_hud_text( -12, 58, 1.0, ( 0.4, 1, 0.4 ) );
+	self.vd_hud["ready"] SetText( "UPGRADE READY  [MELEE]+[USE]" );
+
 	label_prestige = false;
 	for ( ;; )
 	{
 		self.vd_hud["lv"] SetValue( self.vd_level );
+
 		left = self vd_cls_xp_to_next();
-		if ( left <= 0 && self.vd_level >= level.vd_kit_max_level )
+		if ( left <= 0 )
 		{
 			self.vd_hud["nextlbl"].alpha = 0;
 			self.vd_hud["next"].alpha = 0;
@@ -2106,12 +1975,25 @@ vd_cls_hud()
 			if ( self.vd_level >= level.vd_kit_max_level && !label_prestige )
 			{
 				label_prestige = true;
-				self.vd_hud["nextlbl"] SetText( "kills to next prestige" );
+				self.vd_hud["nextlbl"] SetText( "next prestige" );
 			}
 			self.vd_hud["nextlbl"].alpha = 1;
 			self.vd_hud["next"].alpha = 1;
 			self.vd_hud["next"] SetValue( left );
 		}
+
+		if ( self.vd_prestige > 0 )
+		{
+			self.vd_hud["presname"].alpha = 1;
+			self.vd_hud["pres"].alpha = 1;
+			self.vd_hud["pres"] SetValue( self.vd_prestige );
+		}
+		else
+		{
+			self.vd_hud["presname"].alpha = 0;
+			self.vd_hud["pres"].alpha = 0;
+		}
+
 		if ( self vd_cls_total_points() > 0 && !is_true( self.vd_menu_open ) )
 		{
 			self.vd_hud["ready"].alpha = 1;
@@ -2120,52 +2002,13 @@ vd_cls_hud()
 		{
 			self.vd_hud["ready"].alpha = 0;
 		}
-
-		if ( self.vd_prestige > 0 )
-		{
-			self.vd_hud["preslbl"].alpha = 1;
-			self.vd_hud["pres"].alpha = 1;
-			self.vd_hud["pres"] SetValue( self.vd_prestige );
-		}
-		else
-		{
-			self.vd_hud["preslbl"].alpha = 0;
-			self.vd_hud["pres"].alpha = 0;
-		}
-
-		// One ultimate line: kills left / READY / ACTIVE / used.
-		self.vd_hud["ultlbl"].alpha = 0;
-		self.vd_hud["ult"].alpha = 0;
-		self.vd_hud["ultready"].alpha = 0;
-		self.vd_hud["ultstate"].alpha = 0;
-		self.vd_hud["ulton"].alpha = 0;
-		if ( self vd_cls_ult_unlocked() )
-		{
-			if ( self vd_cls_ult_active() )
-			{
-				self.vd_hud["ulton"].alpha = 1;
-			}
-			else if ( self.vd_ult_round == level.round_number )
-			{
-				self.vd_hud["ultstate"].alpha = 1;
-			}
-			else if ( self vd_cls_ult_ready() )
-			{
-				self.vd_hud["ultready"].alpha = 1;
-			}
-			else
-			{
-				self.vd_hud["ultlbl"].alpha = 1;
-				self.vd_hud["ult"].alpha = 1;
-				self.vd_hud["ult"] SetValue( int( self vd_cls_ult_need() - self.vd_ult_charge + 0.99 ) );
-			}
-		}
-		self waittill_any( "vd_kit_hud", "vd_round_hud" );
+		self waittill( "vd_kit_hud" );
 	}
 }
 
 // ---------------------------------------------------------------------------
 //  Kit picker. self = player. Returns an index into level.vd_classes.
+//  One kit on screen: name, what's good, what's bad, what it upgrades.
 // ---------------------------------------------------------------------------
 
 vd_cls_menu()
@@ -2192,12 +2035,10 @@ vd_cls_menu()
 		{
 			c = level.vd_classes[ index ];
 			huds["name"] SetText( c.name );
-			huds["desc"] SetText( c.desc );
+			huds["good"] SetText( "+ " + c.good );
+			huds["bad"] SetText( "- " + c.bad );
 			huds["ups"] SetText( c.ups );
-			if ( vd_cls_ult_on() && IsDefined( c.ult_desc ) )
-			{
-				huds["ult"] SetText( c.ult_desc );
-			}
+			huds["num"] SetValue( index + 1 );
 			shown = index;
 		}
 
@@ -2265,12 +2106,21 @@ vd_cls_menu_create()
 	huds["bg"].foreground = true;
 
 	huds["title"] = self vd_cls_text( 0, 1.1, ( 0.7, 0.7, 0.7 ) );
+	huds["title"].alignX = "right";
+	huds["title"].x = 2;
 	huds["title"] SetText( "PICK YOUR KIT" );
+	huds["num"] = self vd_cls_text( 0, 1.1, ( 0.7, 0.7, 0.7 ) );
+	huds["num"].alignX = "left";
+	huds["num"].x = 8;
+	huds["of"] = self vd_cls_text( 0, 1.1, ( 0.7, 0.7, 0.7 ) );
+	huds["of"].alignX = "left";
+	huds["of"].x = 20;
+	huds["of"] SetText( "/ 6" );
 	huds["name"] = self vd_cls_text( 25, 2.2, ( 1, 0.8, 0.2 ) );
-	huds["desc"] = self vd_cls_text( 52, 1.2, ( 0.9, 0.9, 0.9 ) );
-	huds["ups"] = self vd_cls_text( 72, 1.0, ( 0.4, 1, 0.4 ) );
-	huds["ult"] = self vd_cls_text( 88, 1.0, ( 1, 0.4, 0.4 ) );
-	huds["help"] = self vd_cls_text( 110, 1.0, ( 0.7, 0.7, 0.7 ) );
+	huds["good"] = self vd_cls_text( 52, 1.2, ( 0.4, 1, 0.4 ) );
+	huds["bad"] = self vd_cls_text( 70, 1.2, ( 1, 0.45, 0.45 ) );
+	huds["ups"] = self vd_cls_text( 90, 1.0, ( 0.9, 0.9, 0.9 ) );
+	huds["help"] = self vd_cls_text( 112, 1.0, ( 0.7, 0.7, 0.7 ) );
 	huds["help"] SetText( "[FIRE] next   [AIM] back   [USE] pick" );
 	return huds;
 }
@@ -2322,7 +2172,7 @@ vd_cls_shortcut_watch()
 					iprintln( "^3VD kit^7 " + p.playername + ": no kit yet" );
 					continue;
 				}
-				line = p.playername + ": " + p.vd_kit.name + " lv " + p.vd_level + " P" + p.vd_prestige + " xp " + p.vd_xp + " pts " + p.vd_kit_points + "/" + p.vd_pres_points + " ult " + p.vd_ult_charge + " |";
+				line = p.playername + ": " + p.vd_kit.name + " lv " + p.vd_level + " P" + p.vd_prestige + " xp " + p.vd_xp + " pts " + p.vd_kit_points + "/" + p.vd_pres_points + " |";
 				for ( j = 0; j < p.vd_kit.stats.size; j++ )
 				{
 					line = line + " " + p.vd_kit.stats[j].name + " " + p vd_cls_rank( p.vd_kit.stats[j].id );
@@ -2330,29 +2180,6 @@ vd_cls_shortcut_watch()
 				iprintln( "^3VD kit^7 " + line );
 			}
 			iprintln( "^3VD kit^7 avg level " + level.vd_kit_avg_level + "  avg prestige " + level.vd_kit_avg_prestige + "  zombie hp " + level.zombie_health + "  hard " + vd_cls_hard() );
-		}
-
-		if ( GetDvar( "vd_ult_fill" ) != "" )
-		{
-			SetDvar( "vd_ult_fill", "" );
-			players = get_players();
-			for ( i = 0; i < players.size; i++ )
-			{
-				p = players[i];
-				if ( !IsDefined( p.vd_kit ) )
-				{
-					continue;
-				}
-				if ( !p vd_cls_ult_unlocked() )
-				{
-					iprintln( "^3VD kit^7 " + p.playername + ": ultimate needs prestige 1 (try vd_kit_xp 1200)" );
-					continue;
-				}
-				p.vd_ult_charge = p vd_cls_ult_need();
-				p.vd_ult_round = -1;
-				p notify( "vd_kit_hud" );
-			}
-			iprintln( "^3VD kit^7 ultimates charged" );
 		}
 	}
 }

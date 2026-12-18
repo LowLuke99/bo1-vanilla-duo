@@ -7,16 +7,35 @@ GSC-only (no new models, sounds or menus) unless marked.
 
 | Idea | Where | Cost that shipped with it |
 |------|-------|---------------------------|
-| Mastery after level 10 (became **prestige P1-P10**: Mastery + Overdrive upgrades) | `vd_classes.gsc` | Prestige counts as kit levels for all scaling, +2% zombie health per avg prestige, zombies hit you +3% per prestige |
-| Kit ultimates (fired with [AIM]+[MELEE], not [MELEE]+[USE], which is the upgrade menu) | `vd_classes.gsc` | Unlock at P1, one per round, charge lost when downed, half charge while boss/bounty alive |
+| Mastery after level 10 (became **prestige P1-P5**, one Mastery upgrade per kit) | `vd_classes.gsc` | Prestige counts as kit levels for all scaling, +2% zombie health per avg prestige, zombies hit you +3% per prestige |
+| **Points shop** in the kit menu: Ammo, Training (kit XP), Mystery Perk, Insurance | `vd_classes.gsc` | Prices rise with the round and with each one you buy |
 | Duo synergy (Tank+Medic, Speedy+Berserker, Gunner+Banker, plus Tank+Gunner) | `vd_classes.gsc` | Only within 600 units |
-| Bleed-out penalty (25% of progress) | `vd_classes.gsc` | It's the cost |
+| Bleed-out penalty (50% of progress + challenge streak) | `vd_classes.gsc`, `vd_challenges.gsc` | It's the cost (Insurance skips the XP part once) |
 | Boss types: Brute, Stalker, Splitter | `vd_boss.gsc` | Each is its own skill check |
 | Boss streak (+1x health, extra power-up from the 2nd kill) | `vd_boss.gsc` | Harder fight, better loot |
 | Boss timer (became **enrage**: 2x hits, 25% less damage taken after 90 s; it can't sprint faster) | `vd_boss.gsc` | It's the cost |
-| Elite zombies from round 15 (armored body, smoulder, run) | `vd_elites.gsc` | Itself a cost; pays 50 pts + 3 XP |
+| Elite zombies from round 15 (armored body, smoulder, run) | `vd_elites.gsc` | Itself a cost; pays 100 pts + 5 XP |
 | Difficulty dial `vd_hard 0-3` | `vd_elites.gsc` (+ boss, bounty, kits) | Zombies +15%, boss/bounty +25% per step for +20% XP |
 | Round challenges (5 kinds + streak bonus) | `vd_challenges.gsc` | Optional; failing loses the streak |
+
+## Cut
+
+| Idea | Why |
+|------|-----|
+| Kit ultimates (Iron Wall, Ghost, Lifeline, Jackpot, Lock and Load, Bloodbath) | Built in v0.8, removed before release: Luke didn't want them, and late game they were free every round (40 kills to charge). |
+
+## Next up: Blood Moon (Luke likes it, build later)
+
+Every 10th round from round 30 (30, 40, 50 ...) is a **Blood Moon**, not on dog rounds:
+
+| | Proposed |
+|--|----------|
+| Zombies | all sprint from spawn, +25% health |
+| Elites | chance x2 for the round |
+| Power-ups | drop chance x2 |
+| Reward | kit XP x2 for the round; surviving it with nobody bleeding out gives each player 1000 points |
+| Look | one line at round start ("BLOOD MOON"), no extra HUD |
+| Dvars | `vd_bloodmoon 1`, `vd_bloodmoon_start 30`, `vd_bloodmoon_every 10`, `vd_bloodmoon_hp 25` |
 
 ## Still open
 
@@ -33,11 +52,17 @@ GSC-only (no new models, sounds or menus) unless marked.
 
 | Idea | What it does | Balance cost |
 |------|--------------|--------------|
-| Prestige titles | P5 and P10 add a word to the kit HUD ("VETERAN", "LEGEND") and print to both players. | Cosmetic. |
+| Prestige titles | P3 and P5 add a word to the kit HUD ("VETERAN", "LEGEND") and print to both players. | Cosmetic. |
 | Elite variants | Round 30+: **Shielded** (immune to explosives), **Leech** (heals 10% when it hits you), **Bomber** (fire burst on death, like a fire dog). | Each pays +XP; Bomber punishes knifing. |
 | Bounty contracts | The board offers 3 bounties with different rules: "knife only", "under 60 s", "no Thunder Gun". | Harder rule = better reward (PaP + perk guaranteed). |
 | Endless boss rush | After round 40 a boss spawns every 5 rounds even on maps without dogs (Five, Ascension, Call of the Dead, Shangri-La, Moon). | Uses the same streak scaling, so it snowballs. |
-| Ultimate combo | Both players fire ultimates within 5 s of each other: both last 50% longer. | Both lose next round's ultimate too. |
 | Perk tax | From round 35, each perk past 4 costs 2% more zombie damage on you. | Stops "every perk + max kit" from trivialising high rounds. |
 | Challenge shop | Spend challenge streak at the box: streak 3 = free Max Ammo, 5 = free perk. | Spending resets the streak. |
 | Kit XP for revives | Reviving your teammate gives +5 kit XP (Medic +10). | Encourages playing as a team; tiny. |
+| Champion zombie | Round 35+: one per round, 8x health, red glow, 15% hit cap; 10% free perk, else 500 points each. | Round can't end until it dies. |
+| Weapon mastery | 300 kills with one gun: +10% damage with it (3 tiers, +30% max). | Each tier anyone earns: +1% zombie health. |
+| Hunted | Round 40+: staying within 400 units of one spot for 60 s sends 2 sprinting elites at you; moving 800+ units clears it. | It's the cost (anti-camping). |
+| Boss relics | Boss streak 3+: the boss drops a relic for 5 rounds: Iron (-10% damage taken), Fury (+10% damage) or Greed (+25% points). | Zombies +5% health while it lasts. |
+| Power-up gamble | Crouch on a power-up 1 s to reroll it: 50% better (Max Ammo, Death Machine, Fire Sale), 50% stock Lose Points. | The 50%. |
+| Alpha hellhound | Round 40+ dog rounds: one dog with 10x dog health that calls 2 more dogs every 25% health lost; drops the only dog-round Max Ammo. | It's the cost. |
+| More shop items | Carpenter drop (1500), "Barricade" rebuild all windows near you (500 + 25 x round), "Second Wind" charge for non-Medics (5000, one per game). | Prices. |

@@ -22,15 +22,16 @@ stock.
 | 8 | Last zombie revealed: glow + distance/direction after it hides 30 s | `vd_lastzombie.gsc` | built, untested in game |
 | 9 | Bounty board: buy a 20x bounty zombie at the box from round 25, PaP weapon reward | `vd_bounty.gsc` | built, untested in game |
 | 10 | Elite hellhounds: 2 fire dogs per dog round from round 25, 3x health, drop a Carpenter | `vd_dogs.gsc` | built, untested in game |
-| 11 | Kit prestige P1-P10 after level 10: Mastery + Overdrive upgrades, kit ultimates | `vd_classes.gsc` | v0.8, untested in game |
+| 11 | Kit prestige P1-P5 after level 10 (Mastery upgrade) + points shop in the kit menu | `vd_classes.gsc` | v0.8, untested in game |
 | 12 | Duo synergy between kit pairs + bleed-out XP penalty | `vd_classes.gsc` | v0.8, untested in game |
 | 13 | Boss types (Brute / Stalker / Splitter), boss streak, enrage timer | `vd_boss.gsc` | v0.8, untested in game |
 | 14 | Elite zombies from round 15 (armored, smouldering) + `vd_hard` difficulty dial | `vd_elites.gsc` | v0.8, untested in game |
 | 15 | Round challenges with a streak bonus from round 10 | `vd_challenges.gsc` | v0.8, untested in game |
 
-**Not tested in game yet (v0.8):** everything in goals 11-15. It passes the static checker
-(`tools/check_gsc.py`, 0 errors) against the stock T5 scripts, but no one has loaded it in
-Plutonium. See "Testing v0.8" below for a 15-minute check.
+**Not tested in game yet (v0.8):** everything in goals 11-15, plus the new kit picker. It passes the
+static checker (`tools/check_gsc.py`, 0 errors, now also checking argument counts) against the
+stock T5 scripts, but no one has loaded it in Plutonium. See "Testing v0.8" below for a 15-minute
+check. Exact numbers: [`STATS.md`](STATS.md).
 
 ## Get the newest build on your PC
 
@@ -59,8 +60,10 @@ To remove: `Uninstall Vanilla+ Duo.bat`. To also bring OVERDRIVE back, run
 
 ## Kits
 
-`vd_classes.gsc`. Each player picks a kit when they first spawn: [FIRE] next, [AIM] back, [USE]
-pick. After `vd_class_time` seconds (default 15) the kit on screen is used.
+`vd_classes.gsc`. Each player picks a kit when they first spawn. The picker shows one kit at a time
+("2 / 6"): its name, a green line for what's good, a red line for what's bad, and what it upgrades.
+[FIRE] next, [AIM] back, [USE] pick. After `vd_class_time` seconds (default 15) the kit on screen is
+used.
 
 | Kit | Strength | Drawback | Upgrades (3 ranks each) |
 |-----|----------|----------|-------------------------|
@@ -74,9 +77,9 @@ pick. After `vd_class_time` seconds (default 15) the kit on screen is used.
 **Kit levels.** Kills give kit XP (1 per kill, +25 for everyone when the boss dies, 8 per round
 skipped by `vd_rounds`). Levels 2 to 10 need 20, 50, 100, 170, 260, 380, 530, 720, 950 XP in total
 (about round 25-28 in a duo game). Each level gives one upgrade point; 9 points max a kit. The
-upgrade menu opens by itself in the round break when you have points, or press [MELEE] and [USE]
-together: [MELEE] next upgrade, [USE] buy. Top right shows your kit, level, kills to the next level,
-and "UPGRADE READY".
+menu opens by itself in the round break when you have points, or press [MELEE] and [USE]
+together: [MELEE] next, [USE] buy. Top right shows your kit, level, kills to the next level,
+prestige, and "UPGRADE READY".
 
 **Balance.** Stronger kits make the game harder: at each round start, zombie health goes up
 `vd_kit_zhp`% (1.5) per average kit level above 1 (+13.5% at level 10), and the boss gets
@@ -94,46 +97,50 @@ and "UPGRADE READY".
 | `vd_speedy_speed` | 1.15 | Speedy move speed scale |
 | `vd_prestige` | 1 | Prestige after level 10 on/off |
 | `vd_prestige_xp` | 200 | XP for P1 |
-| `vd_prestige_step` | 25 | Each next prestige needs this much more |
+| `vd_prestige_step` | 75 | Each next prestige needs this much more |
 | `vd_prestige_zhp` | 2 | Extra % zombie health per average prestige |
 | `vd_prestige_dmg` | 3 | % more damage zombies do to you per prestige |
-| `vd_ult` | 1 | Ultimates on/off |
-| `vd_ult_kills` | 40 | Kills to charge an ultimate |
-| `vd_bleed_penalty` | 25 | % of progress lost on bleed-out (0 = off) |
+| `vd_bleed_penalty` | 50 | % of progress lost on bleed-out (0 = off) |
+| `vd_shop` | 1 | Shop in the kit menu on/off |
 | `vd_synergy` | 1 | Duo synergy on/off |
 | `vd_synergy_range` | 600 | Units between players for synergy |
 | `vd_kit_xp` | | Shortcut: give every player N kit XP (1200 = P1) |
 | `vd_kit_status` | | Shortcut: print kits, levels, prestige and upgrades |
-| `vd_ult_fill` | | Shortcut: charge every unlocked ultimate |
 
 **Prestige (after level 10).** Kill XP keeps going: P1 needs `vd_prestige_xp` (200) more XP, each
-next prestige 25 more (200, 225, 250 ... 425; 3125 XP for P10). Each prestige gives one prestige
-point for two new upgrades in the same menu (blue, 5 ranks each, shown from P1):
+next prestige 75 more (200, 275, 350, 425, 500; 1750 XP for P5, about round 36-42 in a duo game).
+Each prestige gives one point for the kit's **Mastery** upgrade (blue in the menu, 5 ranks):
 
-| Kit | Mastery (per rank) | Ultimate (P1) |
-|-----|--------------------|---------------|
-| Tank | Bulwark +10 max health | IRON WALL: no damage for 5 s |
-| Speedy | Slipstream +2% speed, +2% dodge | GHOST: zombies ignore you for 4 s |
-| Medic | Triage aura +1 hp/s and +40 range | LIFELINE: revive your teammate from anywhere (nobody down: full heal for both + 2 s ignored) |
-| Banker | Compound +5% points | JACKPOT: +100% points for 10 s |
-| Gunner | Overkill +4% bullet damage | LOCK AND LOAD: the held gun's clip stays full for 8 s (not wonder weapons) |
-| Berserker | Frenzy +10% knife damage, kills heal +2 | BLOODBATH: knife kills anything for 8 s (boss and bounty hit caps still apply) |
+| Kit | Mastery (per rank) |
+|-----|--------------------|
+| Tank | Bulwark +10 max health |
+| Speedy | Slipstream +2% move speed |
+| Medic | Triage aura +50 range; +1 hp/s at ranks 2 and 4 |
+| Banker | Compound +5% points |
+| Gunner | Overkill +4% bullet damage |
+| Berserker | Frenzy +10% knife damage, kills heal +2 |
 
-**Overdrive** (every kit): the ultimate needs 10% fewer kills to charge and lasts 15% longer per
-rank. 5 Mastery + 5 Overdrive = all 10 prestige points.
+There are no ultimates (cut in v0.8: they made the late game too easy).
 
-**Ultimate.** Charged by kills (`vd_ult_kills`, 40; Overdrive 5 = 20). Hold **[AIM] + [MELEE]**
-standing for 0.3 s (crouching there is the bounty board). The kit HUD shows kills left,
-READY, ACTIVE or "used - next round". Costs: one use per round, the charge is lost when you go
-down, kills charge half as much while a boss or bounty is alive.
+**Shop.** The same menu ([MELEE]+[USE], any time) lists the shop after your upgrades:
+
+| Item | What you get | Price |
+|------|--------------|-------|
+| AMMO | refills the held gun's reserve (not wonder / box-limited guns) | 1000 + 50 x round, +250 per one bought |
+| TRAINING | 10 + round number kit XP (not when fully maxed) | 1000 + 50 x round, +500 per one bought |
+| MYSTERY PERK | a random perk from this map's machines you don't have (power on) | 2500 + 50 x round, +1500 per one bought |
+| INSURANCE | your next bleed-out costs no kit XP (one at a time) | 1500 + 50 x round |
+
+Nothing is charged if the item can't be used (full ammo, every perk owned, and so on).
 
 **Prestige costs.** Prestige levels count as kit levels for every balance rule (P3 at level 10
 counts as 13), so zombies, the boss and the bounty keep scaling. On top of that, zombie health
 gets `vd_prestige_zhp` (2%) per average prestige, and every prestige you have makes zombie hits
-on **you** `vd_prestige_dmg` (3%) harder (P10 = +30%).
+on **you** `vd_prestige_dmg` (3%) harder (P5 = +15%).
 
-**Bleed-out penalty.** Bleeding out (not revived) loses `vd_bleed_penalty` (25%) of the XP you have
-toward your next level or prestige. You never lose a level.
+**Bleed-out penalty.** Bleeding out (not revived) loses `vd_bleed_penalty` (50%) of the XP you have
+toward your next level or prestige, and ends the challenge streak. You never lose a level.
+INSURANCE from the shop skips the XP loss once.
 
 **Duo synergy** (both players within `vd_synergy_range`, 600 units; announced once when both pick):
 
@@ -267,7 +274,7 @@ Thunder Gun blast takes 40% of their health instead of killing them, and each dr
 smoulder (a small fire on the chest), never sprint, have `vd_elite_zhp` (3) x the round's health and
 are armored: gun and explosive hits to the body do `vd_elite_body` (50%). Headshots and the knife do
 full damage, so Insta-Kill only works on headshots. Killing one gives the killer
-`vd_elite_points` (50) points and `vd_elite_xp` (3) kit XP. Chance per zombie: 4% at round 15,
+`vd_elite_points` (100) points and `vd_elite_xp` (5) kit XP. Chance per zombie: 4% at round 15,
 +1% every 5 rounds, max 15%. Never in dog rounds, never the boss, a bounty or Splitter spawns.
 
 **`vd_hard` 0-3** is one switch for the whole mod. Each step: zombies +15% health, boss and bounty
@@ -281,8 +288,8 @@ full damage, so Insta-Kill only works on headshots. Killing one gives the killer
 | `vd_elite_max` | 15 | % cap |
 | `vd_elite_zhp` | 3 | Health multiplier |
 | `vd_elite_body` | 0.5 | Share of body damage that gets through |
-| `vd_elite_points` | 50 | Points for the killer |
-| `vd_elite_xp` | 3 | Kit XP for the killer |
+| `vd_elite_points` | 100 | Points for the killer |
+| `vd_elite_xp` | 5 | Kit XP for the killer |
 | `vd_hard` | 0 | Difficulty dial 0-3 |
 | `vd_elite_spawn` | | Shortcut: next zombie to spawn is an elite |
 | `vd_elite_status` | | Shortcut: print state |
@@ -299,7 +306,8 @@ gets a challenge, shown under the ZOMBIES LEFT counter:
 - **BEAT THE CLOCK**: finish the round within 1.2 s per zombie + 30 s (timer on screen).
 
 Finish it: every player gets `vd_chal_xp` (30) + the round number in kit XP, plus
-`vd_chal_streak_xp` (10) per challenge finished in a row before it. Fail it: the streak resets.
+`vd_chal_streak_xp` (10) per challenge finished in a row before it. Fail it, or let a player bleed
+out: the streak resets.
 Never in dog rounds.
 
 | Dvar | Default | Meaning |
@@ -315,10 +323,10 @@ Never in dog rounds.
 ## Testing v0.8 (host, solo is fine, Kino der Toten)
 
 1. `set vd_tg_solotest 1; set vd_debug 1` and start the map. Top-left: **Vanilla+ Duo v0.8 loaded**.
-2. Pick a kit. `set vd_kit_xp 1200` gives level 10 + P1: expect KIT LEVEL 10, PRESTIGE 1 and
-   ULTIMATE UNLOCKED. [MELEE]+[USE]: kit upgrades (gold) and Mastery / Overdrive (blue).
-3. `set vd_ult_fill 1`, then hold [AIM]+[MELEE] standing: the ultimate fires; the HUD line says
-   ACTIVE, then "used - next round". Go down (or wait for a round) and check the charge rules.
+2. Check the picker: one kit at a time with "1 / 6", a green good line and a red bad line.
+3. Pick a kit. `set vd_kit_xp 1200` gives level 10 + P1: the HUD shows PRESTIGE 1 and UPGRADE READY.
+   [MELEE]+[USE]: gold kit upgrades, the blue Mastery, then the shop (green). `set vd_points 50000`
+   and buy each shop item; buy AMMO with a full gun and check nothing is charged.
 4. `set vd_elite_spawn 1`: the next zombie smoulders; body shots take longer than headshots.
    `set vd_elite_status 1` prints the chance.
 5. `set vd_chal_next 1`: the next round shows a CHALLENGE line; finish or fail it.
@@ -376,9 +384,10 @@ not hooked: the Max Ammo drop lives in the map-only monkey script.
 
 **Boss types** (v0.8, `vd_boss_types`): each boss rolls one.
 **Brute**: 1.5x health, runs instead of sprinting, body shots do 50% (headshots and the knife full).
-**Stalker**: 0.7x health, no glow until a player hurts it. **Splitter**: when it dies, 4 sprinting
+**Stalker**: 0.9x health, no glow until it has lost 25% of its health. **Splitter**: when it dies, 4 sprinting
 zombies with 2x the round's health spawn; the Max Ammo drops once they are dead (or after 120 s).
-**Boss streak**: each boss killed this game adds `vd_boss_streak_hp` (1x) health to the next, and
+**Boss streak**: each boss killed this game adds `vd_boss_streak_hp` (1x) health to the next (at
+most +5x), and
 from the second kill on every boss also drops a random Double Points, Insta-Kill or Carpenter.
 **Enrage**: alive longer than `vd_boss_enrage` (90 s), it hits twice as hard and takes 25% less
 damage. `vd_hard` adds 25% health per step.

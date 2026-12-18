@@ -16,7 +16,8 @@
 //
 //  Finish it: every player gets vd_chal_xp (30) + the round number in kit XP,
 //  +vd_chal_streak_xp (10) more for every challenge in a row you finished
-//  before it. Fail it: nothing lost but the streak.
+//  before it. Fail it: nothing lost but the streak. A player bleeding out
+//  also ends the streak.
 //  Never in dog rounds.
 //
 //  Dvars:
@@ -203,7 +204,7 @@ vd_ch_start( id )
 	}
 
 	level notify( "vd_ch_hud" );
-	iprintlnbold( "^5CHALLENGE^7 - " + vd_ch_name( id ) + "  (+" + vd_ch_reward() + " kit XP)" );
+	iprintln( "^5CHALLENGE^7 - " + vd_ch_name( id ) + "  (+" + vd_ch_reward() + " kit XP)" );
 }
 
 vd_ch_reward()
@@ -256,7 +257,7 @@ vd_ch_finish()
 		{
 			players[i] notify( "vd_bonus_xp", xp );
 		}
-		iprintlnbold( "^5CHALLENGE COMPLETE^7 - +" + xp + " kit XP each  (streak " + level.vd_ch_streak + ")" );
+		iprintln( "^5CHALLENGE COMPLETE^7 +" + xp + " kit XP  (streak " + level.vd_ch_streak + ")" );
 	}
 
 	level.vd_ch_id = "";
@@ -316,12 +317,28 @@ vd_ch_down_watch()
 vd_ch_player_down()
 {
 	self endon( "disconnect" );
+	self thread vd_ch_player_bleed();
 	for ( ;; )
 	{
 		self waittill( "player_downed" );
 		if ( level.vd_ch_id == "no_down" )
 		{
 			vd_ch_fail( self.playername + " went down" );
+		}
+	}
+}
+
+// Bleeding out (not revived) ends the challenge streak.
+vd_ch_player_bleed()
+{
+	self endon( "disconnect" );
+	for ( ;; )
+	{
+		self waittill( "bled_out" );
+		if ( level.vd_ch_streak > 0 )
+		{
+			level.vd_ch_streak = 0;
+			iprintln( "^1CHALLENGE STREAK^7 lost - " + self.playername + " bled out" );
 		}
 	}
 }

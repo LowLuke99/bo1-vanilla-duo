@@ -9,7 +9,7 @@
 //      * armored: bullets and explosives to the body do vd_elite_body (50%)
 //        damage; headshots and the knife do full damage. Insta-Kill only
 //        works with headshots.
-//      * kill one: +vd_elite_points (50) points and +vd_elite_xp (3) kit XP
+//      * kill one: +vd_elite_points (100) points and +vd_elite_xp (5) kit XP
 //        for the killer
 //    Chance per zombie: vd_elite_chance (4%) at the start round, then +1% every
 //    5 rounds, up to vd_elite_max (15%). Never in dog rounds, never the boss
@@ -28,8 +28,8 @@
 //    vd_elite_max 15       % chance cap
 //    vd_elite_zhp 3        health multiplier
 //    vd_elite_body 0.5     share of body damage that gets through the armor
-//    vd_elite_points 50    points for the killer
-//    vd_elite_xp 3         kit XP for the killer
+//    vd_elite_points 100   points for the killer
+//    vd_elite_xp 5         kit XP for the killer
 //    vd_hard 0             difficulty dial 0-3 (works with vd_elites 0 too)
 //  Test shortcuts (host console):
 //    vd_elite_spawn 1      turn the next zombie that spawns into an elite
@@ -69,8 +69,8 @@ vd_el_boot()
 	vd_el_dvar_default( "vd_elite_max", "15" );
 	vd_el_dvar_default( "vd_elite_zhp", "3" );
 	vd_el_dvar_default( "vd_elite_body", "0.5" );
-	vd_el_dvar_default( "vd_elite_points", "50" );
-	vd_el_dvar_default( "vd_elite_xp", "3" );
+	vd_el_dvar_default( "vd_elite_points", "100" );
+	vd_el_dvar_default( "vd_elite_xp", "5" );
 	vd_el_dvar_default( "vd_hard", "0" );
 	SetDvar( "vd_elite_spawn", "" );
 	SetDvar( "vd_elite_status", "" );
@@ -248,7 +248,7 @@ vd_el_make()
 
 	if ( level.vd_el_count == 1 )
 	{
-		iprintlnbold( "^1ELITE ZOMBIES^7 - the smouldering ones are armored: aim for the head" );
+		iprintln( "^1ELITE ZOMBIES^7 - smouldering ones are armored: aim for the head" );
 	}
 }
 

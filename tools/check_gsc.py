@@ -9,6 +9,8 @@ make Plutonium refuse to load a script:
     maps\\file::func qualified) - checked against the stock T5 zombie scripts
   * engine built-ins that the stock game never uses (likely typos)
   * function pointers (::name) that do not resolve
+  * calls that pass more arguments than the function takes (functions in
+    the same file, and maps\\file::func calls into the stock scripts)
 
 Usage:
     python tools/check_gsc.py <stock_scripts_dir> [gsc files...]
@@ -79,6 +81,79 @@ def strip_comments_and_strings(src: str) -> str:
     return "".join(out)
 
 
+def defined_signatures(src: str) -> dict[str, int]:
+    """Top-level function name -> number of parameters."""
+    clean = strip_comments_and_strings(src)
+    sigs: dict[str, int] = {}
+    depth = 0
+    for line in clean.splitlines():
+        if depth == 0:
+            m = FUNC_DEF.match(line.strip())
+            if m and m.group(1).lower() not in KEYWORDS:
+                params = m.group(2).strip()
+                sigs[m.group(1).lower()] = len(params.split(",")) if params else 0
+        depth += line.count("{") - line.count("}")
+    return sigs
+
+
+def count_args(text: str, open_idx: int) -> int | None:
+    """Arguments in the call whose '(' is at open_idx; None if unbalanced."""
+    depth = 0
+    commas = 0
+    seen = False
+    for i in range(open_idx, len(text)):
+        ch = text[i]
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+            if depth == 0:
+                return commas + 1 if seen else 0
+        elif ch == "," and depth == 1:
+            commas += 1
+        elif depth >= 1 and not ch.isspace():
+            seen = True
+    return None
+
+
+def check_arity(clean: str, sigs: dict[str, int], stock: "Stock", errors: list[str], name: str) -> None:
+    line_starts = [0]
+    for i, ch in enumerate(clean):
+        if ch == "\n":
+            line_starts.append(i + 1)
+
+    def lineno(idx: int) -> int:
+        lo, hi = 0, len(line_starts) - 1
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if line_starts[mid] <= idx:
+                lo = mid
+            else:
+                hi = mid - 1
+        return lo + 1
+
+    for m in re.finditer(r"([A-Za-z_]\w*(?:\\[A-Za-z_]\w*)+)::([A-Za-z_]\w*)\s*\(", clean):
+        target = m.group(1).split("\\")[-1] + ".gsc"
+        want = stock.params(target, m.group(2))
+        got = count_args(clean, m.end() - 1)
+        if want is not None and got is not None and got > want:
+            errors.append(f"{name}:{lineno(m.start())}: {m.group(2)}() takes {want} args, call passes {got}")
+
+    for m in re.finditer(r"(?<![\w.:\\])([A-Za-z_]\w*)\s*\(", clean):
+        func = m.group(1).lower()
+        if func not in sigs:
+            continue
+        # Skip the definition itself (start of a line at depth 0).
+        line_start = clean.rfind("\n", 0, m.start()) + 1
+        if clean[line_start:m.start()].strip() == "":
+            before = clean[:line_start]
+            if before.count("{") == before.count("}"):
+                continue
+        got = count_args(clean, m.end() - 1)
+        if got is not None and got > sigs[func]:
+            errors.append(f"{name}:{lineno(m.start())}: {m.group(1)}() takes {sigs[func]} args, call passes {got}")
+
+
 def defined_functions(src: str) -> set[str]:
     clean = strip_comments_and_strings(src)
     names = set()
@@ -96,14 +171,19 @@ class Stock:
     def __init__(self, root: Path):
         self.root = root
         self.files: dict[str, set[str]] = {}
+        self.sigs: dict[str, dict[str, int]] = {}
         corpus = []
         for p in root.glob("*.gsc"):
             src = read(p)
             self.files[p.name.lower()] = defined_functions(src)
+            self.sigs[p.name.lower()] = defined_signatures(src)
             corpus.append(strip_comments_and_strings(src))
         text = "\n".join(corpus)
         self.called = {m.group(1).lower() for m in CALL.finditer(text)}
         self.called |= {m.group(1).lower() for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", text)}
+
+    def params(self, filename: str, func: str) -> int | None:
+        return self.sigs.get(filename.lower(), {}).get(func.lower())
 
     def defines(self, filename: str, func: str) -> bool | None:
         funcs = self.files.get(filename.lower())
@@ -154,6 +234,7 @@ def check_file(path: Path, stock: Stock, errors: list[str], warnings: list[str])
     name = path.name
     check_balance(clean, errors, name)
     check_semicolons(clean, errors, name)
+    check_arity(clean, defined_signatures(src), stock, errors, name)
 
     local = defined_functions(src)
     includes = [INCLUDE_MAP.get(m.group(1).strip(), None)

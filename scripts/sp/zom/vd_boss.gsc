@@ -20,11 +20,11 @@
 //    * BOSS TYPES (vd_boss_types 1): each boss is one of
 //        BRUTE     1.5x health, runs instead of sprinting, body shots do 50%
 //                  (headshots and the knife do full damage)
-//        STALKER   0.7x health, no glow until a player hurts it
+//        STALKER   0.9x health, no glow until it has lost 25% of its health
 //        SPLITTER  when it dies, 4 sprinting zombies with 2x health come for
 //                  you; the Max Ammo drops when they are dead too
 //    * BOSS STREAK: every boss killed this game gives the next one
-//      +vd_boss_streak_hp x health, and from the 2nd kill on each boss also
+//      +vd_boss_streak_hp x health (at most +5x), and from the 2nd kill on each boss also
 //      drops a random Double Points / Insta-Kill / Carpenter
 //    * ENRAGE: alive longer than vd_boss_enrage (90) seconds, it hits twice
 //      as hard and takes 25% less damage. No kiting it forever.
@@ -260,14 +260,19 @@ vd_boss_spawn( health_left )
 		mult += GetDvarFloat( "vd_boss_lvl_hp" ) * ( level.vd_kit_avg_level - 1 );
 	}
 	// Boss streak: every boss already killed makes this one tougher.
-	mult += GetDvarFloat( "vd_boss_streak_hp" ) * level.vd_boss_kills;
+	streak = level.vd_boss_kills;
+	if ( streak > 5 )
+	{
+		streak = 5;
+	}
+	mult += GetDvarFloat( "vd_boss_streak_hp" ) * streak;
 	switch ( level.vd_boss_type )
 	{
 		case "brute":
 			mult *= 1.5;
 			break;
 		case "stalker":
-			mult *= 0.7;
+			mult *= 0.9;
 			break;
 	}
 	mult *= 1 + 0.25 * vd_boss_hard();
@@ -327,7 +332,7 @@ vd_boss_spawn( health_left )
 				iprintlnbold( "^1BRUTE BOSS^7 - body shots do half: aim for the head" );
 				break;
 			case "stalker":
-				iprintlnbold( "^1STALKER BOSS^7 - fast and hidden: it glows once you hit it" );
+				iprintlnbold( "^1STALKER BOSS^7 - hidden: it glows once it is hurt" );
 				break;
 			case "splitter":
 				iprintlnbold( "^1SPLITTER BOSS^7 - 4 more come when it dies" );
@@ -335,10 +340,6 @@ vd_boss_spawn( health_left )
 			default:
 				iprintlnbold( "^1BOSS ZOMBIE^7 - kill it for a Max Ammo" );
 				break;
-		}
-		if ( level.vd_boss_kills > 0 )
-		{
-			iprintln( "^1BOSS STREAK " + level.vd_boss_kills + "^7 - tougher boss, extra power-up" );
 		}
 	}
 	vd_boss_debug( "spawned " + level.vd_boss_type + "  hp " + ai.health + "/" + ai.maxhealth + "  (" + mult + "x " + level.zombie_health + ")" );
@@ -398,7 +399,7 @@ vd_boss_enrage_watch()
 		{
 			level.vd_boss_enraged = true;
 			self vd_boss_apply_enrage();
-			iprintlnbold( "^1THE BOSS IS ENRAGED^7 - it hits twice as hard" );
+			iprintln( "^1BOSS ENRAGED^7 - it hits twice as hard" );
 		}
 	}
 }
@@ -461,10 +462,6 @@ vd_boss_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, vpoint
 
 	if ( IsDefined( attacker ) && IsPlayer( attacker ) )
 	{
-		if ( level.vd_boss_type == "stalker" && !is_true( self.vd_glowing ) )
-		{
-			self vd_boss_glow();
-		}
 		if ( level.vd_boss_type == "brute" && meansofdeath != "MOD_MELEE" && !( IsDefined( sHitLoc ) && ( sHitLoc == "head" || sHitLoc == "helmet" ) ) )
 		{
 			damage = int( damage * 0.5 );
@@ -482,6 +479,11 @@ vd_boss_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, vpoint
 		{
 			vd_boss_debug( "hit capped " + damage + " -> " + cap );
 			damage = cap;
+		}
+		// The Stalker shows itself once it has lost a quarter of its health.
+		if ( level.vd_boss_type == "stalker" && !is_true( self.vd_glowing ) && self.health - damage < self.maxhealth * 0.75 )
+		{
+			self vd_boss_glow();
 		}
 		return damage;
 	}
@@ -617,7 +619,6 @@ vd_boss_loot( origin, type, streak )
 	if ( type == "splitter" )
 	{
 		vd_boss_splits( 4 );
-		iprintln( "^1SPLITTER^7 - all splits down" );
 	}
 	level thread maps\_zombiemode_powerups::specific_powerup_drop( "full_ammo", origin );
 
