@@ -3,12 +3,13 @@
 //  vd_elites.gsc : elite zombies + difficulty dial
 //
 //  ELITE ZOMBIES (from round vd_elite_zstart, default 15)
-//    Some normal zombies spawn as elites. You can tell: they smoulder (small
-//    fire on the chest) and never sprint.
+//    Some normal zombies spawn as elites. You can tell: their head and chest
+//    are on fire the whole time and they never sprint (the boss glows green,
+//    the bounty red).
 //      * vd_elite_zhp x (3) the round's zombie health
 //      * armored: bullets and explosives to the body do vd_elite_body (50%)
 //        damage; headshots and the knife do full damage. Insta-Kill only
-//        works with headshots.
+//        works with a headshot or the knife.
 //      * kill one: +vd_elite_points (100) points and +vd_elite_xp (5) kit XP
 //        for the killer
 //    Chance per zombie: vd_elite_chance (4%) at the start round, then +1% every
@@ -243,12 +244,25 @@ vd_el_make()
 		self.overrideActorDamage = ::vd_el_damage;
 	}
 
+	// Stock Insta-Kill calls this instead of killing: only a headshot or
+	// the knife kills an elite in one hit.
+	if ( !IsDefined( self.instakill_func ) )
+	{
+		self.instakill_func = ::vd_el_instakill;
+	}
+
+	// Wunderwaffe: stock pays kill points even if the zap did not kill.
+	if ( !IsDefined( self.tesla_damage_func ) )
+	{
+		self.tesla_damage_func = ::vd_el_tesla;
+	}
+
 	self thread vd_el_smoulder();
 	self thread vd_el_keep_run();
 
 	if ( level.vd_el_count == 1 )
 	{
-		iprintln( "^1ELITE ZOMBIES^7 - smouldering ones are armored: aim for the head" );
+		iprintln( "^1ELITE ZOMBIES^7 - burning ones are armored: aim for the head" );
 	}
 }
 
@@ -264,6 +278,10 @@ vd_el_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, vpoint, 
 	{
 		return damage;
 	}
+	// Remembered for Insta-Kill (stock checks it after this hit).
+	self.vd_el_hitby = attacker;
+	self.vd_el_hitloc = sHitLoc;
+	self.vd_el_hitmod = meansofdeath;
 	if ( meansofdeath == "MOD_MELEE" )
 	{
 		return damage;
@@ -285,6 +303,8 @@ vd_el_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, vpoint, 
 	return damage;
 }
 
+// Burning head and chest, the whole time it lives. The boss glows green and
+// the bounty red, so fire always means elite.
 vd_el_smoulder()
 {
 	self endon( "death" );
@@ -296,7 +316,53 @@ vd_el_smoulder()
 	for ( ;; )
 	{
 		PlayFxOnTag( fx, self, "j_spine4" );
+		if ( is_true( self.head_gibbed ) )
+		{
+			PlayFxOnTag( fx, self, "j_neck" );
+		}
+		else
+		{
+			PlayFxOnTag( fx, self, "j_head" );
+		}
 		wait 1;
+	}
+}
+
+// self = elite hit by a Wunderwaffe bolt. The armor halves it, so an elite
+// usually lives; kill points only when it dies.
+vd_el_tesla( origin, player )
+{
+	self DoDamage( self.health + 666, origin, player );
+	if ( IsDefined( self ) && IsAlive( self ) )
+	{
+		return;
+	}
+	if ( IsDefined( player ) && IsPlayer( player ) )
+	{
+		player maps\_zombiemode_score::player_add_points( "death", "", "" );
+	}
+}
+
+// self = elite, threaded by stock check_for_instakill while Insta-Kill is on.
+vd_el_instakill()
+{
+	if ( !IsDefined( self ) || !IsAlive( self ) )
+	{
+		return;
+	}
+	attacker = self.vd_el_hitby;
+	if ( !IsDefined( attacker ) || !IsPlayer( attacker ) )
+	{
+		return;
+	}
+	if ( IsDefined( self.vd_el_hitmod ) && self.vd_el_hitmod == "MOD_MELEE" )
+	{
+		self DoDamage( self.health * 10, self.origin, attacker, undefined, "MOD_MELEE", "torso_upper" );
+		return;
+	}
+	if ( IsDefined( self.vd_el_hitloc ) && ( self.vd_el_hitloc == "head" || self.vd_el_hitloc == "helmet" ) )
+	{
+		self DoDamage( self.health * 10, self.origin, attacker, undefined, "MOD_HEAD_SHOT", "head" );
 	}
 }
 

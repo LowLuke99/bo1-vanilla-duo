@@ -4,7 +4,7 @@
 //
 //  When every zombie of the round has spawned and only one is left, a timer
 //  starts. If that same zombie is still alive after vd_lastping_time seconds:
-//    * it gets the green powerup glow (same effect as the boss)
+//    * it gets the yellow "caution" powerup glow (the boss is green)
 //    * each player sees "LAST ZOMBIE  <metres>m  <direction>" under the
 //      ZOMBIES LEFT counter, updated 4 times a second
 //  Direction is from where the player is looking: AHEAD, LEFT, RIGHT or
@@ -150,12 +150,18 @@ vd_lz_ping( z )
 {
 	// The boss and the bounty (vd_bounty.gsc) already glow.
 	is_boss = ( IsDefined( level.vd_boss ) && level.vd_boss == z ) || is_true( z.vd_is_bounty );
-	if ( !is_boss && IsDefined( level._effect["powerup_on"] ) )
+	// Caution (yellow) glow, so it is not mistaken for the green boss.
+	fx = level._effect["powerup_on_caution"];
+	if ( !IsDefined( fx ) )
 	{
-		PlayFxOnTag( level._effect["powerup_on"], z, "j_spine4" );
+		fx = level._effect["powerup_on"];
+	}
+	if ( !is_boss && IsDefined( fx ) )
+	{
+		PlayFxOnTag( fx, z, "j_spine4" );
 	}
 
-	iprintlnbold( "^3Last zombie revealed" );
+	iprintln( "^3Last zombie revealed" );
 
 	players = get_players();
 	for ( i = 0; i < players.size; i++ )

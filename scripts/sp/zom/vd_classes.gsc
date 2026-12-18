@@ -20,7 +20,7 @@
 //                   Interest +10% points | Payday 10 x round at round start |
 //                   Share teammate gets 10% of what you earn
 //      GUNNER     +10% bullet damage, 80 health
-//                   Firepower +8% bullet damage | Deadeye +20% headshot damage |
+//                   Firepower +8% bullet damage | Deadeye +15% headshot damage |
 //                   Bandolier refills reserve ammo over time
 //      BERSERKER  +50% knife damage, kills heal 5 health, 75 health
 //                   Bloodlust kills heal +6 | Rage +15% damage below half health |
@@ -298,7 +298,7 @@ vd_cls_build()
 	c = vd_cls_add( list, "gunner", "GUNNER", "Guns do 10% more damage", "Only 80 health", "Upgrades: more damage, headshot bonus, ammo refill" );
 	list[ list.size ] = c;
 	vd_cls_stat( c, "firepower", "FIREPOWER", "+8% bullet damage per rank" );
-	vd_cls_stat( c, "deadeye", "DEADEYE", "+20% headshot damage per rank" );
+	vd_cls_stat( c, "deadeye", "DEADEYE", "+15% headshot damage per rank" );
 	vd_cls_stat( c, "bandolier", "BANDOLIER", "Refills reserve ammo over time, more per rank" );
 	vd_cls_mastery( c, "overkill", "OVERKILL", "Mastery: +4% bullet damage per rank" );
 
@@ -911,7 +911,7 @@ vd_cls_damage_mult( mod, hitloc )
 				}
 				if ( head )
 				{
-					mult *= 1 + 0.20 * self vd_cls_rank( "deadeye" );
+					mult *= 1 + 0.15 * self vd_cls_rank( "deadeye" );
 				}
 			}
 			break;
@@ -1796,6 +1796,11 @@ vd_cls_shop_buy( s )
 				self iPrintLn( "^3TRAINING^7 - kit is maxed" );
 				return false;
 			}
+			if ( self vd_cls_training_left() <= 0 )
+			{
+				self iPrintLn( "^3TRAINING^7 - 2 per round, wait for the next round" );
+				return false;
+			}
 			break;
 
 		case "perk":
@@ -1836,6 +1841,8 @@ vd_cls_shop_buy( s )
 			self SetWeaponAmmoStock( weapon, WeaponMaxAmmo( weapon ) );
 			break;
 		case "training":
+			self vd_cls_training_left();
+			self.vd_train_count++;
 			self vd_cls_add_xp( 10 + level.round_number );
 			break;
 		case "perk":
@@ -1846,6 +1853,17 @@ vd_cls_shop_buy( s )
 			break;
 	}
 	return true;
+}
+
+// TRAINING buys left this round (2 per round).
+vd_cls_training_left()
+{
+	if ( !IsDefined( self.vd_train_round ) || self.vd_train_round != level.round_number )
+	{
+		self.vd_train_round = level.round_number;
+		self.vd_train_count = 0;
+	}
+	return 2 - self.vd_train_count;
 }
 
 // A perk from this map's machines that this player does not have.

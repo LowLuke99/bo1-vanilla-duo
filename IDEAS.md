@@ -14,7 +14,7 @@ GSC-only (no new models, sounds or menus) unless marked.
 | Boss types: Brute, Stalker, Splitter | `vd_boss.gsc` | Each is its own skill check |
 | Boss streak (+1x health, extra power-up from the 2nd kill) | `vd_boss.gsc` | Harder fight, better loot |
 | Boss timer (became **enrage**: 2x hits, 25% less damage taken after 90 s; it can't sprint faster) | `vd_boss.gsc` | It's the cost |
-| Elite zombies from round 15 (armored body, smoulder, run) | `vd_elites.gsc` | Itself a cost; pays 100 pts + 5 XP |
+| Elite zombies from round 15 (armored body, burning head and chest, run) | `vd_elites.gsc` | Itself a cost; pays 100 pts + 5 XP |
 | Difficulty dial `vd_hard 0-3` | `vd_elites.gsc` (+ boss, bounty, kits) | Zombies +15%, boss/bounty +25% per step for +20% XP |
 | Round challenges (5 kinds + streak bonus) | `vd_challenges.gsc` | Optional; failing loses the streak |
 
@@ -66,3 +66,15 @@ Every 10th round from round 30 (30, 40, 50 ...) is a **Blood Moon**, not on dog 
 | Power-up gamble | Crouch on a power-up 1 s to reroll it: 50% better (Max Ammo, Death Machine, Fire Sale), 50% stock Lose Points. | The 50%. |
 | Alpha hellhound | Round 40+ dog rounds: one dog with 10x dog health that calls 2 more dogs every 25% health lost; drops the only dog-round Max Ammo. | It's the cost. |
 | More shop items | Carpenter drop (1500), "Barricade" rebuild all windows near you (500 + 25 x round), "Second Wind" charge for non-Medics (5000, one per game). | Prices. |
+
+## New ideas (v0.8.1, after the full balance check)
+
+| Idea | What it does | Balance cost |
+|------|--------------|--------------|
+| Round modifiers | From round 25, every 5th non-dog round rolls one: **Swarm** (+25% zombies, -20% health), **Armored** (+15% health, +25% points), **Blitz** (everyone sprints, 1.5 s spawn gap gone). One small line at round start. | Each has a built-in drawback; no new HUD. |
+| Kit contracts | Each kit gets one goal per game: Tank takes 3000 damage, Speedy dodges 50 hits, Medic heals 2000 hp, Banker earns 100k, Gunner 500 headshots, Berserker 300 knife kills. Done = +150 kit XP once. | XP only; long goals. |
+| Elite streak drop | Kill 5 elites in one round without anyone going down: a free Max Ammo (50%) or Double Points (50%). | Only works if elites are up, which is the cost. |
+| Overcharge (shop) | +15% damage on the Pack-a-Punched gun in your hands, once per gun. 7500 + 100 x round. | Zombies +2% health per overcharged gun in the game. |
+| Revive call (shop) | Revive your downed teammate from anywhere. 4000 + 100 x round, once per round. | Price; the teammate comes back with 50 hp. |
+| Round-break bet | In the break, bet 1000-5000 points that nobody goes down next round. Win: x2. Lose: gone. | Pure risk. |
+| Boss phase 2 | From the 4th boss, at 50% health it calls 4 elites and enrages for 10 s. | Makes late bosses harder; elites pay as normal. |

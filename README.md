@@ -25,7 +25,7 @@ stock.
 | 11 | Kit prestige P1-P5 after level 10 (Mastery upgrade) + points shop in the kit menu | `vd_classes.gsc` | v0.8, untested in game |
 | 12 | Duo synergy between kit pairs + bleed-out XP penalty | `vd_classes.gsc` | v0.8, untested in game |
 | 13 | Boss types (Brute / Stalker / Splitter), boss streak, enrage timer | `vd_boss.gsc` | v0.8, untested in game |
-| 14 | Elite zombies from round 15 (armored, smouldering) + `vd_hard` difficulty dial | `vd_elites.gsc` | v0.8, untested in game |
+| 14 | Elite zombies from round 15 (armored, burning head and chest) + `vd_hard` difficulty dial | `vd_elites.gsc` | v0.8, untested in game |
 | 15 | Round challenges with a streak bonus from round 10 | `vd_challenges.gsc` | v0.8, untested in game |
 
 **Not tested in game yet (v0.8):** everything in goals 11-15, plus the new kit picker. It passes the
@@ -71,7 +71,7 @@ used.
 | Speedy | 15% faster | Takes 10% more damage | Sprinter +4% speed, Dodge 8% chance to ignore a zombie hit, Adrenaline speed burst when hit (1.5/2.5/3.5 s) |
 | Medic | Quick Revive + 500 points (no QR machine: +1000 points) | Deals 10% less damage | Healing Aura (teammates within 350 units +4 hp/s per rank, Medic +2), Rescuer (+150 pts per rank on a revive, zombies ignore both players 1.5 s per rank), Second Wind (self-revive 4 s after going down, refills every 9/6/3 rounds) |
 | Banker | +1000 points, +20% on every point earned | Loses 10% of points when downed | Interest +10% points, Payday +10 x round number at each round start, Share teammates get 10% of what the Banker earns |
-| Gunner | +10% bullet damage | 80 max health | Firepower +8% bullet damage, Deadeye +20% headshot damage, Bandolier every 15 s refills 4% of the held gun's reserve (not wonder/limited weapons) |
+| Gunner | +10% bullet damage | 80 max health | Firepower +8% bullet damage, Deadeye +15% headshot damage, Bandolier every 15 s refills 4% of the held gun's reserve (not wonder/limited weapons) |
 | Berserker | +50% knife damage, every kill heals 5 hp | 75 max health | Bloodlust kills heal +6, Rage +15% damage while under half health, Rampage knife kills give +40 pts and a speed burst |
 
 **Kit levels.** Kills give kit XP (1 per kill, +25 for everyone when the boss dies, 8 per round
@@ -127,7 +127,7 @@ There are no ultimates (cut in v0.8: they made the late game too easy).
 | Item | What you get | Price |
 |------|--------------|-------|
 | AMMO | refills the held gun's reserve (not wonder / box-limited guns) | 1000 + 50 x round, +250 per one bought |
-| TRAINING | 10 + round number kit XP (not when fully maxed) | 1000 + 50 x round, +500 per one bought |
+| TRAINING | 10 + round number kit XP (2 per round, not when fully maxed) | 1000 + 50 x round, +500 per one bought |
 | MYSTERY PERK | a random perk from this map's machines you don't have (power on) | 2500 + 50 x round, +1500 per one bought |
 | INSURANCE | your next bleed-out costs no kit XP (one at a time) | 1500 + 50 x round |
 
@@ -186,7 +186,7 @@ scaled through that zombie's `meleeDamage` for the one call).
 ## Last zombie
 
 `vd_lastzombie.gsc`. Once every zombie of the round has spawned, if the same single zombie is still
-alive after `vd_lastping_time` seconds, it gets the green powerup glow and each player sees
+alive after `vd_lastping_time` seconds, it gets a yellow powerup glow (the boss is green) and each player sees
 **LAST ZOMBIE 23m LEFT** under the counter (AHEAD / LEFT / RIGHT / BEHIND from where you are looking,
 plus ABOVE / BELOW on another floor). It clears when the zombie dies or the round ends.
 
@@ -271,9 +271,10 @@ Thunder Gun blast takes 40% of their health instead of killing them, and each dr
 ## Elite zombies and the difficulty dial
 
 `vd_elites.gsc`. From round `vd_elite_zstart` (15) some normal zombies spawn as **elites**: they
-smoulder (a small fire on the chest), never sprint, have `vd_elite_zhp` (3) x the round's health and
+have a **burning head and chest** the whole time they live (the boss glows green, a bounty red, the
+revealed last zombie yellow), never sprint, have `vd_elite_zhp` (3) x the round's health and
 are armored: gun and explosive hits to the body do `vd_elite_body` (50%). Headshots and the knife do
-full damage, so Insta-Kill only works on headshots. Killing one gives the killer
+full damage, and Insta-Kill only one-shots them with a headshot or the knife. Killing one gives the killer
 `vd_elite_points` (100) points and `vd_elite_xp` (5) kit XP. Chance per zombie: 4% at round 15,
 +1% every 5 rounds, max 15%. Never in dog rounds, never the boss, a bounty or Splitter spawns.
 
@@ -327,7 +328,7 @@ Never in dog rounds.
 3. Pick a kit. `set vd_kit_xp 1200` gives level 10 + P1: the HUD shows PRESTIGE 1 and UPGRADE READY.
    [MELEE]+[USE]: gold kit upgrades, the blue Mastery, then the shop (green). `set vd_points 50000`
    and buy each shop item; buy AMMO with a full gun and check nothing is charged.
-4. `set vd_elite_spawn 1`: the next zombie smoulders; body shots take longer than headshots.
+4. `set vd_elite_spawn 1`: the next zombie has a burning head and chest; body shots take longer than headshots, and Insta-Kill only kills it with a headshot or the knife.
    `set vd_elite_status 1` prints the chance.
 5. `set vd_chal_next 1`: the next round shows a CHALLENGE line; finish or fail it.
 6. `set vd_boss_dogs 1`, kill the dogs: the boss announces its type (BRUTE / STALKER / SPLITTER).

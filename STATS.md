@@ -1,6 +1,6 @@
 # Vanilla+ Duo v0.8 - stats sheet
 
-Updated after the balance pass (ultimates cut, points shop added). Every number below is read from the v0.8 scripts (defaults; each has a dvar). "Stock" numbers come
+Updated after the v0.8.1 full balance check (ultimates cut, points shop, elite fixes). Every number below is read from the v0.8 scripts (defaults; each has a dvar). "Stock" numbers come
 from the T5 `_zombiemode.gsc`. Untested in game: pacing estimates come from a simple model (duo,
 kills split 50/50, start round 5, no dog rounds removed), so treat them as rough.
 
@@ -22,7 +22,7 @@ Zombie health is rebuilt from scratch each round, so the mod's % bonuses never s
 | Speedy | 1.15 speed, +10% dmg taken | Sprinter +4% speed, Dodge 8%, Adrenaline 1.5/2.5/3.5 s x1.25 burst when hit | Slipstream +2% speed | 1.37 speed, 24% dodge |
 | Medic | Quick Revive + 500 pts, -10% dmg dealt | Aura +4 hp/s teammate (+2 self) in 350u, Rescuer +150 pts and 1.5 s ignored per rank on revive, Second Wind self-revive every 9/6/3 rounds | Triage +50 range, +1 hp/s at ranks 2 and 4 | Teammate 14 hp/s (Tank 21), self 8 hp/s, 600u |
 | Banker | +1000 pts, +20% pts, -10% pts when downed | Interest +10%, Payday 10 x round per rank at round start, Share 10% to teammate per rank | Compound +5% | +75% points, Payday 30 x round, Share 30% |
-| Gunner | +10% bullet dmg, 80 hp | Firepower +8%, Deadeye +20% headshot, Bandolier 4%/rank reserve every 15 s | Overkill +4% bullet | Body x1.54, head x2.46 (x2.59 near a Tank) |
+| Gunner | +10% bullet dmg, 80 hp | Firepower +8%, Deadeye +15% headshot, Bandolier 4%/rank reserve every 15 s | Overkill +4% bullet | Body x1.54, head x2.23 (x2.34 near a Tank) |
 | Berserker | +50% knife, kills heal 5, 75 hp | Bloodlust +6 heal, Rage +15% dmg under half hp, Rampage +40 pts and x1.2 burst (2+rank s) on knife kill | Frenzy +10% knife, +2 heal | Knife x2.0, heal 33 per kill, +45% dmg under half hp |
 
 ### Levels and prestige
@@ -34,7 +34,7 @@ Zombie health is rebuilt from scratch each round, so the mod's % bonuses never s
 
 XP sources: 1 per kill (x1.2 / 1.4 / 1.6 with `vd_hard` 1-3), 8 per round skipped at the start
 (32 at round 5), boss kill +25 each, elite kill +5 (killer), challenge 30 + round + 10 x streak (each),
-shop TRAINING 10 + round.
+shop TRAINING 10 + round (2 per round).
 
 **Model pacing:** level 10 at round 24-28, P1 at 26-30, P5 (max) at 36-42.
 
@@ -43,7 +43,7 @@ shop TRAINING 10 + round.
 | Item | Gives | Price | Round 30, first buy |
 |------|-------|-------|---------------------|
 | AMMO | held gun reserve to max (not wonder / limited) | 1000 + 50 x round + 250 per buy | 2500 |
-| TRAINING | 10 + round kit XP | 1000 + 50 x round + 500 per buy | 2500 for 40 XP |
+| TRAINING | 10 + round kit XP, 2 per round | 1000 + 50 x round + 500 per buy | 2500 for 40 XP |
 | MYSTERY PERK | random perk you lack (power on) | 2500 + 50 x round + 1500 per buy | 4000 |
 | INSURANCE | next bleed-out costs no XP | 1500 + 50 x round | 3000 |
 
@@ -100,7 +100,8 @@ First 2 dogs of each dog round: fire dog, 3x dog health, Thunder Gun takes 40%, 
 | | Value |
 |--|-------|
 | Health | 3x round health (after kit/prestige/hard scaling) |
-| Armor | gun/explosive body hits x0.5; head and knife full (so body-shot-only = 6x health) |
+| Look | head and chest on fire the whole time (boss = green glow, bounty = red, last zombie = yellow) |
+| Armor | gun/explosive body hits x0.5; head and knife full (so body-shot-only = 6x health). Insta-Kill: headshot or knife only |
 | Speed | never sprints (run) |
 | Reward | 100 points + 5 kit XP to the killer |
 | Chance | 4% at round 15, +1% per 5 rounds, max 15% (+2% each per `vd_hard`) |
@@ -146,13 +147,32 @@ resets on a failed challenge or when a player bleeds out.
 | Stalker just a weaker boss | 0.7x -> 0.9x, hidden until it loses 25% health |
 | Bleed-out barely hurts | 25% -> 50% of progress, also ends the challenge streak |
 | Late Brute too long | Boss streak bonus capped at +5x |
+| Gunner headshots x2.46 | Deadeye +20% -> +15% a rank: x2.23 |
+| Shop TRAINING could turn a Banker's points into prestige | 2 buys per round |
+| Insta-Kill one-shot elites anywhere (docs said head only) | Now head or knife only, as documented |
+| Last zombie glowed green like the boss | Now yellow |
+
+| Wunderwaffe paid kill points on elites it didn't kill | Points only when the elite dies |
+
+**Full check, system by system (v0.8.1)**
+
+| System | Verdict |
+|--------|---------|
+| Faster rounds (start 5, 500 pts/skip, fast spawns to r10, 6 s break) | Fine. Only touches the easy rounds. |
+| Thunder Gun odds + pity | Strong on purpose. Boss (15%), bounty (8%), elite dogs (40%) cap it, and elite zombies take half a blast, so it needs 2 on them. |
+| Kits | Close now. Tank and Medic are the safest picks, Gunner hits hardest, Speedy and Berserker take the most risk. |
+| Prestige P1-P5 | P5 around round 36-42; each prestige adds zombie health and damage, so it pays for itself. |
+| Shop | Prices go up per buy; Training 2 per round. Mystery Perk is the best value; watch it. |
+| Boss | Brute is the hardest. Stalker and Splitter are tricks, not walls. Enrage stops stalling. |
+| Bounty | About 2x a boss, paid with a PaP gun; fair for 3000. |
+| Elites | The main late wall: 11% of zombies at round 50 with armor. Headshots are the answer, which suits Gunner. |
+| Elite dogs, challenges, last zombie | Small and fair. |
+| `vd_hard` | Fine up to 2. At 3, the +60% XP speeds up prestige, and prestige scaling stacks on top. |
 
 **Still watching**
 
-- **Shop TRAINING** turns points into prestige. Banker earns the most points, so a Banker could buy
-  XP fast. The +500 per buy should stop it; if not, cap it at 3 per round.
 - **MYSTERY PERK** at 2500 is the same price as stock Jugg and skips walking to the machine. +1500
   per buy keeps the 3rd and 4th perk expensive.
-- **Gunner headshots x2.46** (x2.59 near a Tank) is the biggest damage number left.
+- **Gunner headshots x2.23** is still the biggest damage number; fine while elites reward headshots.
 - **Medic** still has Quick Revive and Second Wind; fine in duo, but the strongest safety kit.
 - `vd_hard 3` gives +60% XP, which speeds up prestige and with it the prestige scaling.

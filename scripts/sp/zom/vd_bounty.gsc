@@ -13,7 +13,8 @@
 //    * stock zombie, sprinting, red powerup glow (green if the map has no red)
 //    * health = vd_bounty_hp (20) x a normal zombie's health for that round,
 //      + vd_bounty_lvl_hp (1) x per average kit level above 1. The boss is 10x
-//      + 0.5x per level, so the bounty is always twice the boss.
+//      + 0.5x per level, so the bounty is about twice a fresh boss (a late
+//      Brute on a 5-kill streak can match it).
 //    * nothing one-shots it: one player hit does at most vd_bounty_hitcap
 //      (10%) of its max health, a Thunder Gun blast vd_bounty_tgcap (8%), a
 //      trap or any other non-player kill vd_bounty_trapcap (4%), once every
