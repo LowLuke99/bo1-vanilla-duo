@@ -6,9 +6,9 @@
 //  a drawback and 3 upgrades. Kills earn kit XP; every kit level (2..10)
 //  gives 1 upgrade point. Each upgrade has 3 ranks, so 9 points max out a kit.
 //
-//      TANK       175 health, 8% slower
-//                   Plating +25 health | Iron Hide -8% damage taken |
-//                   Brawler +75% knife damage
+//      TANK       150 health, 10% slower
+//                   Plating +15 health | Iron Hide -5% damage taken |
+//                   Brawler +50% knife damage
 //      SPEEDY     15% faster, takes 10% more damage
 //                   Sprinter +4% speed | Dodge 8% chance to dodge a hit |
 //                   Adrenaline speed burst when hit
@@ -42,7 +42,7 @@
 //    vd_kit_xp_scale 1     XP needed per level x this (2 = levels twice as slow)
 //    vd_kit_menu_time 8    upgrade menu closes after this many idle seconds
 //    vd_kit_zhp 1.5        % zombie health per average kit level above 1
-//    vd_tank_speed 0.92    Tank move speed scale
+//    vd_tank_speed 0.90    Tank move speed scale
 //    vd_speedy_speed 1.15  Speedy move speed scale
 //  Test shortcuts (host console):
 //    vd_kit_xp 100         give every player 100 kit XP
@@ -83,7 +83,7 @@ vd_cls_boot()
 	vd_cls_dvar_default( "vd_kit_xp_scale", "1" );
 	vd_cls_dvar_default( "vd_kit_menu_time", "8" );
 	vd_cls_dvar_default( "vd_kit_zhp", "1.5" );
-	vd_cls_dvar_default( "vd_tank_speed", "0.92" );
+	vd_cls_dvar_default( "vd_tank_speed", "0.90" );
 	vd_cls_dvar_default( "vd_speedy_speed", "1.15" );
 	SetDvar( "vd_kit_xp", "" );
 	SetDvar( "vd_kit_status", "" );
@@ -165,11 +165,11 @@ vd_cls_build()
 {
 	list = [];
 
-	c = vd_cls_add( list, "tank", "TANK", "175 health, 8% slower", "Plating / Iron Hide / Brawler" );
+	c = vd_cls_add( list, "tank", "TANK", "150 health, 10% slower", "Plating / Iron Hide / Brawler" );
 	list[ list.size ] = c;
-	vd_cls_stat( c, "plating", "PLATING", "+25 max health per rank" );
-	vd_cls_stat( c, "ironhide", "IRON HIDE", "-8% damage taken per rank" );
-	vd_cls_stat( c, "brawler", "BRAWLER", "+75% knife damage per rank" );
+	vd_cls_stat( c, "plating", "PLATING", "+15 max health per rank" );
+	vd_cls_stat( c, "ironhide", "IRON HIDE", "-5% damage taken per rank" );
+	vd_cls_stat( c, "brawler", "BRAWLER", "+50% knife damage per rank" );
 
 	c = vd_cls_add( list, "speedy", "SPEEDY", "15% faster, takes 10% more damage", "Sprinter / Dodge / Adrenaline" );
 	list[ list.size ] = c;
@@ -662,7 +662,7 @@ vd_cls_damage_mult( mod, hitloc )
 		case "tank":
 			if ( melee )
 			{
-				mult *= 1 + 0.75 * self vd_cls_rank( "brawler" );
+				mult *= 1 + 0.5 * self vd_cls_rank( "brawler" );
 			}
 			break;
 
@@ -704,7 +704,7 @@ vd_cls_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sW
 	mult = 1.0;
 	if ( self vd_cls_is( "tank" ) )
 	{
-		mult = 1 - 0.08 * self vd_cls_rank( "ironhide" );
+		mult = 1 - 0.05 * self vd_cls_rank( "ironhide" );
 	}
 	else if ( self vd_cls_is( "speedy" ) )
 	{
@@ -803,7 +803,7 @@ vd_cls_base_health()
 	switch ( self.vd_class )
 	{
 		case "tank":
-			return 175 + 25 * self vd_cls_rank( "plating" );
+			return 150 + 15 * self vd_cls_rank( "plating" );
 		case "gunner":
 			return 80;
 		case "berserker":

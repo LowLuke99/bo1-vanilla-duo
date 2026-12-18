@@ -44,7 +44,7 @@ pick. After `vd_class_time` seconds (default 15) the kit on screen is used.
 
 | Kit | Strength | Drawback | Upgrades (3 ranks each) |
 |-----|----------|----------|-------------------------|
-| Tank | 175 max health (Juggernog adds +75 on top) | 8% slower | Plating +25 health, Iron Hide -8% damage taken, Brawler +75% knife damage |
+| Tank | 150 max health (Juggernog adds +50 on top) | 10% slower | Plating +15 health, Iron Hide -5% damage taken, Brawler +50% knife damage |
 | Speedy | 15% faster | Takes 10% more damage | Sprinter +4% speed, Dodge 8% chance to ignore a zombie hit, Adrenaline speed burst when hit (1.5/2.5/3.5 s) |
 | Medic | Quick Revive + 500 points (no QR machine: +1000 points) | Deals 10% less damage | Healing Aura (teammates within 350 units +4 hp/s per rank, Medic +2), Rescuer (+150 pts per rank on a revive, zombies ignore both players 1.5 s per rank), Second Wind (self-revive 4 s after going down, refills every 9/6/3 rounds) |
 | Banker | +1000 points, +20% on every point earned | Loses 10% of points when downed | Interest +10% points, Payday +10 x round number at each round start, Share teammates get 10% of what the Banker earns |
@@ -70,7 +70,7 @@ and "UPGRADE READY".
 | `vd_kit_xp_scale` | 1 | XP needed per level x this |
 | `vd_kit_menu_time` | 8 | Upgrade menu closes after this many idle seconds |
 | `vd_kit_zhp` | 1.5 | Zombie health % per average kit level above 1 |
-| `vd_tank_speed` | 0.92 | Tank move speed scale |
+| `vd_tank_speed` | 0.90 | Tank move speed scale |
 | `vd_speedy_speed` | 1.15 | Speedy move speed scale |
 | `vd_kit_xp` | | Shortcut: give every player N kit XP |
 | `vd_kit_status` | | Shortcut: print kits, levels and upgrades |
