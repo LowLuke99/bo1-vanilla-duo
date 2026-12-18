@@ -159,7 +159,7 @@
   <div class="wrap">
     <div class="tag">Black Ops 1 Zombies &middot; Plutonium T5 &middot; 2-player co-op</div>
     <h1>Vanilla<span class="plus">+</span> Duo</h1>
-    <p class="lede">A few small tweaks to stock Zombies for two players. To join a game I host you only need Black Ops and Plutonium. The mod download is for whoever hosts.</p>
+    <p class="lede">Stock Zombies for two players, with kits that level up and prestige, bosses, elites and challenges that keep the late game hard. To join a game I host you only need Black Ops and Plutonium. The mod download is for whoever hosts.</p>
     <nav class="jump" aria-label="Sections">
       <a class="btn primary" href="#friend">Friend setup</a>
       <a class="btn dl" href="https://github.com/LowLuke99/bo1-vanilla-duo/releases/latest/download/VanillaPlusDuo.zip">&#8595; Download mod (.zip)</a>
@@ -239,7 +239,7 @@
       </li>
       <li>
         <h4>Check the mod is on</h4>
-        <p>A few seconds after spawning, <strong style="color:var(--warn)">Vanilla+ Duo loaded</strong> appears top-left. Nothing else looks different: the changes are in the box odds, Pack-a-Punch and rounds.</p>
+        <p>A few seconds after spawning, <strong style="color:var(--warn)">Vanilla+ Duo v0.8 loaded</strong> appears top-left, then the kit picker opens. See <a href="#whats">What's different</a> for everything that changes.</p>
       </li>
     </ol>
 
@@ -307,9 +307,11 @@
 
   <section id="whats" aria-labelledby="whats-h">
     <h2 id="whats-h"><span class="num">04</span>What's different</h2>
-    <p class="sub">Tweaks for a two-player night. The Thunder Gun odds only switch on with exactly two players; the host can turn any feature off.</p>
+    <p class="sub">Built for a two-player night. Every buff comes with a cost: the stronger your kits get, the tougher the zombies, boss and bounty get. The host can turn any feature off.</p>
+    <div class="note"><strong>v0.8 is untested in game.</strong> Prestige, ultimates, synergy, boss types, elite zombies, challenges and the difficulty dial pass the script checker but nobody has played them yet. If something breaks, the host turns that feature off with its dvar (see Host notes) and tells Luke what happened.</div>
+    <p></p>
     <div class="feats">
-      <div class="feat">
+      <div class="feat wide">
         <span class="state live">In now</span>
         <h3>Thunder Gun, a bit kinder</h3>
         <p>About 2x the stock box odds on maps that already have it (Kino der Toten, Ascension, Nacht der Untoten). If neither of us has had it by the 15th box hit (counted across both players), that hit gives it, with no teddy bear. Once per game. Both of us can own a Thunder Gun at the same time (stock allows only one per game).</p>
@@ -318,10 +320,38 @@
         <span class="state live">In now</span>
         <h3>6 kits that level up</h3>
         <p>When you spawn, pick a kit ([FIRE] next, [AIM] back, [USE] pick; 15 seconds). Each kit has a strength and a drawback:
-        <b>Tank</b> (175 health, a bit slower), <b>Speedy</b> (15% faster, takes 10% more damage), <b>Medic</b> (free Quick Revive + 500 points, 10% less damage),
+        <b>Tank</b> (150 health, a bit slower), <b>Speedy</b> (15% faster, takes 10% more damage), <b>Medic</b> (free Quick Revive + 500 points, 10% less damage),
         <b>Banker</b> (+1000 points, +20% points, loses 10% when downed), <b>Gunner</b> (+10% bullet damage, 80 health) and <b>Berserker</b> (+50% knife damage, kills heal you, 75 health).</p>
         <p>Kills give kit XP. Every level (up to 10) gives an upgrade point; each kit has 3 upgrades with 3 ranks, like Tank's Plating / Iron Hide / Brawler or Medic's Healing Aura / Rescuer / Second Wind (self-revive).
         The upgrade menu pops up between rounds, or press [MELEE] and [USE] together any time: [MELEE] next, [USE] buy. To keep it fair, zombies and the boss get a little tougher as your kits level up.</p>
+      </div>
+      <div class="feat wide">
+        <span class="state live">New in v0.8</span>
+        <h3>Prestige + ultimates</h3>
+        <p>After level 10 your kills keep counting toward <b>Prestige 1 to 10</b>. Each prestige gives a point for two new upgrades (blue in the menu): your kit's <b>Mastery</b> (Tank Bulwark, Speedy Slipstream, Medic Triage, Banker Compound, Gunner Overkill, Berserker Frenzy) and <b>Overdrive</b> (faster, longer ultimate).</p>
+        <p>Prestige 1 unlocks your kit's <b>ultimate</b>, charged by about 40 kills. Hold <kbd>AIM</kbd> + <kbd>MELEE</kbd> standing to fire it:
+        Tank <b>Iron Wall</b> (5 s no damage), Speedy <b>Ghost</b> (zombies ignore you), Medic <b>Lifeline</b> (revive your teammate from anywhere), Banker <b>Jackpot</b> (double points), Gunner <b>Lock and Load</b> (no reloading), Berserker <b>Bloodbath</b> (knife kills anything).</p>
+        <p><b>The catch:</b> one ultimate per round, going down loses the charge, and each prestige makes zombie hits on you 3% harder and every zombie tougher. Bleeding out (not revived) loses a quarter of your progress to the next level.</p>
+      </div>
+      <div class="feat">
+        <span class="state live">New in v0.8</span>
+        <h3>Duo synergy</h3>
+        <p>Some kit pairs help each other while you stay close (600 units): <b>Tank + Medic</b> (aura heals the Tank 50% more), <b>Speedy + Berserker</b> (knife kills speed you both up), <b>Gunner + Banker</b> (Payday refills the Gunner's ammo), <b>Tank + Gunner</b> (Gunner +5% damage).</p>
+      </div>
+      <div class="feat">
+        <span class="state live">New in v0.8</span>
+        <h3>Round challenges</h3>
+        <p>From round 10, every 3rd round: <b>Headshots only</b>, <b>Knife the last zombie</b>, <b>No Mystery Box</b>, <b>Nobody goes down</b> or <b>Beat the clock</b>. Finish it for kit XP; each one in a row adds +10. Fail it and the streak resets.</p>
+      </div>
+      <div class="feat">
+        <span class="state live">New in v0.8</span>
+        <h3>Elite zombies</h3>
+        <p>From round 15 some zombies <b>smoulder</b>: 3x health, never sprint, and their armor halves body shots. Headshots and the knife do full damage (so Insta-Kill needs headshots). Each one pays 50 points and kit XP. More of them every 5 rounds.</p>
+      </div>
+      <div class="feat">
+        <span class="state live">In now</span>
+        <h3>Bounty board + elite hellhounds</h3>
+        <p>From round 25: crouch and hold <kbd>AIM</kbd> + <kbd>MELEE</kbd> at the Mystery Box to buy a bounty zombie (3000 points, 20x health) that drops a Pack-a-Punched weapon. Dog rounds from 25 bring 2 elite fire dogs that drop a Carpenter.</p>
       </div>
       <div class="feat">
         <span class="state live">In now</span>
@@ -336,6 +366,7 @@
       <div class="feat wide">
         <span class="state live">In now</span>
         <h3>Boss after dog rounds</h3>
+        <p><b>v0.8:</b> every boss is a <b>Brute</b> (1.5x health, body shots do half: aim for the head), a <b>Stalker</b> (less health, no glow until you hit it) or a <b>Splitter</b> (4 sprinters come when it dies; the Max Ammo waits for them). Each boss you kill makes the next one tougher, and from the second kill on each boss drops a bonus power-up. Leave one alive 90 seconds and it <b>enrages</b>: double damage, harder to hurt.</p>
         <p>The dog round's Max Ammo is gone. Instead, a glowing, sprinting boss zombie spawns at the start of the next round with 10x a normal zombie's health. Each Thunder Gun blast takes at most 15% of its health and never flings it; Insta-Kill and Nukes don't touch it; normal guns work as usual. Nothing one-shots it: one hit does at most 20% of its health, and traps only chip it (8% every 2 seconds) and never fling it. It gets tougher as your kits level up. Kill it for the Max Ammo. Maps with dog rounds only (Kino der Toten, Der Riese, Shi No Numa); Ascension's monkey rounds stay stock.</p>
       </div>
     </div>
@@ -347,13 +378,17 @@
 
     <ol class="steps">
       <li>
+        <h4>Get v0.8 (until it is in a release)</h4>
+        <p>The download button still gives v0.7.1. For v0.8 open the <a href="https://github.com/LowLuke99/bo1-vanilla-duo/tree/lp/nifty-rubin-xtjat4" target="_blank" rel="noopener">lp/nifty-rubin-xtjat4 branch</a>, click <strong>Code</strong>, then <strong>Download ZIP</strong>, unzip it and run <code>Install Vanilla+ Duo.bat</code> from that folder. With git: <code>git fetch origin</code>, <code>git checkout lp/nifty-rubin-xtjat4</code>, <code>git pull</code>.</p>
+      </li>
+      <li>
         <h4>Install the scripts</h4>
         <p><a href="https://github.com/LowLuke99/bo1-vanilla-duo/releases/latest/download/VanillaPlusDuo.zip">Download VanillaPlusDuo.zip</a>, unzip it anywhere (Desktop is fine), and double-click <code>Install Vanilla+ Duo.bat</code>. It copies <code>vd_*.gsc</code> to
         <code>%LOCALAPPDATA%\Plutonium\storage\t5\scripts\sp\zom\</code>. It moves any OVERDRIVE <code>od_*.gsc</code> scripts aside so the game stays vanilla.</p>
       </li>
       <li>
         <h4>Start a game and look for the message</h4>
-        <p><strong>Vanilla+ Duo loaded</strong> appears top-left a few seconds after you spawn. If it doesn't, open the console and look for a red script error naming a <code>vd_</code> file.</p>
+        <p><strong>Vanilla+ Duo v0.8 loaded</strong> appears top-left a few seconds after you spawn. If it doesn't, open the console and look for a red script error naming a <code>vd_</code> file.</p>
       </li>
       <li>
         <h4>Remove it</h4>
@@ -373,10 +408,28 @@
         <tr><td><code>vd_tg_multi</code></td><td>1</td><td>1 = each player can own a Thunder Gun. 0 = stock, one per game.</td></tr>
         <tr><td><code>vd_classes</code></td><td>1</td><td>Starter class picker on/off (read at map start).</td></tr>
         <tr><td><code>vd_class_time</code></td><td>15</td><td>Seconds to pick a class.</td></tr>
-        <tr><td><code>vd_tank_hp</code></td><td>200</td><td>Tank max health without Juggernog (stock 100).</td></tr>
         <tr><td><code>vd_tank_speed</code></td><td>0.9</td><td>Tank move speed scale.</td></tr>
-        <tr><td><code>vd_speedy_speed</code></td><td>1.2</td><td>Speedy move speed scale.</td></tr>
-        <tr><td><code>vd_banker_bonus</code></td><td>25</td><td>Banker's extra percent on every point earned.</td></tr>
+        <tr><td><code>vd_speedy_speed</code></td><td>1.15</td><td>Speedy move speed scale.</td></tr>
+        <tr><td><code>vd_kit_levels</code></td><td>1</td><td>Kit XP and upgrades on/off.</td></tr>
+        <tr><td><code>vd_kit_zhp</code></td><td>1.5</td><td>% zombie health per average kit level above 1 (prestige counts as levels).</td></tr>
+        <tr><td><code>vd_prestige</code></td><td>1</td><td>Prestige after level 10 on/off.</td></tr>
+        <tr><td><code>vd_prestige_zhp</code></td><td>2</td><td>Extra % zombie health per average prestige.</td></tr>
+        <tr><td><code>vd_prestige_dmg</code></td><td>3</td><td>% more damage zombies do to you per prestige.</td></tr>
+        <tr><td><code>vd_ult</code></td><td>1</td><td>Ultimates on/off.</td></tr>
+        <tr><td><code>vd_ult_kills</code></td><td>40</td><td>Kills to charge an ultimate.</td></tr>
+        <tr><td><code>vd_bleed_penalty</code></td><td>25</td><td>% of level progress lost on bleed-out. 0 = off.</td></tr>
+        <tr><td><code>vd_synergy</code></td><td>1</td><td>Duo synergy on/off.</td></tr>
+        <tr><td><code>vd_hard</code></td><td>0</td><td>Difficulty 0-3: each step zombies +15% health, boss/bounty +25%, kit XP +20%.</td></tr>
+        <tr><td><code>vd_elites</code></td><td>1</td><td>Elite zombies on/off (read at map start).</td></tr>
+        <tr><td><code>vd_elite_zstart</code></td><td>15</td><td>First round with elite zombies.</td></tr>
+        <tr><td><code>vd_challenges</code></td><td>1</td><td>Round challenges on/off (read at map start).</td></tr>
+        <tr><td><code>vd_chal_start</code></td><td>10</td><td>First round that can have a challenge.</td></tr>
+        <tr><td><code>vd_boss_types</code></td><td>1</td><td>Brute / Stalker / Splitter. 0 = plain boss.</td></tr>
+        <tr><td><code>vd_boss_enrage</code></td><td>90</td><td>Seconds before the boss enrages. 0 = never.</td></tr>
+        <tr><td><code>vd_kit_xp</code></td><td></td><td>Shortcut: give every player N kit XP (1200 = level 10 + prestige 1).</td></tr>
+        <tr><td><code>vd_ult_fill</code></td><td></td><td>Shortcut: charge every unlocked ultimate.</td></tr>
+        <tr><td><code>vd_elite_spawn</code></td><td></td><td>Shortcut: the next zombie to spawn is an elite.</td></tr>
+        <tr><td><code>vd_chal_next</code></td><td></td><td>Shortcut: the next round gets a challenge.</td></tr>
         <tr><td><code>vd_debug</code></td><td>0</td><td>1 = print odds and the pity counter on every spin.</td></tr>
         <tr><td><code>vd_tg_solotest</code></td><td>0</td><td>1 = treat a solo game as 2 players, for testing.</td></tr>
         <tr><td><code>vd_tg_hits</code></td><td></td><td>Shortcut: set the box hit counter, e.g. 14.</td></tr>
@@ -393,6 +446,24 @@
     </table>
     </div>
 
+    <h3 style="font:700 1.4rem/1 var(--font-head);text-transform:uppercase;margin:2.2rem 0 0">v0.8 test (Kino der Toten, solo is fine)</h3>
+    <ol class="steps" style="margin-top:1rem">
+      <li><h4>Prestige</h4>
+        <div class="console"><span>set vd_tg_solotest 1; set vd_kit_xp 1200</span><button class="copy" type="button" data-copy="set vd_tg_solotest 1; set vd_kit_xp 1200">Copy</button></div>
+        <p>After picking a kit: expect <code>KIT LEVEL 10</code>, <code>PRESTIGE 1</code> and <code>ULTIMATE UNLOCKED</code>. <kbd>MELEE</kbd>+<kbd>USE</kbd> shows gold kit upgrades and blue Mastery / Overdrive.</p></li>
+      <li><h4>Ultimate</h4>
+        <div class="console"><span>set vd_ult_fill 1</span><button class="copy" type="button" data-copy="set vd_ult_fill 1">Copy</button></div>
+        <p>Hold <kbd>AIM</kbd>+<kbd>MELEE</kbd> standing. The kit HUD says ACTIVE, then <code>used - next round</code>.</p></li>
+      <li><h4>Elite zombie</h4>
+        <div class="console"><span>set vd_elite_spawn 1</span><button class="copy" type="button" data-copy="set vd_elite_spawn 1">Copy</button></div>
+        <p>The next zombie smoulders and soaks body shots. Headshots kill it faster.</p></li>
+      <li><h4>Challenge</h4>
+        <div class="console"><span>set vd_chal_next 1</span><button class="copy" type="button" data-copy="set vd_chal_next 1">Copy</button></div>
+        <p>Next round: a blue <code>CHALLENGE:</code> line under the counter. Finish it for kit XP, or watch it say FAILED.</p></li>
+      <li><h4>Boss type + streak</h4>
+        <div class="console"><span>set vd_boss_dogs 1</span><button class="copy" type="button" data-copy="set vd_boss_dogs 1">Copy</button></div>
+        <p>After the dogs: <code>BRUTE</code>, <code>STALKER</code> or <code>SPLITTER BOSS</code>. Kill two bosses: the second says <code>BOSS STREAK 1</code> and drops a bonus power-up.</p></li>
+    </ol>
     <h3 style="font:700 1.4rem/1 var(--font-head);text-transform:uppercase;margin:2.2rem 0 0">5-minute solo test (Kino der Toten)</h3>
     <ol class="steps" style="margin-top:1rem">
       <li><h4>Turn on debug and solo test mode</h4>

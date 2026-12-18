@@ -1,40 +1,43 @@
 # Ideas backlog
 
-Not built yet. Rule for every idea: if it makes us stronger, it ships with a cost that pushes back.
+Rule for every idea: if it makes us stronger, it ships with a cost that pushes back.
 GSC-only (no new models, sounds or menus) unless marked.
 
-## Kits
+## Built in v0.8 (untested in game)
+
+| Idea | Where | Cost that shipped with it |
+|------|-------|---------------------------|
+| Mastery after level 10 (became **prestige P1-P10**: Mastery + Overdrive upgrades) | `vd_classes.gsc` | Prestige counts as kit levels for all scaling, +2% zombie health per avg prestige, zombies hit you +3% per prestige |
+| Kit ultimates (fired with [AIM]+[MELEE], not [MELEE]+[USE], which is the upgrade menu) | `vd_classes.gsc` | Unlock at P1, one per round, charge lost when downed, half charge while boss/bounty alive |
+| Duo synergy (Tank+Medic, Speedy+Berserker, Gunner+Banker, plus Tank+Gunner) | `vd_classes.gsc` | Only within 600 units |
+| Bleed-out penalty (25% of progress) | `vd_classes.gsc` | It's the cost |
+| Boss types: Brute, Stalker, Splitter | `vd_boss.gsc` | Each is its own skill check |
+| Boss streak (+1x health, extra power-up from the 2nd kill) | `vd_boss.gsc` | Harder fight, better loot |
+| Boss timer (became **enrage**: 2x hits, 25% less damage taken after 90 s; it can't sprint faster) | `vd_boss.gsc` | It's the cost |
+| Elite zombies from round 15 (armored body, smoulder, run) | `vd_elites.gsc` | Itself a cost; pays 50 pts + 3 XP |
+| Difficulty dial `vd_hard 0-3` | `vd_elites.gsc` (+ boss, bounty, kits) | Zombies +15%, boss/bounty +25% per step for +20% XP |
+| Round challenges (5 kinds + streak bonus) | `vd_challenges.gsc` | Optional; failing loses the streak |
+
+## Still open
 
 | Idea | What it does | Balance cost |
 |------|--------------|--------------|
-| Kit ultimates | Each kit charges one ability from kills (about 40 kills), fired with [MELEE]+[USE] held. Tank: 5 s no damage. Speedy: 3 s zombies ignore you. Medic: revive the teammate from anywhere. Banker: next box spin half price. Gunner: 10 s no reload (refill clip). Berserker: 8 s knife one-shots (not the boss). | Charge resets if you go down; one use per round; boss rounds charge half speed. |
-| Mastery (after level 10) | Extra XP fills a "mastery" bar; each fill gives +1% of the kit's main stat, up to +10%. | Each mastery also adds +0.5% zombie health on top of `vd_kit_zhp`. |
-| Kit swap | Swap kit once per game at the box for 2500 points; upgrades reset, level kept. | Costs points and resets your ranks, so it's a comeback tool, not a free respec. |
-| Duo synergy | Bonus when the two kits fit: Tank + Medic (aura heals Tank 50% more), Gunner + Banker (Share also pays ammo), Speedy + Berserker (both get the speed burst on a knife kill). | Synergy only while within 600 units of each other, so splitting up to train loses it. |
-| Bleed-out penalty | Bleeding out (not revived) loses 25% of the XP toward your next level. | It's the cost; makes Medic more valuable. |
+| Kit swap | Swap kit once per game at the box for 2500 points; upgrades reset, level kept. | Costs points and resets your ranks. Needs the per-kit threads to stop cleanly first. |
+| Boss kit point | First boss kill of the game gives each player +1 upgrade point. | Only the first one. Skipped for now: with prestige, points are no longer scarce at the end. |
+| Ready-up skip | Both players hold [USE] in the round break to start the next round now. | None. Stock waits the break with a plain `wait`, so this needs a `replacefunc` on the round loop. |
+| Round skip vote | Both stand still holding [USE] for 3 s between rounds to jump +2 rounds for 600 points each. | Zombies jump 2 rounds of health. |
+| Goal 3: stronger PaP | Pack-a-Punched M16, AK-74u, MP5K do 2x damage. | Cap Gunner Firepower at 2 ranks with PaP'd guns. |
+| Wall-buy ammo discount | Banker pays 25% less for wall ammo. | Banker loses Share rank 3. |
 
-## Boss
-
-| Idea | What it does | Balance cost |
-|------|--------------|--------------|
-| Boss types | Pick one per dog round: **Brute** (slow, 1.5x health, only takes 50% from the body: aim for the head), **Stalker** (fast, 0.7x health, goes invisible-ish: no glow until hit), **Splitter** (on death spawns 4 crawlers before the Max Ammo drops). | Each type is a different skill check; Max Ammo stays the reward. |
-| Boss streak | Each boss killed this game: +1x health on the next, but it also drops one extra power-up (Double Points / Insta-Kill / Carpenter at random). | Harder fight, better loot. Keeps the "ammo after dogs" challenge growing. |
-| Boss kit point | First boss kill of the game gives each player +1 upgrade point. | Only the first one, and the boss already scales with kit level. |
-| Boss timer | If the boss lives longer than 90 s it enrages (+25% speed). | Stops kiting it forever to farm the round. |
-
-## Rounds and pacing
+## New ideas (v0.8 brainstorm)
 
 | Idea | What it does | Balance cost |
 |------|--------------|--------------|
-| Ready-up skip | During the round break, both players hold [USE] to start the next round right away. | None needed; it only saves time. |
-| Round skip vote (mid game) | Both players stand still holding [USE] for 3 s between rounds to jump +2 rounds for 600 points each. | Zombies jump 2 rounds of health; points are lower than playing them out. |
-| Round challenges | Some rounds roll a challenge: "headshots only", "no box", "knife the last zombie". Finishing gives +30 kit XP. | Optional; failing costs nothing but the bonus. |
-| Elite zombies (round 15+) | 1 in 20 zombies is armored: glow, 3x health, slower. | This is itself a balance cost for kit levels; could replace part of `vd_kit_zhp`. |
-| Difficulty dial | One dvar `vd_hard 0-3` scales zombie health, boss health and kit XP together. | Lets us tune the whole mod in one place. |
-
-## Weapons
-
-| Idea | What it does | Balance cost |
-|------|--------------|--------------|
-| Goal 3: stronger PaP | Pack-a-Punched M16, AK-74u, MP5K do 2x damage. | Already planned. Gunner's Firepower stacks on it, so maybe cap Gunner at 2 ranks of Firepower with PaP'd guns. |
-| Wall-buy ammo discount | Banker pays 25% less for wall ammo. | Banker loses Share rank 3 (or this replaces Payday). |
+| Prestige titles | P5 and P10 add a word to the kit HUD ("VETERAN", "LEGEND") and print to both players. | Cosmetic. |
+| Elite variants | Round 30+: **Shielded** (immune to explosives), **Leech** (heals 10% when it hits you), **Bomber** (fire burst on death, like a fire dog). | Each pays +XP; Bomber punishes knifing. |
+| Bounty contracts | The board offers 3 bounties with different rules: "knife only", "under 60 s", "no Thunder Gun". | Harder rule = better reward (PaP + perk guaranteed). |
+| Endless boss rush | After round 40 a boss spawns every 5 rounds even on maps without dogs (Five, Ascension, Call of the Dead, Shangri-La, Moon). | Uses the same streak scaling, so it snowballs. |
+| Ultimate combo | Both players fire ultimates within 5 s of each other: both last 50% longer. | Both lose next round's ultimate too. |
+| Perk tax | From round 35, each perk past 4 costs 2% more zombie damage on you. | Stops "every perk + max kit" from trivialising high rounds. |
+| Challenge shop | Spend challenge streak at the box: streak 3 = free Max Ammo, 5 = free perk. | Spending resets the streak. |
+| Kit XP for revives | Reviving your teammate gives +5 kit XP (Medic +10). | Encourages playing as a team; tiny. |

@@ -22,6 +22,26 @@ stock.
 | 8 | Last zombie revealed: glow + distance/direction after it hides 30 s | `vd_lastzombie.gsc` | built, untested in game |
 | 9 | Bounty board: buy a 20x bounty zombie at the box from round 25, PaP weapon reward | `vd_bounty.gsc` | built, untested in game |
 | 10 | Elite hellhounds: 2 fire dogs per dog round from round 25, 3x health, drop a Carpenter | `vd_dogs.gsc` | built, untested in game |
+| 11 | Kit prestige P1-P10 after level 10: Mastery + Overdrive upgrades, kit ultimates | `vd_classes.gsc` | v0.8, untested in game |
+| 12 | Duo synergy between kit pairs + bleed-out XP penalty | `vd_classes.gsc` | v0.8, untested in game |
+| 13 | Boss types (Brute / Stalker / Splitter), boss streak, enrage timer | `vd_boss.gsc` | v0.8, untested in game |
+| 14 | Elite zombies from round 15 (armored, smouldering) + `vd_hard` difficulty dial | `vd_elites.gsc` | v0.8, untested in game |
+| 15 | Round challenges with a streak bonus from round 10 | `vd_challenges.gsc` | v0.8, untested in game |
+
+**Not tested in game yet (v0.8):** everything in goals 11-15. It passes the static checker
+(`tools/check_gsc.py`, 0 errors) against the stock T5 scripts, but no one has loaded it in
+Plutonium. See "Testing v0.8" below for a 15-minute check.
+
+## Get the newest build on your PC
+
+The release zip is still v0.7.1. To play v0.8 now, take the branch `lp/nifty-rubin-xtjat4`:
+
+- **With git:** `git fetch origin` then `git checkout lp/nifty-rubin-xtjat4` and `git pull`.
+- **Without git:** on GitHub switch the branch dropdown to `lp/nifty-rubin-xtjat4`, then
+  **Code > Download ZIP** and unzip it.
+
+Then double-click `Install Vanilla+ Duo.bat` in that folder. In game the top-left message says
+**Vanilla+ Duo v0.8 loaded**.
 
 ## Install (host PC)
 
@@ -72,8 +92,57 @@ and "UPGRADE READY".
 | `vd_kit_zhp` | 1.5 | Zombie health % per average kit level above 1 |
 | `vd_tank_speed` | 0.90 | Tank move speed scale |
 | `vd_speedy_speed` | 1.15 | Speedy move speed scale |
-| `vd_kit_xp` | | Shortcut: give every player N kit XP |
-| `vd_kit_status` | | Shortcut: print kits, levels and upgrades |
+| `vd_prestige` | 1 | Prestige after level 10 on/off |
+| `vd_prestige_xp` | 200 | XP for P1 |
+| `vd_prestige_step` | 25 | Each next prestige needs this much more |
+| `vd_prestige_zhp` | 2 | Extra % zombie health per average prestige |
+| `vd_prestige_dmg` | 3 | % more damage zombies do to you per prestige |
+| `vd_ult` | 1 | Ultimates on/off |
+| `vd_ult_kills` | 40 | Kills to charge an ultimate |
+| `vd_bleed_penalty` | 25 | % of progress lost on bleed-out (0 = off) |
+| `vd_synergy` | 1 | Duo synergy on/off |
+| `vd_synergy_range` | 600 | Units between players for synergy |
+| `vd_kit_xp` | | Shortcut: give every player N kit XP (1200 = P1) |
+| `vd_kit_status` | | Shortcut: print kits, levels, prestige and upgrades |
+| `vd_ult_fill` | | Shortcut: charge every unlocked ultimate |
+
+**Prestige (after level 10).** Kill XP keeps going: P1 needs `vd_prestige_xp` (200) more XP, each
+next prestige 25 more (200, 225, 250 ... 425; 3125 XP for P10). Each prestige gives one prestige
+point for two new upgrades in the same menu (blue, 5 ranks each, shown from P1):
+
+| Kit | Mastery (per rank) | Ultimate (P1) |
+|-----|--------------------|---------------|
+| Tank | Bulwark +10 max health | IRON WALL: no damage for 5 s |
+| Speedy | Slipstream +2% speed, +2% dodge | GHOST: zombies ignore you for 4 s |
+| Medic | Triage aura +1 hp/s and +40 range | LIFELINE: revive your teammate from anywhere (nobody down: full heal for both + 2 s ignored) |
+| Banker | Compound +5% points | JACKPOT: +100% points for 10 s |
+| Gunner | Overkill +4% bullet damage | LOCK AND LOAD: the held gun's clip stays full for 8 s (not wonder weapons) |
+| Berserker | Frenzy +10% knife damage, kills heal +2 | BLOODBATH: knife kills anything for 8 s (boss and bounty hit caps still apply) |
+
+**Overdrive** (every kit): the ultimate needs 10% fewer kills to charge and lasts 15% longer per
+rank. 5 Mastery + 5 Overdrive = all 10 prestige points.
+
+**Ultimate.** Charged by kills (`vd_ult_kills`, 40; Overdrive 5 = 20). Hold **[AIM] + [MELEE]**
+standing for 0.3 s (crouching there is the bounty board). The kit HUD shows kills left,
+READY, ACTIVE or "used - next round". Costs: one use per round, the charge is lost when you go
+down, kills charge half as much while a boss or bounty is alive.
+
+**Prestige costs.** Prestige levels count as kit levels for every balance rule (P3 at level 10
+counts as 13), so zombies, the boss and the bounty keep scaling. On top of that, zombie health
+gets `vd_prestige_zhp` (2%) per average prestige, and every prestige you have makes zombie hits
+on **you** `vd_prestige_dmg` (3%) harder (P10 = +30%).
+
+**Bleed-out penalty.** Bleeding out (not revived) loses `vd_bleed_penalty` (25%) of the XP you have
+toward your next level or prestige. You never lose a level.
+
+**Duo synergy** (both players within `vd_synergy_range`, 600 units; announced once when both pick):
+
+| Pair | Bonus |
+|------|-------|
+| Tank + Medic | the Medic's aura heals the Tank 50% more |
+| Speedy + Berserker | a knife kill by either gives both a 2 s speed burst |
+| Gunner + Banker | each Payday also refills 10% of the Gunner's held gun reserve |
+| Tank + Gunner | the Gunner does 5% more bullet damage near the Tank |
 
 Damage hooks: the kit damage bonus wraps `level.overrideActorDamage`; damage taken uses each
 player's `overridePlayerDamage` in front of the stock `player_damage_override` (a zombie hit is
@@ -192,6 +261,72 @@ Thunder Gun blast takes 40% of their health instead of killing them, and each dr
 | `vd_elite_count` | 2 | Elite dogs per dog round |
 | `vd_elite_hp` | 3 | Health multiplier |
 
+## Elite zombies and the difficulty dial
+
+`vd_elites.gsc`. From round `vd_elite_zstart` (15) some normal zombies spawn as **elites**: they
+smoulder (a small fire on the chest), never sprint, have `vd_elite_zhp` (3) x the round's health and
+are armored: gun and explosive hits to the body do `vd_elite_body` (50%). Headshots and the knife do
+full damage, so Insta-Kill only works on headshots. Killing one gives the killer
+`vd_elite_points` (50) points and `vd_elite_xp` (3) kit XP. Chance per zombie: 4% at round 15,
++1% every 5 rounds, max 15%. Never in dog rounds, never the boss, a bounty or Splitter spawns.
+
+**`vd_hard` 0-3** is one switch for the whole mod. Each step: zombies +15% health, boss and bounty
++25% health, elite chance +2%, kit XP from kills +20%. It works even with `vd_elites 0`.
+
+| Dvar | Default | Meaning |
+|------|---------|---------|
+| `vd_elites` | 1 | Elites on/off, read at map start |
+| `vd_elite_zstart` | 15 | First round with elites |
+| `vd_elite_chance` | 4 | % per zombie at the start round |
+| `vd_elite_max` | 15 | % cap |
+| `vd_elite_zhp` | 3 | Health multiplier |
+| `vd_elite_body` | 0.5 | Share of body damage that gets through |
+| `vd_elite_points` | 50 | Points for the killer |
+| `vd_elite_xp` | 3 | Kit XP for the killer |
+| `vd_hard` | 0 | Difficulty dial 0-3 |
+| `vd_elite_spawn` | | Shortcut: next zombie to spawn is an elite |
+| `vd_elite_status` | | Shortcut: print state |
+
+## Round challenges
+
+`vd_challenges.gsc`. From round `vd_chal_start` (10), every `vd_chal_every` (3) rounds the team
+gets a challenge, shown under the ZOMBIES LEFT counter:
+
+- **HEADSHOTS ONLY**: every zombie a player kills dies to a bullet headshot (trap kills are fine).
+- **KNIFE THE LAST ZOMBIE**: the round's last kill is a knife kill.
+- **NO MYSTERY BOX**: nobody spins the box.
+- **NOBODY GOES DOWN**.
+- **BEAT THE CLOCK**: finish the round within 1.2 s per zombie + 30 s (timer on screen).
+
+Finish it: every player gets `vd_chal_xp` (30) + the round number in kit XP, plus
+`vd_chal_streak_xp` (10) per challenge finished in a row before it. Fail it: the streak resets.
+Never in dog rounds.
+
+| Dvar | Default | Meaning |
+|------|---------|---------|
+| `vd_challenges` | 1 | On/off, read at map start |
+| `vd_chal_start` | 10 | First round that can have one |
+| `vd_chal_every` | 3 | One every N rounds |
+| `vd_chal_xp` | 30 | Base kit XP reward |
+| `vd_chal_streak_xp` | 10 | Extra XP per challenge in the streak |
+| `vd_chal_next` | | Shortcut: next round gets a challenge |
+| `vd_chal_status` | | Shortcut: print state |
+
+## Testing v0.8 (host, solo is fine, Kino der Toten)
+
+1. `set vd_tg_solotest 1; set vd_debug 1` and start the map. Top-left: **Vanilla+ Duo v0.8 loaded**.
+2. Pick a kit. `set vd_kit_xp 1200` gives level 10 + P1: expect KIT LEVEL 10, PRESTIGE 1 and
+   ULTIMATE UNLOCKED. [MELEE]+[USE]: kit upgrades (gold) and Mastery / Overdrive (blue).
+3. `set vd_ult_fill 1`, then hold [AIM]+[MELEE] standing: the ultimate fires; the HUD line says
+   ACTIVE, then "used - next round". Go down (or wait for a round) and check the charge rules.
+4. `set vd_elite_spawn 1`: the next zombie smoulders; body shots take longer than headshots.
+   `set vd_elite_status 1` prints the chance.
+5. `set vd_chal_next 1`: the next round shows a CHALLENGE line; finish or fail it.
+6. `set vd_boss_dogs 1`, kill the dogs: the boss announces its type (BRUTE / STALKER / SPLITTER).
+   Kill it; `set vd_boss_status 1` shows `kills 1`. A second boss should say BOSS STREAK 1 and drop an
+   extra power-up. Leave one alive 90 s for ENRAGED.
+7. `set vd_hard 2` then `set vd_kit_status 1` next round: zombie hp is higher than before.
+
 ## Goal 1 - Thunder Gun
 
 Active only when `vd_tg` is 1, the map already has the Thunder Gun in the box (Kino der Toten,
@@ -239,6 +374,15 @@ No Numa's flogger never ragdoll it (`trap_reaction_func`, `.flung`), so the flog
 it. Ascension's monkey rounds are
 not hooked: the Max Ammo drop lives in the map-only monkey script.
 
+**Boss types** (v0.8, `vd_boss_types`): each boss rolls one.
+**Brute**: 1.5x health, runs instead of sprinting, body shots do 50% (headshots and the knife full).
+**Stalker**: 0.7x health, no glow until a player hurts it. **Splitter**: when it dies, 4 sprinting
+zombies with 2x the round's health spawn; the Max Ammo drops once they are dead (or after 120 s).
+**Boss streak**: each boss killed this game adds `vd_boss_streak_hp` (1x) health to the next, and
+from the second kill on every boss also drops a random Double Points, Insta-Kill or Carpenter.
+**Enrage**: alive longer than `vd_boss_enrage` (90 s), it hits twice as hard and takes 25% less
+damage. `vd_hard` adds 25% health per step.
+
 | Dvar | Default | Meaning |
 |------|---------|---------|
 | `vd_boss` | 1 | Goal 4 on/off. 0 before the map loads = stock dog rounds. |
@@ -247,6 +391,9 @@ not hooked: the Max Ammo drop lives in the map-only monkey script.
 | `vd_boss_hitcap` | 0.2 | Max share of max health per hit from a player |
 | `vd_boss_trapcap` | 0.08 | Max share of max health per trap hit (one per 2 s) |
 | `vd_boss_lvl_hp` | 0.5 | Extra health multiplier per average kit level above 1 |
+| `vd_boss_types` | 1 | Brute / Stalker / Splitter (0 = plain boss) |
+| `vd_boss_streak_hp` | 1 | Extra health multiplier per boss already killed this game |
+| `vd_boss_enrage` | 90 | Seconds before it enrages (0 = never) |
 | `vd_boss_dogs` | | Shortcut: next round is dogs, current round ends now |
 | `vd_boss_spawn` | | Shortcut: spawn a boss now |
 | `vd_boss_status` | | Shortcut: print state |

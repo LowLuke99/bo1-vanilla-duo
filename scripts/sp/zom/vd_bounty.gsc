@@ -513,6 +513,16 @@ vd_bty_set_health( health_left )
 		{
 			mult += GetDvarFloat( "vd_bounty_lvl_hp" ) * ( level.vd_kit_avg_level - 1 );
 		}
+		// Difficulty dial (vd_elites.gsc): +25% per step.
+		hard = GetDvarInt( "vd_hard" );
+		if ( hard > 3 )
+		{
+			hard = 3;
+		}
+		if ( hard > 0 )
+		{
+			mult *= 1 + 0.25 * hard;
+		}
 		level.vd_bty_max = int( level.zombie_health * mult );
 		vd_bty_debug( "health " + mult + "x " + level.zombie_health );
 	}

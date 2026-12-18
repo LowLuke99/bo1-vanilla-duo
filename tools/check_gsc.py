@@ -32,6 +32,10 @@ KEYWORDS = {
     "__q",
 }
 
+# Engine built-ins the common zombie scripts never call, checked by hand:
+# replacefunc is Plutonium's, SetTimer is used by Moon's map script on a HUD elem.
+EXTRA_BUILTINS = {"replacefunc", "settimer"}
+
 INCLUDE_MAP = {
     "maps\\_utility": "_utility.gsc",
     "common_scripts\\utility": "cs_utility.gsc",
@@ -177,7 +181,7 @@ def check_file(path: Path, stock: Stock, errors: list[str], warnings: list[str])
                 errors.append(f"{name}:{lineno}: function pointer ::{m.group(1)} not found")
         for m in CALL.finditer(stripped):
             func = m.group(1).lower()
-            if func in KEYWORDS or resolvable(func):
+            if func in KEYWORDS or func in EXTRA_BUILTINS or resolvable(func):
                 continue
             if func not in stock.called:
                 errors.append(f"{name}:{lineno}: unknown function/builtin {m.group(1)}()")

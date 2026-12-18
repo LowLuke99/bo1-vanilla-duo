@@ -17,6 +17,18 @@
 //    * if it falls out of the map or gets stuck, it is respawned at a zombie
 //      spawn point with the health it had left
 //    * when it dies it drops a Max Ammo
+//    * BOSS TYPES (vd_boss_types 1): each boss is one of
+//        BRUTE     1.5x health, runs instead of sprinting, body shots do 50%
+//                  (headshots and the knife do full damage)
+//        STALKER   0.7x health, no glow until a player hurts it
+//        SPLITTER  when it dies, 4 sprinting zombies with 2x health come for
+//                  you; the Max Ammo drops when they are dead too
+//    * BOSS STREAK: every boss killed this game gives the next one
+//      +vd_boss_streak_hp x health, and from the 2nd kill on each boss also
+//      drops a random Double Points / Insta-Kill / Carpenter
+//    * ENRAGE: alive longer than vd_boss_enrage (90) seconds, it hits twice
+//      as hard and takes 25% less damage. No kiting it forever.
+//    * vd_hard (vd_elites.gsc): +25% health per step
 //  Maps without dog rounds (Five, Ascension, Call of the Dead, Shangri-La,
 //  Moon) are unchanged. Ascension monkeys are skipped on purpose: their Max
 //  Ammo drop sits inside the map-only monkey script.
@@ -28,6 +40,9 @@
 //    vd_boss_hitcap 0.2  max share of boss max health per hit from a player
 //    vd_boss_trapcap 0.08  max share per trap hit (one every 2 s)
 //    vd_boss_lvl_hp 0.5  extra health multiplier per average kit level above 1
+//    vd_boss_types 1|0   Brute / Stalker / Splitter (0 = plain boss)
+//    vd_boss_streak_hp 1 extra health multiplier per boss already killed
+//    vd_boss_enrage 90   seconds before it enrages (0 = never)
 //    vd_debug 0|1        print boss spawn, health and Thunder Gun hits
 //  Test shortcuts (host console):
 //    vd_boss_dogs 1      next round is a dog round, and ends this round now
@@ -77,6 +92,10 @@ vd_boss_boot()
 	vd_boss_dvar_default( "vd_boss_hitcap", "0.2" );
 	vd_boss_dvar_default( "vd_boss_trapcap", "0.08" );
 	vd_boss_dvar_default( "vd_boss_lvl_hp", "0.5" );
+	vd_boss_dvar_default( "vd_boss_types", "1" );
+	vd_boss_dvar_default( "vd_boss_streak_hp", "1" );
+	vd_boss_dvar_default( "vd_boss_enrage", "90" );
+	vd_boss_dvar_default( "vd_hard", "0" );
 	vd_boss_dvar_default( "vd_debug", "0" );
 	SetDvar( "vd_boss_dogs", "" );
 	SetDvar( "vd_boss_spawn", "" );
@@ -84,6 +103,10 @@ vd_boss_boot()
 
 	level.vd_boss_pending = false;
 	level.vd_boss = undefined;
+	level.vd_boss_kills = 0;
+	level.vd_boss_type = "plain";
+	level.vd_boss_born = 0;
+	level.vd_boss_enraged = false;
 
 	if ( GetDvarInt( "vd_boss" ) != 1 )
 	{
@@ -208,6 +231,15 @@ vd_boss_spawn( health_left )
 	ai.vd_is_boss = true;
 	ai.ignore_round_spawn_failsafe = true;	// our own stuck check replaces it
 
+	// A new boss (not a stuck respawn) rolls its type and starts the enrage clock.
+	fresh = !IsDefined( health_left );
+	if ( fresh )
+	{
+		level.vd_boss_type = vd_boss_pick_type();
+		level.vd_boss_born = GetTime();
+		level.vd_boss_enraged = false;
+	}
+
 	if ( !is_true( ai.zombie_init_done ) )
 	{
 		ai waittill( "zombie_init_done" );
@@ -227,6 +259,18 @@ vd_boss_spawn( health_left )
 	{
 		mult += GetDvarFloat( "vd_boss_lvl_hp" ) * ( level.vd_kit_avg_level - 1 );
 	}
+	// Boss streak: every boss already killed makes this one tougher.
+	mult += GetDvarFloat( "vd_boss_streak_hp" ) * level.vd_boss_kills;
+	switch ( level.vd_boss_type )
+	{
+		case "brute":
+			mult *= 1.5;
+			break;
+		case "stalker":
+			mult *= 0.7;
+			break;
+	}
+	mult *= 1 + 0.25 * vd_boss_hard();
 	ai.maxhealth = int( level.zombie_health * mult );
 	if ( IsDefined( health_left ) && health_left > 0 && health_left < ai.maxhealth )
 	{
@@ -250,25 +294,128 @@ vd_boss_spawn( health_left )
 	ai.flung = 1;
 	ai.vd_trap_next = 0;
 
-	ai maps\_zombiemode_spawner::set_zombie_run_cycle( "sprint" );
-
-	if ( IsDefined( level._effect["powerup_on"] ) )
+	ai.vd_boss_speed = "sprint";
+	if ( level.vd_boss_type == "brute" )
 	{
-		PlayFxOnTag( level._effect["powerup_on"], ai, "j_spine4" );
+		ai.vd_boss_speed = "run";
+	}
+	ai maps\_zombiemode_spawner::set_zombie_run_cycle( ai.vd_boss_speed );
+
+	// The Stalker shows its glow only once a player hurts it.
+	ai.vd_glowing = false;
+	if ( level.vd_boss_type != "stalker" )
+	{
+		ai vd_boss_glow();
+	}
+	if ( level.vd_boss_enraged )
+	{
+		ai vd_boss_apply_enrage();
 	}
 
 	ai thread vd_boss_death_watch();
+	ai thread vd_boss_enrage_watch();
 	ai thread vd_boss_keep_sprint();
 	ai thread vd_boss_stuck_watch();
 	ai thread vd_boss_health_debug();
 	ai thread vd_boss_unmark();
 
-	if ( !IsDefined( health_left ) )
+	if ( fresh )
 	{
-		iprintlnbold( "^1BOSS ZOMBIE^7 - kill it for a Max Ammo" );
+		switch ( level.vd_boss_type )
+		{
+			case "brute":
+				iprintlnbold( "^1BRUTE BOSS^7 - body shots do half: aim for the head" );
+				break;
+			case "stalker":
+				iprintlnbold( "^1STALKER BOSS^7 - fast and hidden: it glows once you hit it" );
+				break;
+			case "splitter":
+				iprintlnbold( "^1SPLITTER BOSS^7 - 4 more come when it dies" );
+				break;
+			default:
+				iprintlnbold( "^1BOSS ZOMBIE^7 - kill it for a Max Ammo" );
+				break;
+		}
+		if ( level.vd_boss_kills > 0 )
+		{
+			iprintln( "^1BOSS STREAK " + level.vd_boss_kills + "^7 - tougher boss, extra power-up" );
+		}
 	}
-	vd_boss_debug( "spawned  hp " + ai.health + "/" + ai.maxhealth + "  (" + mult + "x " + level.zombie_health + ")" );
+	vd_boss_debug( "spawned " + level.vd_boss_type + "  hp " + ai.health + "/" + ai.maxhealth + "  (" + mult + "x " + level.zombie_health + ")" );
 	return ai;
+}
+
+vd_boss_hard()
+{
+	hard = GetDvarInt( "vd_hard" );
+	if ( hard < 0 )
+	{
+		return 0;
+	}
+	if ( hard > 3 )
+	{
+		return 3;
+	}
+	return hard;
+}
+
+vd_boss_pick_type()
+{
+	if ( GetDvarInt( "vd_boss_types" ) != 1 )
+	{
+		return "plain";
+	}
+	types = array( "brute", "stalker", "splitter" );
+	return types[ RandomInt( types.size ) ];
+}
+
+// self = boss
+vd_boss_glow()
+{
+	if ( is_true( self.vd_glowing ) )
+	{
+		return;
+	}
+	self.vd_glowing = true;
+	if ( IsDefined( level._effect["powerup_on"] ) )
+	{
+		PlayFxOnTag( level._effect["powerup_on"], self, "j_spine4" );
+	}
+}
+
+vd_boss_enrage_watch()
+{
+	self endon( "death" );
+	for ( ;; )
+	{
+		wait 1;
+		limit = GetDvarInt( "vd_boss_enrage" );
+		if ( level.vd_boss_enraged || limit <= 0 )
+		{
+			continue;
+		}
+		if ( GetTime() - level.vd_boss_born >= limit * 1000 )
+		{
+			level.vd_boss_enraged = true;
+			self vd_boss_apply_enrage();
+			iprintlnbold( "^1THE BOSS IS ENRAGED^7 - it hits twice as hard" );
+		}
+	}
+}
+
+// Stock zombies hit for 60 (meleeDamage).
+vd_boss_apply_enrage()
+{
+	base = 60;
+	if ( IsDefined( self.meleeDamage ) )
+	{
+		base = self.meleeDamage;
+	}
+	if ( !is_true( self.vd_enraged ) )
+	{
+		self.vd_enraged = true;
+		self.meleeDamage = base * 2;
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -314,6 +461,22 @@ vd_boss_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, vpoint
 
 	if ( IsDefined( attacker ) && IsPlayer( attacker ) )
 	{
+		if ( level.vd_boss_type == "stalker" && !is_true( self.vd_glowing ) )
+		{
+			self vd_boss_glow();
+		}
+		if ( level.vd_boss_type == "brute" && meansofdeath != "MOD_MELEE" && !( IsDefined( sHitLoc ) && ( sHitLoc == "head" || sHitLoc == "helmet" ) ) )
+		{
+			damage = int( damage * 0.5 );
+		}
+		if ( is_true( self.vd_enraged ) )
+		{
+			damage = int( damage * 0.75 );
+		}
+		if ( damage < 1 )
+		{
+			damage = 1;
+		}
 		cap = vd_boss_cap( "vd_boss_hitcap", 0.2 );
 		if ( damage > cap )
 		{
@@ -438,10 +601,112 @@ vd_boss_death_watch()
 		last_good = self.vd_last_good_origin;
 	}
 	level.vd_boss = undefined;
+	streak = level.vd_boss_kills;
+	level.vd_boss_kills++;
+	type = level.vd_boss_type;
 
 	iprintlnbold( "^1BOSS^7 down!" );
 	level notify( "vd_boss_killed" );
-	level thread maps\_zombiemode_powerups::specific_powerup_drop( "full_ammo", last_good );
+	level thread vd_boss_loot( last_good, type, streak );
+}
+
+// Max Ammo (after the splits for a Splitter) + a streak power-up.
+vd_boss_loot( origin, type, streak )
+{
+	level endon( "end_game" );
+	if ( type == "splitter" )
+	{
+		vd_boss_splits( 4 );
+		iprintln( "^1SPLITTER^7 - all splits down" );
+	}
+	level thread maps\_zombiemode_powerups::specific_powerup_drop( "full_ammo", origin );
+
+	if ( streak >= 1 )
+	{
+		bonus = vd_boss_bonus_powerup();
+		if ( IsDefined( bonus ) )
+		{
+			wait 0.5;
+			level thread maps\_zombiemode_powerups::specific_powerup_drop( bonus, origin + ( 0, 0, 40 ) );
+		}
+	}
+}
+
+vd_boss_bonus_powerup()
+{
+	options = [];
+	names = array( "double_points", "insta_kill", "carpenter" );
+	for ( i = 0; i < names.size; i++ )
+	{
+		if ( IsDefined( level.zombie_powerups ) && IsDefined( level.zombie_powerups[ names[i] ] ) )
+		{
+			options[ options.size ] = names[i];
+		}
+	}
+	if ( options.size == 0 )
+	{
+		return undefined;
+	}
+	return options[ RandomInt( options.size ) ];
+}
+
+// Spawns `count` sprinting zombies with 2x health and waits until they are
+// dead (or 120 s pass).
+vd_boss_splits( count )
+{
+	splits = [];
+	for ( n = 0; n < count; n++ )
+	{
+		ai = undefined;
+		for ( tries = 0; tries < 10 && !IsDefined( ai ); tries++ )
+		{
+			if ( IsDefined( level.enemy_spawns ) && level.enemy_spawns.size > 0 )
+			{
+				ai = spawn_zombie( level.enemy_spawns[ RandomInt( level.enemy_spawns.size ) ] );
+			}
+			if ( !IsDefined( ai ) )
+			{
+				wait 0.5;
+			}
+		}
+		if ( IsDefined( ai ) )
+		{
+			ai.vd_split = true;
+			splits[ splits.size ] = ai;
+			level thread vd_boss_split_setup( ai );
+		}
+	}
+
+	waited = 0;
+	while ( waited < 120 )
+	{
+		alive = 0;
+		for ( i = 0; i < splits.size; i++ )
+		{
+			if ( IsDefined( splits[i] ) && IsAlive( splits[i] ) )
+			{
+				alive++;
+			}
+		}
+		if ( alive == 0 )
+		{
+			return;
+		}
+		wait 0.5;
+		waited += 0.5;
+	}
+}
+
+vd_boss_split_setup( ai )
+{
+	ai endon( "death" );
+	if ( !is_true( ai.zombie_init_done ) )
+	{
+		ai waittill( "zombie_init_done" );
+	}
+	ai.maxhealth = level.zombie_health * 2;
+	ai.health = ai.maxhealth;
+	ai maps\_zombiemode_spawner::set_zombie_run_cycle( "sprint" );
 }
 
 // Remembers the last origin above the world floor, for the Max Ammo drop.
@@ -549,9 +814,14 @@ vd_boss_keep_sprint()
 	for ( ;; )
 	{
 		wait 2;
-		if ( is_true( self.has_legs ) && IsDefined( self.zombie_move_speed ) && self.zombie_move_speed != "sprint" )
+		want = "sprint";
+		if ( IsDefined( self.vd_boss_speed ) )
 		{
-			self maps\_zombiemode_spawner::set_zombie_run_cycle( "sprint" );
+			want = self.vd_boss_speed;
+		}
+		if ( is_true( self.has_legs ) && IsDefined( self.zombie_move_speed ) && self.zombie_move_speed != want )
+		{
+			self maps\_zombiemode_spawner::set_zombie_run_cycle( want );
 		}
 	}
 }
@@ -647,7 +917,7 @@ vd_boss_print_status()
 	{
 		next_dogs = "next dogs round " + level.next_dog_round;
 	}
-	iprintln( "^1VD boss^7 on " + vd_boss_enabled() + "  pending " + level.vd_boss_pending + "  boss " + alive );
+	iprintln( "^1VD boss^7 on " + vd_boss_enabled() + "  pending " + level.vd_boss_pending + "  boss " + alive + "  type " + level.vd_boss_type + "  kills " + level.vd_boss_kills + "  enraged " + level.vd_boss_enraged );
 	iprintln( "^1VD boss^7 round " + level.round_number + "  " + next_dogs + "  x" + GetDvarFloat( "vd_boss_hp" ) + "  TG cap " + GetDvarFloat( "vd_boss_tgcap" ) );
 	iprintln( "^1VD boss^7 hit cap " + GetDvarFloat( "vd_boss_hitcap" ) + "  trap cap " + GetDvarFloat( "vd_boss_trapcap" ) + "  +" + GetDvarFloat( "vd_boss_lvl_hp" ) + "x per kit level" );
 }
