@@ -78,3 +78,15 @@ Every 10th round from round 30 (30, 40, 50 ...) is a **Blood Moon**, not on dog 
 | Revive call (shop) | Revive your downed teammate from anywhere. 4000 + 100 x round, once per round. | Price; the teammate comes back with 50 hp. |
 | Round-break bet | In the break, bet 1000-5000 points that nobody goes down next round. Win: x2. Lose: gone. | Pure risk. |
 | Boss phase 2 | From the 4th boss, at 50% health it calls 4 elites and enrages for 10 s. | Makes late bosses harder; elites pay as normal. |
+
+## More ideas (for a duo that reaches round 37)
+
+| Idea | What it does | Balance cost |
+|------|--------------|--------------|
+| High-round milestones | First time past round 30 / 40 / 50: each player +250 kit XP and a free perk. | Only once each; you must survive to get it. |
+| Elite jugg | Round 40+: 1 in 10 elites has double armor (body shots 25%), drops a Max Ammo. | It's the cost. |
+| Kit duo combo | Matching kit pairs (Tank + Medic, ...) both start with +1 upgrade point. | You give up free kit choice. |
+| Comeback buff | After a teammate bleeds out, the survivor takes 20% less damage until the next round. | None; saves runs. |
+| Wall-buy upgrade (shop) | 3000 points: your wall gun +20% damage until you go down. | Price; lost on down. |
+| Boss trophy | After a boss kill, the next 2 rounds give +10% points. | Bosses already grow each kill. |
+| End-of-game line | One small line: highest round, elites and bosses killed, best kit. | Cosmetic. |
