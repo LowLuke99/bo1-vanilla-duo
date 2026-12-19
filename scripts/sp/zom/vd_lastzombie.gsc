@@ -44,8 +44,7 @@ vd_lz_precache()
 	}
 	level.vd_lz_precached = true;
 	ui = [];
-	ui["label"] = &"LAST ZOMBIE";
-	ui["unit"] = &"m";
+	ui["label"] = &"LAST ZOMBIE - metres: ";
 	ui["AHEAD"] = &"AHEAD";
 	ui["AHEAD ABOVE"] = &"AHEAD ABOVE";
 	ui["AHEAD BELOW"] = &"AHEAD BELOW";
@@ -242,21 +241,18 @@ vd_lz_player_hud( z )
 {
 	self endon( "disconnect" );
 
-	label = self vd_lz_text( -30, "right", ( 0.4, 1, 0.4 ) );
-	label SetText( level.vd_lz_ui["label"] );
-	dist = self vd_lz_text( -24, "left", ( 1, 0.8, 0.2 ) );
-	unit = self vd_lz_text( 18, "left", ( 1, 0.8, 0.2 ) );
-	unit SetText( level.vd_lz_ui["unit"] );
-	dir = self vd_lz_text( 40, "left", ( 0.9, 0.9, 0.9 ) );
+	// 2 elements: BO1 shows about 31 HUD elements per player in total.
+	dist = self vd_lz_text( 0, "center", ( 0.4, 1, 0.4 ) );
+	dist.label = level.vd_lz_ui["label"];
+	dir = self vd_lz_text( 0, "center", ( 0.9, 0.9, 0.9 ) );
+	dir.y = 46;
 
 	self thread vd_lz_hud_loop( z, dist, dir );
 
 	level waittill_any( "vd_lz_clear", "end_game" );
 
 	self notify( "vd_lz_hud_done" );
-	label Destroy();
 	dist Destroy();
-	unit Destroy();
 	dir Destroy();
 }
 

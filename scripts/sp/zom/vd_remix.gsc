@@ -61,9 +61,9 @@ vd_rx_precache()
 	ui = [];
 	ui["inzone"] = &"IN THE HOT ZONE - kills pay extra";
 	ui["rift"] = &"RIFT PAD - stand on the glow to warp";
-	ui["rift_wait"] = &"RIFT PAD recharging";
-	ui["drop"] = &"SUPPLY DROP (metres)";
-	ui["hot"] = &"HOT ZONE (metres)";
+	ui["rift_wait"] = &"RIFT PAD recharging - seconds: ";
+	ui["drop"] = &"SUPPLY DROP - metres: ";
+	ui["hot"] = &"HOT ZONE - metres: ";
 	ui["AHEAD"] = &"AHEAD";
 	ui["AHEAD ABOVE"] = &"AHEAD ABOVE";
 	ui["AHEAD BELOW"] = &"AHEAD BELOW";
@@ -676,115 +676,143 @@ vd_rx_text( y, scale, color )
 	return hud;
 }
 
+// At most 3 elements, made only while there is something to show (BO1
+// shows about 31 HUD elements per player in total).
 vd_rx_player_hud()
 {
 	self endon( "disconnect" );
 	level endon( "end_game" );
-
-	label = self vd_rx_text( -118, 1.4, ( 1, 1, 1 ) );
-	dist = self vd_rx_text( -100, 1.4, ( 1, 1, 1 ) );
-	dir = self vd_rx_text( -84, 1.3, ( 0.9, 0.9, 0.9 ) );
-	inzone = self vd_rx_text( -136, 1.5, ( 1, 0.4, 0.3 ) );
-	inzone SetText( level.vd_rx_ui["inzone"] );
-	rift = self vd_rx_text( -136, 1.4, ( 0.4, 1, 0.5 ) );
-	riftnum = self vd_rx_text( -120, 1.4, ( 0.4, 1, 0.5 ) );
-
+	huds = undefined;
+	last_top = "";
 	last_label = "";
 	last_dir = "";
-	last_rift = "";
-	last_m = -1;
-	last_wait = -1;
+	last_num = -1;
 
 	for ( ;; )
 	{
 		wait 0.25;
 
-		// Rift prompt replaces the compass while you stand near a pad.
+		top = "";
+		label = "";
+		num = 0;
+		dir = "";
 		if ( is_true( self.vd_rx_near_pad ) )
 		{
 			w = vd_rx_rift_wait( self );
-			r = "rift";
 			if ( w > 0 )
 			{
-				r = "rift_wait";
-			}
-			if ( r != last_rift )
-			{
-				rift SetText( level.vd_rx_ui[ r ] );
-				last_rift = r;
-			}
-			rift.alpha = 1;
-			if ( w > 0 )
-			{
-				if ( w != last_wait )
-				{
-					riftnum SetValue( w );
-					last_wait = w;
-				}
-				riftnum.alpha = 1;
+				label = "rift_wait";
+				num = w;
 			}
 			else
 			{
-				riftnum.alpha = 0;
+				top = "rift";
 			}
-			inzone.alpha = 0;
-			label.alpha = 0;
-			dist.alpha = 0;
-			dir.alpha = 0;
-			continue;
-		}
-		rift.alpha = 0;
-		riftnum.alpha = 0;
-
-		if ( vd_rx_in_hot( self ) )
-		{
-			inzone.alpha = 1;
 		}
 		else
 		{
-			inzone.alpha = 0;
+			if ( vd_rx_in_hot( self ) )
+			{
+				top = "inzone";
+			}
+			target = undefined;
+			if ( IsDefined( level.vd_rx_drop ) )
+			{
+				target = level.vd_rx_drop;
+				label = "drop";
+			}
+			else if ( IsDefined( level.vd_rx_hot ) && !vd_rx_in_hot( self ) )
+			{
+				target = level.vd_rx_hot;
+				label = "hot";
+			}
+			if ( IsDefined( target ) && vd_rx_valid( self ) )
+			{
+				num = int( Distance( self.origin, target ) / 39.37 );
+				dir = self vd_rx_direction( target );
+			}
+			else
+			{
+				label = "";
+			}
 		}
 
-		target = undefined;
-		l = "";
-		if ( IsDefined( level.vd_rx_drop ) )
+		if ( top == "" && label == "" )
 		{
-			target = level.vd_rx_drop;
-			l = "drop";
-		}
-		else if ( IsDefined( level.vd_rx_hot ) && !vd_rx_in_hot( self ) )
-		{
-			target = level.vd_rx_hot;
-			l = "hot";
-		}
-		if ( !IsDefined( target ) || !vd_rx_valid( self ) )
-		{
-			label.alpha = 0;
-			dist.alpha = 0;
-			dir.alpha = 0;
+			if ( IsDefined( huds ) )
+			{
+				vd_rx_hud_destroy( huds );
+				huds = undefined;
+			}
 			continue;
 		}
+		if ( !IsDefined( huds ) )
+		{
+			huds = [];
+			huds["top"] = self vd_rx_text( -136, 1.5, ( 1, 1, 1 ) );
+			huds["num"] = self vd_rx_text( -116, 1.4, ( 1, 1, 1 ) );
+			huds["dir"] = self vd_rx_text( -98, 1.3, ( 0.9, 0.9, 0.9 ) );
+			last_top = "";
+			last_label = "";
+			last_dir = "";
+			last_num = -1;
+		}
 
-		if ( l != last_label )
+		huds["top"].alpha = 0;
+		if ( top != "" )
 		{
-			label SetText( level.vd_rx_ui[ l ] );
-			last_label = l;
+			if ( top != last_top )
+			{
+				huds["top"] SetText( level.vd_rx_ui[ top ] );
+				if ( top == "inzone" )
+				{
+					huds["top"].color = ( 1, 0.4, 0.3 );
+				}
+				else
+				{
+					huds["top"].color = ( 0.4, 1, 0.5 );
+				}
+			}
+			huds["top"].alpha = 1;
 		}
-		m = int( Distance( self.origin, target ) / 39.37 );
-		if ( m != last_m )
+		last_top = top;
+
+		huds["num"].alpha = 0;
+		if ( label != "" )
 		{
-			dist SetValue( m );
-			last_m = m;
+			if ( label != last_label )
+			{
+				huds["num"].label = level.vd_rx_ui[ label ];
+				last_num = -1;
+			}
+			if ( num != last_num )
+			{
+				huds["num"] SetValue( num );
+				last_num = num;
+			}
+			huds["num"].alpha = 1;
 		}
-		d = self vd_rx_direction( target );
-		if ( d != last_dir )
+		last_label = label;
+
+		huds["dir"].alpha = 0;
+		if ( dir != "" )
 		{
-			dir SetText( level.vd_rx_ui[ d ] );
-			last_dir = d;
+			if ( dir != last_dir )
+			{
+				huds["dir"] SetText( level.vd_rx_ui[ dir ] );
+			}
+			huds["dir"].alpha = 1;
 		}
-		label.alpha = 1;
-		dist.alpha = 1;
-		dir.alpha = 1;
+		last_dir = dir;
+	}
+}
+
+vd_rx_hud_destroy( huds )
+{
+	keys = GetArrayKeys( huds );
+	for ( i = 0; i < keys.size; i++ )
+	{
+		huds[ keys[i] ] Destroy();
 	}
 }
 

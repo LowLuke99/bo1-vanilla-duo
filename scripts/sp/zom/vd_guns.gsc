@@ -462,7 +462,7 @@ vd_gun_near_pap()
 	for ( i = 0; i < level.vd_pap_triggers.size; i++ )
 	{
 		t = level.vd_pap_triggers[i];
-		if ( IsDefined( t ) && DistanceSquared( self.origin, t.origin ) < 100 * 100 )
+		if ( IsDefined( t ) && DistanceSquared( self.origin, t.origin ) < 150 * 150 )
 		{
 			return true;
 		}
@@ -508,7 +508,10 @@ vd_gun_repack_watch()
 		{
 			if ( IsDefined( huds ) )
 			{
-				vd_gun_hud_destroy( huds );
+				if ( !IsDefined( huds["none"] ) )
+				{
+					vd_gun_hud_destroy( huds );
+				}
 				huds = undefined;
 				state = "";
 			}
@@ -518,7 +521,15 @@ vd_gun_repack_watch()
 		if ( !IsDefined( huds ) )
 		{
 			huds = self vd_gun_repack_hud();
+			if ( !IsDefined( huds ) )
+			{
+				// Out of HUD elements: still let the player buy, tell them in the feed.
+				huds = [];
+				huds["none"] = true;
+				self iPrintLn( "^5REPACK^7: hold [USE] here with a Pack-a-Punched gun" );
+			}
 		}
+		has_hud = !IsDefined( huds["none"] );
 
 		// Only precached strings go through SetText; numbers use SetValue.
 		if ( o.tier >= level.vd_repack_max )
@@ -533,7 +544,7 @@ vd_gun_repack_watch()
 		{
 			want = "offer" + o.tier;
 		}
-		if ( want != state )
+		if ( want != state && has_hud )
 		{
 			state = want;
 			if ( want == "max" )
@@ -558,11 +569,17 @@ vd_gun_repack_watch()
 		}
 		if ( level.round_number < o.round )
 		{
-			huds["num"] SetValue( o.round );
+			if ( has_hud )
+			{
+				huds["num"] SetValue( o.round );
+			}
 			held = 0;
 			continue;
 		}
-		huds["num"] SetValue( o.cost );
+		if ( has_hud )
+		{
+			huds["num"] SetValue( o.cost );
+		}
 
 		if ( !self UseButtonPressed() )
 		{
@@ -680,17 +697,27 @@ vd_gun_badge_watch()
 	}
 }
 
+// Undefined when the game has no free HUD elements left.
 vd_gun_repack_hud()
 {
 	huds = [];
 	huds["label"] = self vd_gun_hud_text( -4, "right", ( 0.5, 0.8, 1 ) );
 	huds["num"] = self vd_gun_hud_text( 4, "left", ( 1, 0.8, 0.2 ) );
+	if ( !IsDefined( huds["label"] ) || !IsDefined( huds["num"] ) )
+	{
+		vd_gun_hud_destroy( huds );
+		return undefined;
+	}
 	return huds;
 }
 
 vd_gun_hud_text( x, align, color )
 {
 	hud = NewClientHudElem( self );
+	if ( !IsDefined( hud ) )
+	{
+		return undefined;
+	}
 	hud.alignX = align;
 	hud.alignY = "middle";
 	hud.horzAlign = "center";

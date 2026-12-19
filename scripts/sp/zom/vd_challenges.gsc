@@ -418,46 +418,51 @@ vd_ch_text( y, color )
 	return hud;
 }
 
+// Made only while a challenge runs (BO1 shows about 31 HUD elements per
+// player in total, so nothing is kept around hidden).
 vd_ch_hud()
 {
 	level endon( "end_game" );
-	ids = array( "headshots", "knife_last", "no_box", "no_down", "clock" );
-	lines = [];
-	for ( i = 0; i < ids.size; i++ )
-	{
-		lines[ ids[i] ] = vd_ch_text( 50, ( 0.5, 0.8, 1 ) );
-		lines[ ids[i] ] SetText( level.vd_ch_ui[ ids[i] ] );
-	}
-	failed = vd_ch_text( 68, ( 1, 0.3, 0.3 ) );
-	failed SetText( level.vd_ch_ui["failed"] );
-	timer = vd_ch_text( 68, ( 1, 1, 1 ) );
-
+	line = undefined;
+	status = undefined;
 	for ( ;; )
 	{
-		for ( i = 0; i < ids.size; i++ )
-		{
-			lines[ ids[i] ].alpha = 0;
-		}
-		failed.alpha = 0;
-		timer.alpha = 0;
-
 		id = level.vd_ch_id;
-		if ( id != "" )
+		if ( id == "" )
 		{
-			lines[ id ].alpha = 1;
-			if ( level.vd_ch_failed )
+			if ( IsDefined( line ) )
 			{
-				lines[ id ].alpha = 0.4;
-				failed.alpha = 1;
+				line Destroy();
+				status Destroy();
+				line = undefined;
+				status = undefined;
 			}
-			else if ( id == "clock" && IsDefined( level.vd_ch_clock_end ) )
+			level waittill( "vd_ch_hud" );
+			continue;
+		}
+		if ( !IsDefined( line ) )
+		{
+			line = vd_ch_text( 50, ( 0.5, 0.8, 1 ) );
+			status = vd_ch_text( 68, ( 1, 1, 1 ) );
+		}
+		line SetText( level.vd_ch_ui[ id ] );
+		line.alpha = 1;
+		status.alpha = 0;
+		if ( level.vd_ch_failed )
+		{
+			line.alpha = 0.4;
+			status.color = ( 1, 0.3, 0.3 );
+			status SetText( level.vd_ch_ui["failed"] );
+			status.alpha = 1;
+		}
+		else if ( id == "clock" && IsDefined( level.vd_ch_clock_end ) )
+		{
+			left = ( level.vd_ch_clock_end - GetTime() ) / 1000;
+			if ( left > 0 )
 			{
-				left = ( level.vd_ch_clock_end - GetTime() ) / 1000;
-				if ( left > 0 )
-				{
-					timer SetTimer( left );
-					timer.alpha = 1;
-				}
+				status.color = ( 1, 1, 1 );
+				status SetTimer( left );
+				status.alpha = 1;
 			}
 		}
 		level waittill( "vd_ch_hud" );

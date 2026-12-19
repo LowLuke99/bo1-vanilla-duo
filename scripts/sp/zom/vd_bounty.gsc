@@ -54,8 +54,8 @@
 //    vd_bounty_spawn 1        spawn a bounty now (free, ignores the rules)
 //    vd_bounty_status 1       print the current state once
 //
-//  HUD: 2 client elements per player (hint text + cost via SetValue). Only 2
-//  SetText strings, both precached &"..." (plain strings draw nothing). Announcements use fixed iprintlnbold strings.
+//  HUD: 1 client element, only while at the box (label + cost via SetValue).
+//  Both labels are precached &"..." strings (plain strings draw nothing). Announcements use fixed iprintlnbold strings.
 //
 //  Hooks: none. Protection uses the stock per-zombie fields: overrideActorDamage
 //  (runs in front of the normal damage override for every hit, traps
@@ -89,8 +89,8 @@ vd_bty_precache()
 	}
 	level.vd_bty_precached = true;
 	level.vd_bty_ui = [];
-	level.vd_bty_ui["hold"] = &"HOLD... BOUNTY  cost";
-	level.vd_bty_ui["hint"] = &"BOUNTY: hold [MELEE] here  cost";
+	level.vd_bty_ui["hold"] = &"HOLD... BOUNTY  cost ";
+	level.vd_bty_ui["hint"] = &"BOUNTY: hold [MELEE] here  cost ";
 	PrecacheString( level.vd_bty_ui["hold"] );
 	PrecacheString( level.vd_bty_ui["hint"] );
 }
@@ -256,9 +256,7 @@ vd_bty_player()
 	}
 	flag_wait( "begin_spawning" );
 
-	hint = self vd_bty_text( 0, "right", ( 1, 0.3, 0.3 ) );
-	cost = self vd_bty_text( 6, "left", ( 1, 0.8, 0.2 ) );
-	self thread vd_bty_input_loop( hint, cost );
+	self thread vd_bty_input_loop();
 }
 
 vd_bty_text( x, align, color )
@@ -280,7 +278,7 @@ vd_bty_text( x, align, color )
 	return hud;
 }
 
-vd_bty_input_loop( hint, cost )
+vd_bty_input_loop()
 {
 	self endon( "disconnect" );
 
@@ -288,27 +286,37 @@ vd_bty_input_loop( hint, cost )
 	need_release = false;
 	state = "";
 	shown_cost = -1;
+	hint = undefined;
 
 	for ( ;; )
 	{
 		wait 0.05;
 
+		// One HUD element, made only at the box (BO1 shows about 31 per player).
 		if ( !vd_bty_board_open() || !self vd_bty_player_ready() || !self vd_bty_near_box() )
 		{
-			hint.alpha = 0;
-			cost.alpha = 0;
+			if ( IsDefined( hint ) )
+			{
+				hint Destroy();
+				hint = undefined;
+			}
 			held = 0;
 			continue;
+		}
+		if ( !IsDefined( hint ) )
+		{
+			hint = self vd_bty_text( 0, "center", ( 1, 0.3, 0.3 ) );
+			hint.alpha = 1;
+			state = "";
+			shown_cost = -1;
 		}
 
 		price = GetDvarInt( "vd_bounty_cost" );
 		if ( price != shown_cost )
 		{
-			cost SetValue( price );
+			hint SetValue( price );
 			shown_cost = price;
 		}
-		hint.alpha = 1;
-		cost.alpha = 1;
 
 		pressing = self MeleeButtonPressed();
 		if ( !pressing )
@@ -334,7 +342,7 @@ vd_bty_input_loop( hint, cost )
 	}
 }
 
-// Only the two precached strings ever go through SetText.
+// Only the two precached labels are ever used.
 vd_bty_hint_state( hint, state, want )
 {
 	if ( state == want )
@@ -343,11 +351,11 @@ vd_bty_hint_state( hint, state, want )
 	}
 	if ( want == "hold" )
 	{
-		hint SetText( level.vd_bty_ui["hold"] );
+		hint.label = level.vd_bty_ui["hold"];
 	}
 	else
 	{
-		hint SetText( level.vd_bty_ui["hint"] );
+		hint.label = level.vd_bty_ui["hint"];
 	}
 	return want;
 }

@@ -419,43 +419,40 @@ vd_mu_blast( origin )
 //  HUD (top centre, under the challenge line). One fixed string per mutator.
 // ---------------------------------------------------------------------------
 
+// One HUD line, made only while a mutator round runs. BO1 shows about 31
+// HUD elements per player in total, so nothing is kept around hidden.
 vd_mu_hud()
 {
 	level endon( "end_game" );
-	lines = [];
-	for ( i = 0; i < level.vd_mu_ids.size; i++ )
-	{
-		id = level.vd_mu_ids[i];
-		hud = NewHudElem();
-		hud.alignX = "center";
-		hud.alignY = "top";
-		hud.horzAlign = "center";
-		hud.vertAlign = "top";
-		hud.x = 0;
-		hud.y = 86;
-		hud.font = "default";
-		hud.fontScale = 1.4;
-		hud.color = ( 1, 0.65, 0.2 );
-		hud.alpha = 0;
-		hud.foreground = true;
-		hud.hidewheninmenu = true;
-		hud.sort = 5;
-		hud SetText( level.vd_mu_ui[ id ] );
-		lines[ id ] = hud;
-	}
+	hud = undefined;
 	for ( ;; )
 	{
-		for ( i = 0; i < level.vd_mu_ids.size; i++ )
+		id = level.vd_mu_id;
+		if ( id != "" && IsDefined( level.vd_mu_ui[ id ] ) )
 		{
-			id = level.vd_mu_ids[i];
-			if ( id == level.vd_mu_id )
+			if ( !IsDefined( hud ) )
 			{
-				lines[ id ].alpha = 1;
+				hud = NewHudElem();
+				hud.alignX = "center";
+				hud.alignY = "top";
+				hud.horzAlign = "center";
+				hud.vertAlign = "top";
+				hud.x = 0;
+				hud.y = 86;
+				hud.font = "default";
+				hud.fontScale = 1.4;
+				hud.color = ( 1, 0.65, 0.2 );
+				hud.alpha = 1;
+				hud.foreground = true;
+				hud.hidewheninmenu = true;
+				hud.sort = 5;
 			}
-			else
-			{
-				lines[ id ].alpha = 0;
-			}
+			hud SetText( level.vd_mu_ui[ id ] );
+		}
+		else if ( IsDefined( hud ) )
+		{
+			hud Destroy();
+			hud = undefined;
 		}
 		level waittill( "vd_mu_hud" );
 	}
