@@ -109,7 +109,7 @@ vd_tg_announce()
 	}
 	flag_wait( "all_players_connected" );
 	wait 5;
-	iprintln( "^3Vanilla+ Duo v0.8^7 loaded" );
+	iprintln( "^3Vanilla+ Duo v0.9^7 loaded" );
 	if ( GetDvarInt( "vd_debug" ) == 1 )
 	{
 		vd_tg_print_status();

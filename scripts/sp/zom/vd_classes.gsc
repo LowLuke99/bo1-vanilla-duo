@@ -1,6 +1,6 @@
 // ============================================================================
 //  VANILLA+ DUO  -  Black Ops 1 Zombies tweaks for Plutonium T5
-//  vd_classes.gsc : 6 starter kits with kit levels and upgrades
+//  vd_classes.gsc : 12 starter kits with kit levels and upgrades
 //
 //  Each player picks a kit when they first spawn. Every kit has a strength,
 //  a drawback and 3 upgrades. Kills earn kit XP; every kit level (2..10)
@@ -25,6 +25,11 @@
 //      BERSERKER  +50% knife damage, kills heal 5 health, 75 health
 //                   Bloodlust kills heal +6 | Rage +15% damage below half health |
 //                   Rampage knife kills give points + a speed burst
+//
+//  GUN KITS (v0.9): MARKSMAN, BREACHER, HEAVY, OPERATOR, DEMOLITION,
+//  GUNSLINGER. Their gun bonuses and kill abilities live in vd_guns.gsc;
+//  this file has their picker text, health, speed and damage taken.
+//  Kit level 10 also unlocks a 3rd gun slot (vd_guns.gsc).
 //
 //  PRESTIGE (after level 10): kill XP keeps going into prestige levels P1-P5.
 //  Each prestige gives 1 point for the kit's MASTERY upgrade (5 ranks):
@@ -63,10 +68,10 @@
 //
 //  Dvars:
 //    vd_classes 1|0        on / off (read at map start)
-//    vd_class_time 15      picker time in seconds
+//    vd_class_time 45      picker time in seconds (zombies ignore you while picking)
 //    vd_kit_levels 1|0     kit XP + upgrades on / off
 //    vd_kit_xp_scale 1     XP needed per level x this (2 = levels twice as slow)
-//    vd_kit_menu_time 8    upgrade menu closes after this many idle seconds
+//    vd_kit_menu_time 20   upgrade menu closes after this many idle seconds
 //    vd_kit_zhp 1.5        % zombie health per average kit level above 1
 //    vd_tank_speed 0.90    Tank move speed scale
 //    vd_speedy_speed 1.15  Speedy move speed scale
@@ -113,10 +118,10 @@ vd_cls_boot()
 	}
 
 	vd_cls_dvar_default( "vd_classes", "1" );
-	vd_cls_dvar_default( "vd_class_time", "15" );
+	vd_cls_dvar_default( "vd_class_time", "45" );
 	vd_cls_dvar_default( "vd_kit_levels", "1" );
 	vd_cls_dvar_default( "vd_kit_xp_scale", "1" );
-	vd_cls_dvar_default( "vd_kit_menu_time", "8" );
+	vd_cls_dvar_default( "vd_kit_menu_time", "20" );
 	vd_cls_dvar_default( "vd_kit_zhp", "1.5" );
 	vd_cls_dvar_default( "vd_tank_speed", "0.90" );
 	vd_cls_dvar_default( "vd_speedy_speed", "1.15" );
@@ -238,6 +243,7 @@ vd_cls_add( list, id, name, good, bad, ups )
 	c.good = good;
 	c.bad = bad;
 	c.ups = ups;
+	c.gun = "";
 	c.stats = [];
 	return c;
 }
@@ -308,6 +314,55 @@ vd_cls_build()
 	vd_cls_stat( c, "rage", "RAGE", "+15% damage per rank below half health" );
 	vd_cls_stat( c, "rampage", "RAMPAGE", "Knife kills: +40 pts per rank and a speed burst" );
 	vd_cls_mastery( c, "frenzy", "FRENZY", "Mastery: +10% knife damage, kills heal +2 per rank" );
+
+	// Gun kits: bonuses and abilities in vd_guns.gsc.
+	c = vd_cls_add( list, "marksman", "MARKSMAN", "Semi-auto rifles and snipers +40% damage", "Full-auto guns do 15% less damage", "Upgrades: more damage, headshot points, headshot blasts" );
+	c.gun = "Best with: M14, FAL, Garand, Kar98k, L96A1, Dragunov";
+	list[ list.size ] = c;
+	vd_cls_stat( c, "steady", "STEADY", "+15% semi-auto and sniper damage per rank" );
+	vd_cls_stat( c, "headhunter", "HEADHUNTER", "Semi-auto headshot kills: +30 points per rank" );
+	vd_cls_stat( c, "concussion", "CONCUSSION", "Semi-auto headshot kills blast zombies nearby" );
+	vd_cls_mastery( c, "deadly", "DEADLY", "Mastery: +8% semi-auto and sniper damage per rank" );
+
+	c = vd_cls_add( list, "breacher", "BREACHER", "Shotguns +40% damage", "Other guns do 10% less damage", "Upgrades: more damage, kills reload shells, kills blast" );
+	c.gun = "Best with: Olympia, Stakeout, SPAS-12, HS10, KS-23";
+	list[ list.size ] = c;
+	vd_cls_stat( c, "buckshot", "BUCKSHOT", "+15% shotgun damage per rank" );
+	vd_cls_stat( c, "shellsaver", "SHELL SAVER", "Shotgun kills put 1 shell per rank back in the gun" );
+	vd_cls_stat( c, "knockdown", "KNOCKDOWN", "Shotgun kills blast zombies nearby" );
+	vd_cls_mastery( c, "pointblank", "POINT BLANK", "Mastery: +8% shotgun damage per rank" );
+
+	c = vd_cls_add( list, "heavy", "HEAVY", "Machine guns +35%, take 10% less damage holding one", "Moves 5% slower", "Upgrades: more damage, ammo refill, take even less damage" );
+	c.gun = "Best with: RPK, HK21, M60, Stoner63 (Mystery Box)";
+	list[ list.size ] = c;
+	vd_cls_stat( c, "suppression", "SUPPRESSION", "+12% machine gun damage per rank" );
+	vd_cls_stat( c, "beltfed", "BELT FED", "Held machine gun refills 5% reserve per rank every 10 s" );
+	vd_cls_stat( c, "standfirm", "STAND FIRM", "-6% damage taken per rank holding a machine gun" );
+	vd_cls_mastery( c, "hailstorm", "HAILSTORM", "Mastery: +6% machine gun damage per rank" );
+
+	c = vd_cls_add( list, "operator", "OPERATOR", "SMGs +30% damage, 8% faster holding one", "Only 90 health", "Upgrades: more damage, kills refill the clip, more speed" );
+	c.gun = "Best with: MP5K, AK74u, MPL, PM63, Spectre";
+	list[ list.size ] = c;
+	vd_cls_stat( c, "rapid", "RAPID", "+10% SMG damage per rank" );
+	vd_cls_stat( c, "scavenge", "SCAVENGE", "SMG kills: 8% chance per rank to refill the clip" );
+	vd_cls_stat( c, "hustle", "HUSTLE", "+3% move speed per rank holding an SMG" );
+	vd_cls_mastery( c, "tempo", "TEMPO", "Mastery: +6% SMG damage per rank" );
+
+	c = vd_cls_add( list, "demolition", "DEMOLITION", "Explosives +40%, your own blasts never hurt you", "Bullets do 10% less damage", "Upgrades: bigger blasts, free grenades, chain explosions" );
+	c.gun = "Best with: grenades, China Lake, M72 LAW, M1911 upgraded";
+	list[ list.size ] = c;
+	vd_cls_stat( c, "blast", "BLAST", "+15% explosive damage per rank" );
+	vd_cls_stat( c, "supply", "SUPPLY", "Round start: grenades refilled, launchers +10% ammo per rank" );
+	vd_cls_stat( c, "chain", "CHAIN REACTION", "Explosive kills: 10% chance per rank to explode again" );
+	vd_cls_mastery( c, "shockwave", "SHOCKWAVE", "Mastery: +8% explosive damage per rank" );
+
+	c = vd_cls_add( list, "gunslinger", "GUNSLINGER", "Pistols +60% damage", "Other guns do 10% less damage", "Upgrades: more damage, headshot ricochet, downed damage" );
+	c.gun = "Best with: M1911, Python, CZ75, Mustang & Sally";
+	list[ list.size ] = c;
+	vd_cls_stat( c, "quickdraw", "QUICKDRAW", "+20% pistol damage per rank" );
+	vd_cls_stat( c, "trickshot", "TRICK SHOT", "Pistol headshot kills hit the nearest zombie too" );
+	vd_cls_stat( c, "laststand", "LAST STAND", "+40% damage per rank while you are downed" );
+	vd_cls_mastery( c, "highnoon", "HIGH NOON", "Mastery: +10% pistol damage per rank" );
 
 	return list;
 }
@@ -938,6 +993,17 @@ vd_cls_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sW
 {
 	zombie_hit = IsDefined( eAttacker ) && is_true( eAttacker.is_zombie );
 
+	// Kit ability blasts (vd_guns.gsc) never hurt players.
+	if ( IsDefined( eAttacker ) && IsPlayer( eAttacker ) && is_true( eAttacker.vd_blasting ) )
+	{
+		return 0;
+	}
+	// Demolition: your own explosives never hurt you.
+	if ( self vd_cls_is( "demolition" ) && IsDefined( eAttacker ) && eAttacker == self && vd_cls_explosive_mod( sMeansOfDeath ) )
+	{
+		return 0;
+	}
+
 	mult = 1.0;
 	if ( self vd_cls_is( "tank" ) )
 	{
@@ -946,6 +1012,10 @@ vd_cls_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sW
 	else if ( self vd_cls_is( "speedy" ) )
 	{
 		mult = 1.10;
+	}
+	else if ( self vd_cls_is( "heavy" ) && WeaponClass( self GetCurrentWeapon() ) == "mg" )
+	{
+		mult = 0.90 - 0.06 * self vd_cls_rank( "standfirm" );
 	}
 
 	// Prestige cost: zombies hit you harder.
@@ -995,6 +1065,11 @@ vd_cls_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sW
 		self thread vd_cls_on_hit();
 	}
 	return result;
+}
+
+vd_cls_explosive_mod( mod )
+{
+	return mod == "MOD_GRENADE" || mod == "MOD_GRENADE_SPLASH" || mod == "MOD_PROJECTILE" || mod == "MOD_PROJECTILE_SPLASH" || mod == "MOD_EXPLOSIVE";
 }
 
 vd_cls_scale_damage( damage, mult )
@@ -1048,6 +1123,8 @@ vd_cls_base_health()
 			return 80;
 		case "berserker":
 			return 75;
+		case "operator":
+			return 90;
 	}
 	return 100;
 }
@@ -1088,6 +1165,14 @@ vd_cls_base_speed()
 			return vd_cls_clamp( GetDvarFloat( "vd_tank_speed" ), 0.5, 1.5 );
 		case "speedy":
 			return vd_cls_clamp( GetDvarFloat( "vd_speedy_speed" ), 0.5, 1.5 ) + 0.04 * self vd_cls_rank( "sprinter" ) + 0.02 * self vd_cls_rank( "slipstream" );
+		case "heavy":
+			return 0.95;
+		case "operator":
+			if ( WeaponClass( self GetCurrentWeapon() ) == "smg" )
+			{
+				return 1.08 + 0.03 * self vd_cls_rank( "hustle" );
+			}
+			return 1.0;
 	}
 	return 1.0;
 }
@@ -1900,28 +1985,28 @@ vd_cls_upgrade_create()
 	huds["bg"].horzAlign = "center";
 	huds["bg"].vertAlign = "middle";
 	huds["bg"].x = 0;
-	huds["bg"].y = 90;
-	huds["bg"] SetShader( "black", 340, 110 );
-	huds["bg"].alpha = 0.6;
+	huds["bg"].y = 100;
+	huds["bg"] SetShader( "black", 500, 160 );
+	huds["bg"].alpha = 0.75;
 	huds["bg"].sort = 10;
 	huds["bg"].foreground = true;
 
 	// Label right-aligned just left of centre, number left-aligned just right.
-	huds["title"] = self vd_cls_text( 50, 1.1, ( 0.7, 0.7, 0.7 ) );
+	huds["title"] = self vd_cls_text( 38, 1.5, ( 0.7, 0.7, 0.7 ) );
 	huds["title"].alignX = "right";
 	huds["title"].x = -4;
-	huds["pts"] = self vd_cls_text( 50, 1.1, ( 1, 0.8, 0.2 ) );
+	huds["pts"] = self vd_cls_text( 38, 1.5, ( 1, 0.8, 0.2 ) );
 	huds["pts"].alignX = "left";
 	huds["pts"].x = 4;
-	huds["name"] = self vd_cls_text( 72, 1.8, ( 1, 0.8, 0.2 ) );
-	huds["desc"] = self vd_cls_text( 95, 1.1, ( 0.9, 0.9, 0.9 ) );
-	huds["ranklbl"] = self vd_cls_text( 113, 1.1, ( 0.7, 0.7, 0.7 ) );
+	huds["name"] = self vd_cls_text( 66, 2.2, ( 1, 0.8, 0.2 ) );
+	huds["desc"] = self vd_cls_text( 96, 1.5, ( 0.9, 0.9, 0.9 ) );
+	huds["ranklbl"] = self vd_cls_text( 122, 1.5, ( 0.7, 0.7, 0.7 ) );
 	huds["ranklbl"].alignX = "right";
 	huds["ranklbl"].x = -4;
-	huds["rank"] = self vd_cls_text( 113, 1.1, ( 0.4, 1, 0.4 ) );
+	huds["rank"] = self vd_cls_text( 122, 1.5, ( 0.4, 1, 0.4 ) );
 	huds["rank"].alignX = "left";
 	huds["rank"].x = 4;
-	huds["help"] = self vd_cls_text( 133, 1.0, ( 0.7, 0.7, 0.7 ) );
+	huds["help"] = self vd_cls_text( 152, 1.4, ( 1, 1, 1 ) );
 	huds["help"] SetText( "[MELEE] next   [USE] buy" );
 	return huds;
 }
@@ -1939,7 +2024,7 @@ vd_cls_hud_text( x, y, scale, color )
 	hud.vertAlign = "top";
 	hud.x = x;
 	hud.y = y;
-	hud.font = "objective";
+	hud.font = "default";
 	hud.fontScale = scale;
 	hud.color = color;
 	hud.alpha = 1;
@@ -1958,7 +2043,7 @@ vd_cls_hud()
 	}
 	self.vd_hud = [];
 
-	self.vd_hud["name"] = self vd_cls_hud_text( -34, 12, 1.4, ( 1, 0.8, 0.2 ) );
+	self.vd_hud["name"] = self vd_cls_hud_text( -44, 12, 1.7, ( 1, 0.8, 0.2 ) );
 	if ( !vd_cls_levels_on() )
 	{
 		self.vd_hud["name"].x = -12;
@@ -1967,14 +2052,14 @@ vd_cls_hud()
 	}
 
 	self.vd_hud["name"] SetText( self.vd_kit.name + "  LV" );
-	self.vd_hud["lv"] = self vd_cls_hud_text( -12, 12, 1.4, ( 1, 1, 1 ) );
-	self.vd_hud["nextlbl"] = self vd_cls_hud_text( -34, 30, 1.0, ( 0.7, 0.7, 0.7 ) );
+	self.vd_hud["lv"] = self vd_cls_hud_text( -12, 12, 1.7, ( 1, 1, 1 ) );
+	self.vd_hud["nextlbl"] = self vd_cls_hud_text( -50, 34, 1.3, ( 0.7, 0.7, 0.7 ) );
 	self.vd_hud["nextlbl"] SetText( "next level" );
-	self.vd_hud["next"] = self vd_cls_hud_text( -12, 30, 1.0, ( 1, 1, 1 ) );
-	self.vd_hud["pres"] = self vd_cls_hud_text( -12, 44, 1.0, ( 0.5, 0.8, 1 ) );
-	self.vd_hud["presname"] = self vd_cls_hud_text( -30, 44, 1.0, ( 0.5, 0.8, 1 ) );
+	self.vd_hud["next"] = self vd_cls_hud_text( -12, 34, 1.3, ( 1, 1, 1 ) );
+	self.vd_hud["pres"] = self vd_cls_hud_text( -12, 52, 1.3, ( 0.5, 0.8, 1 ) );
+	self.vd_hud["presname"] = self vd_cls_hud_text( -34, 52, 1.3, ( 0.5, 0.8, 1 ) );
 	self.vd_hud["presname"] SetText( "PRESTIGE" );
-	self.vd_hud["ready"] = self vd_cls_hud_text( -12, 58, 1.0, ( 0.4, 1, 0.4 ) );
+	self.vd_hud["ready"] = self vd_cls_hud_text( -12, 70, 1.3, ( 0.4, 1, 0.4 ) );
 	self.vd_hud["ready"] SetText( "UPGRADE READY  [MELEE]+[USE]" );
 
 	label_prestige = false;
@@ -2032,14 +2117,17 @@ vd_cls_hud()
 vd_cls_menu()
 {
 	timeout = GetDvarFloat( "vd_class_time" );
-	if ( timeout < 3 )
+	if ( timeout < 5 )
 	{
-		timeout = 3;
+		timeout = 5;
 	}
 
 	count = level.vd_classes.size;
 	index = self GetEntityNumber() % count;
-	huds = self vd_cls_menu_create();
+	huds = self vd_cls_menu_create( count );
+
+	// Zombies leave you alone while you read.
+	self.ignoreme = true;
 
 	fire_was = self AttackButtonPressed();
 	ads_was = self AdsButtonPressed();
@@ -2055,10 +2143,12 @@ vd_cls_menu()
 			huds["name"] SetText( c.name );
 			huds["good"] SetText( "+ " + c.good );
 			huds["bad"] SetText( "- " + c.bad );
+			huds["gun"] SetText( c.gun );
 			huds["ups"] SetText( c.ups );
 			huds["num"] SetValue( index + 1 );
 			shown = index;
 		}
+		huds["time"] SetValue( int( timeout - elapsed + 0.99 ) );
 
 		use_now = self UseButtonPressed();
 		if ( use_now && !use_was )
@@ -2086,6 +2176,10 @@ vd_cls_menu()
 	}
 
 	vd_cls_menu_destroy( huds );
+	if ( !self maps\_laststand::player_is_in_laststand() )
+	{
+		self.ignoreme = false;
+	}
 	return index;
 }
 
@@ -2098,7 +2192,7 @@ vd_cls_text( y, scale, color )
 	hud.vertAlign = "middle";
 	hud.x = 0;
 	hud.y = y;
-	hud.font = "objective";
+	hud.font = "default";
 	hud.fontScale = scale;
 	hud.color = color;
 	hud.alpha = 1;
@@ -2108,7 +2202,7 @@ vd_cls_text( y, scale, color )
 	return hud;
 }
 
-vd_cls_menu_create()
+vd_cls_menu_create( count )
 {
 	huds = [];
 	huds["bg"] = NewClientHudElem( self );
@@ -2117,29 +2211,37 @@ vd_cls_menu_create()
 	huds["bg"].horzAlign = "center";
 	huds["bg"].vertAlign = "middle";
 	huds["bg"].x = 0;
-	huds["bg"].y = 52;
-	huds["bg"] SetShader( "black", 380, 150 );
-	huds["bg"].alpha = 0.6;
+	huds["bg"].y = 60;
+	huds["bg"] SetShader( "black", 600, 230 );
+	huds["bg"].alpha = 0.75;
 	huds["bg"].sort = 10;
 	huds["bg"].foreground = true;
 
-	huds["title"] = self vd_cls_text( 0, 1.1, ( 0.7, 0.7, 0.7 ) );
+	huds["title"] = self vd_cls_text( -38, 1.5, ( 0.7, 0.7, 0.7 ) );
 	huds["title"].alignX = "right";
-	huds["title"].x = 2;
+	huds["title"].x = 4;
 	huds["title"] SetText( "PICK YOUR KIT" );
-	huds["num"] = self vd_cls_text( 0, 1.1, ( 0.7, 0.7, 0.7 ) );
+	huds["num"] = self vd_cls_text( -38, 1.5, ( 1, 1, 1 ) );
 	huds["num"].alignX = "left";
-	huds["num"].x = 8;
-	huds["of"] = self vd_cls_text( 0, 1.1, ( 0.7, 0.7, 0.7 ) );
+	huds["num"].x = 14;
+	huds["of"] = self vd_cls_text( -38, 1.5, ( 0.7, 0.7, 0.7 ) );
 	huds["of"].alignX = "left";
-	huds["of"].x = 20;
-	huds["of"] SetText( "/ 6" );
-	huds["name"] = self vd_cls_text( 25, 2.2, ( 1, 0.8, 0.2 ) );
-	huds["good"] = self vd_cls_text( 52, 1.2, ( 0.4, 1, 0.4 ) );
-	huds["bad"] = self vd_cls_text( 70, 1.2, ( 1, 0.45, 0.45 ) );
-	huds["ups"] = self vd_cls_text( 90, 1.0, ( 0.9, 0.9, 0.9 ) );
-	huds["help"] = self vd_cls_text( 112, 1.0, ( 0.7, 0.7, 0.7 ) );
-	huds["help"] SetText( "[FIRE] next   [AIM] back   [USE] pick" );
+	huds["of"].x = 34;
+	huds["of"] SetText( "/ " + count );
+	huds["name"] = self vd_cls_text( -8, 2.6, ( 1, 0.8, 0.2 ) );
+	huds["good"] = self vd_cls_text( 26, 1.6, ( 0.4, 1, 0.4 ) );
+	huds["bad"] = self vd_cls_text( 50, 1.6, ( 1, 0.45, 0.45 ) );
+	huds["gun"] = self vd_cls_text( 74, 1.4, ( 0.5, 0.8, 1 ) );
+	huds["ups"] = self vd_cls_text( 98, 1.4, ( 0.9, 0.9, 0.9 ) );
+	huds["help"] = self vd_cls_text( 128, 1.5, ( 1, 1, 1 ) );
+	huds["help"] SetText( "[FIRE] next   [AIM] back   [USE] pick this kit" );
+	huds["timelbl"] = self vd_cls_text( 154, 1.3, ( 0.7, 0.7, 0.7 ) );
+	huds["timelbl"].alignX = "right";
+	huds["timelbl"].x = -2;
+	huds["timelbl"] SetText( "zombies ignore you - seconds left:" );
+	huds["time"] = self vd_cls_text( 154, 1.3, ( 1, 0.8, 0.2 ) );
+	huds["time"].alignX = "left";
+	huds["time"].x = 4;
 	return huds;
 }
 

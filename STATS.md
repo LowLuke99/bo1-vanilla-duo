@@ -176,3 +176,37 @@ resets on a failed challenge or when a player bleeds out.
 - **Gunner headshots x2.23** is still the biggest damage number; fine while elites reward headshots.
 - **Medic** still has Quick Revive and Second Wind; fine in duo, but the strongest safety kit.
 - `vd_hard 3` gives +60% XP, which speeds up prestige and with it the prestige scaling.
+
+## v0.9 additions (`vd_guns.gsc`, untested in game)
+
+### Gun kits (bonus on top of everything else, multiplies)
+
+| Kit | Base | Maxed (3 ranks + Mastery 5) | Other guns |
+|-----|------|------------------------------|------------|
+| Marksman (semi-auto rifles, snipers) | x1.40 | x2.25 | full-auto x0.85 |
+| Breacher (shotguns) | x1.40 | x2.25 | x0.90 |
+| Heavy (machine guns) | x1.35 | x2.01, -28% damage taken holding one | x1.00 |
+| Operator (SMGs) | x1.30 | x1.90, 1.17 speed holding one | x1.00 |
+| Demolition (explosives) | x1.40 | x2.25, no self damage | bullets x0.90 |
+| Gunslinger (pistols) | x1.60 | x2.70 (x4.86 downed at Last Stand 3) | x0.90 |
+
+### Repack (PaP II-V)
+
+| Tier | Damage vs PaP | Cost | Opens at round |
+|------|---------------|------|----------------|
+| PaP II | x1.5 | 4000 | 15 |
+| PaP III | x2.0 | 6000 | 20 |
+| PaP IV | x2.5 | 8000 | 25 |
+| PaP V | x3.0 | 10000 | 30 |
+
+Wonder weapons can't be repacked. Full PaP V on one gun costs 28000 points.
+
+### Late-game gun buff (normal guns only)
+
+| Round | 15 | 20 | 25 | 30 | 35 | 40+ |
+|-------|----|----|----|----|----|-----|
+| Bonus | 0% | +10% | +20% | +30% | +40% | +50% |
+
+**Balance flag:** a Gunslinger with a PaP V Python at round 40 stacks x2.7 x3.0 x1.5 = x12 damage.
+That is the point (normal guns should compete with the Ray Gun late), but watch it. Bosses still
+cap each hit at 20% of their health, the bounty at 10%, and elites halve body shots.

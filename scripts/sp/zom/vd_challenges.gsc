@@ -383,8 +383,8 @@ vd_ch_text( y, color )
 	hud.vertAlign = "top";
 	hud.x = 0;
 	hud.y = y;
-	hud.font = "objective";
-	hud.fontScale = 1.1;
+	hud.font = "default";
+	hud.fontScale = 1.4;
 	hud.color = color;
 	hud.alpha = 0;
 	hud.foreground = true;
@@ -400,12 +400,12 @@ vd_ch_hud()
 	lines = [];
 	for ( i = 0; i < ids.size; i++ )
 	{
-		lines[ ids[i] ] = vd_ch_text( 44, ( 0.5, 0.8, 1 ) );
+		lines[ ids[i] ] = vd_ch_text( 50, ( 0.5, 0.8, 1 ) );
 		lines[ ids[i] ] SetText( "CHALLENGE: " + vd_ch_name( ids[i] ) );
 	}
-	failed = vd_ch_text( 58, ( 1, 0.3, 0.3 ) );
+	failed = vd_ch_text( 68, ( 1, 0.3, 0.3 ) );
 	failed SetText( "FAILED" );
-	timer = vd_ch_text( 58, ( 1, 1, 1 ) );
+	timer = vd_ch_text( 68, ( 1, 1, 1 ) );
 
 	for ( ;; )
 	{

@@ -194,9 +194,9 @@ vd_lz_text( x, align, color )
 	hud.horzAlign = "center";
 	hud.vertAlign = "top";
 	hud.x = x;
-	hud.y = 26;
-	hud.font = "objective";
-	hud.fontScale = 1.2;
+	hud.y = 28;
+	hud.font = "default";
+	hud.fontScale = 1.4;
 	hud.color = color;
 	hud.alpha = 1;
 	hud.foreground = true;
@@ -212,9 +212,9 @@ vd_lz_player_hud( z )
 	label = self vd_lz_text( -30, "right", ( 0.4, 1, 0.4 ) );
 	label SetText( "LAST ZOMBIE" );
 	dist = self vd_lz_text( -24, "left", ( 1, 0.8, 0.2 ) );
-	unit = self vd_lz_text( 12, "left", ( 1, 0.8, 0.2 ) );
+	unit = self vd_lz_text( 18, "left", ( 1, 0.8, 0.2 ) );
 	unit SetText( "m" );
-	dir = self vd_lz_text( 30, "left", ( 0.9, 0.9, 0.9 ) );
+	dir = self vd_lz_text( 40, "left", ( 0.9, 0.9, 0.9 ) );
 
 	self thread vd_lz_hud_loop( z, dist, dir );
 

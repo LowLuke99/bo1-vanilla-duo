@@ -255,8 +255,8 @@ vd_bty_text( x, align, color )
 	hud.vertAlign = "middle";
 	hud.x = x;
 	hud.y = 70;
-	hud.font = "objective";
-	hud.fontScale = 1.2;
+	hud.font = "default";
+	hud.fontScale = 1.5;
 	hud.color = color;
 	hud.alpha = 0;
 	hud.foreground = true;

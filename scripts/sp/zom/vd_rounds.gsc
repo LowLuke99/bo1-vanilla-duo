@@ -282,7 +282,7 @@ vd_rnd_hud( x, align, scale, color )
 	hud.vertAlign = "top";
 	hud.x = x;
 	hud.y = 8;
-	hud.font = "objective";
+	hud.font = "default";
 	hud.fontScale = scale;
 	hud.color = color;
 	hud.alpha = 0;
@@ -296,10 +296,10 @@ vd_rnd_counter()
 {
 	level endon( "end_game" );
 
-	label = vd_rnd_hud( -4, "right", 1.3, ( 0.8, 0.8, 0.8 ) );
+	label = vd_rnd_hud( -4, "right", 1.5, ( 0.8, 0.8, 0.8 ) );
 	label SetText( "ZOMBIES LEFT" );
-	value = vd_rnd_hud( 4, "left", 1.3, ( 1, 0.8, 0.2 ) );
-	boss = vd_rnd_hud( 40, "left", 1.3, ( 1, 0.2, 0.2 ) );
+	value = vd_rnd_hud( 4, "left", 1.5, ( 1, 0.8, 0.2 ) );
+	boss = vd_rnd_hud( 48, "left", 1.5, ( 1, 0.2, 0.2 ) );
 	boss SetText( "+ BOSS" );
 
 	while ( !IsDefined( level.flag["begin_spawning"] ) )

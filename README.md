@@ -27,6 +27,12 @@ stock.
 | 13 | Boss types (Brute / Stalker / Splitter), boss streak, enrage timer | `vd_boss.gsc` | v0.8, untested in game |
 | 14 | Elite zombies from round 20 (armored, burning head and chest) + `vd_hard` difficulty dial | `vd_elites.gsc` | v0.8, untested in game |
 | 15 | Round challenges with a streak bonus from round 10 | `vd_challenges.gsc` | v0.8, untested in game |
+| 16 | Menu text fix: HUD text used the `objective` font, which BO1 Zombies doesn't draw (dark box, no words); now `default` and bigger | all | v0.9, untested in game |
+| 17 | 6 gun kits (Marksman, Breacher, Heavy, Operator, Demolition, Gunslinger), 45 s picker with countdown, zombies ignore you while picking | `vd_classes.gsc`, `vd_guns.gsc` | v0.9, untested in game |
+| 18 | Repack at Pack-a-Punch (PaP II-V), late-round buff for normal guns | `vd_guns.gsc` | v0.9, untested in game |
+| 19 | 3rd gun slot when your kit reaches level 10 | `vd_guns.gsc` | v0.9, untested in game |
+
+**v0.8 was played to round 28 (2026-12-18): bosses felt hard but fair; menu text was invisible, fixed in v0.9.**
 
 **Not tested in game yet (v0.8):** everything in goals 11-15, plus the new kit picker. It passes the
 static checker (`tools/check_gsc.py`, 0 errors, now also checking argument counts) against the
@@ -66,9 +72,10 @@ To remove: `Uninstall Vanilla+ Duo.bat`. To also bring OVERDRIVE back, run
 ## Kits
 
 `vd_classes.gsc`. Each player picks a kit when they first spawn. The picker shows one kit at a time
-("2 / 6"): its name, a green line for what's good, a red line for what's bad, and what it upgrades.
-[FIRE] next, [AIM] back, [USE] pick. After `vd_class_time` seconds (default 15) the kit on screen is
-used.
+("2 / 12"): its name, a green line for what's good, a red line for what's bad, a blue line with the
+guns it likes, and what it upgrades. [FIRE] next, [AIM] back, [USE] pick. Zombies ignore you while
+the picker is open. After `vd_class_time` seconds (default 45, countdown on screen) the kit on screen
+is used.
 
 | Kit | Strength | Drawback | Upgrades (3 ranks each) |
 |-----|----------|----------|-------------------------|
@@ -78,6 +85,15 @@ used.
 | Banker | +1000 points, +20% on every point earned | Loses 10% of points when downed | Interest +10% points, Payday +10 x round number at each round start, Share teammates get 10% of what the Banker earns |
 | Gunner | +10% bullet damage | 80 max health | Firepower +8% bullet damage, Deadeye +15% headshot damage, Bandolier every 15 s refills 4% of the held gun's reserve (not wonder/limited weapons) |
 | Berserker | +50% knife damage, every kill heals 5 hp | 75 max health | Bloodlust kills heal +6, Rage +15% damage while under half health, Rampage knife kills give +40 pts and a speed burst |
+| Marksman | Semi-auto rifles and snipers +40% | Full-auto guns -15% | Steady +15%, Headhunter semi-auto headshot kills +30 pts, Concussion headshot kills blast nearby zombies (140 units, 25% of round health per rank) |
+| Breacher | Shotguns +40% | Other guns -10% | Buckshot +15%, Shell Saver kills put 1 shell per rank back, Knockdown kills blast nearby zombies (110 units, 20% per rank) |
+| Heavy | Machine guns +35%, -10% damage taken holding one | 5% slower | Suppression +12%, Belt Fed held MG refills 5% reserve per rank every 10 s, Stand Firm -6% damage taken per rank holding an MG |
+| Operator | SMGs +30%, 8% faster holding one | 90 max health | Rapid +10%, Scavenge SMG kills 8% per rank to refill the clip, Hustle +3% speed per rank holding an SMG |
+| Demolition | Explosives +40%, your own blasts never hurt you | Bullets -10% | Blast +15%, Supply round start refills grenades and +10% launcher ammo per rank, Chain Reaction explosive kills 10% per rank to explode again |
+| Gunslinger | Pistols +60% | Other guns -10% | Quickdraw +20%, Trick Shot pistol headshot kills hit the nearest zombie (30% of round health per rank), Last Stand +40% damage per rank while downed |
+
+Gun-kit bonuses and abilities live in `vd_guns.gsc`. Ability blasts never hurt players. Mastery (P1-P5):
+Deadly +8%, Point Blank +8%, Hailstorm +6%, Tempo +6%, Shockwave +8%, High Noon +10%.
 
 **Kit levels.** Kills give kit XP (1 per kill, +25 for everyone when the boss dies, 8 per round
 skipped by `vd_rounds`). Levels 2 to 10 need 20, 50, 100, 170, 260, 380, 530, 720, 950 XP in total
@@ -325,6 +341,30 @@ Never in dog rounds.
 | `vd_chal_streak_xp` | 10 | Extra XP per challenge in the streak |
 | `vd_chal_next` | | Shortcut: next round gets a challenge |
 | `vd_chal_status` | | Shortcut: print state |
+
+## Guns (v0.9)
+
+`vd_guns.gsc`.
+
+- **Repack.** At the Pack-a-Punch machine, hold [USE] with a Pack-a-Punched gun (not a wonder weapon)
+  to pack it again. PaP II / III / IV / V: +50% damage per tier and a full refill. Tiers open at round
+  15 / 20 / 25 / 30 and cost 4000 / 6000 / 8000 / 10000. A "PaP III" badge shows above your ammo. The
+  tier belongs to that gun: swap or lose the gun and the tier is gone.
+- **Late-game gun buff.** From round 15 every normal gun (not wonder weapons) does +2% damage per
+  round, up to +50% at round 40.
+- **3rd gun slot.** When your kit reaches level 10 you carry 3 guns for the rest of the game (the
+  Mule Kick flag, no machine needed). Going down keeps the 3rd gun: it comes back on revive.
+  Bleeding out loses it like every gun.
+- Bosses, the bounty and elites still cap or halve damage after these bonuses.
+
+## Testing v0.9 (host, solo is fine, Kino der Toten)
+
+1. Top-left: **Vanilla+ Duo v0.9 loaded**. The picker must show words now: "PICK YOUR KIT 1 / 12",
+   the kit name, green / red / blue lines and a countdown. If it is still a dark box, tell Luke.
+2. Pick MARKSMAN. Buy the M14: it should feel much stronger than the MP40.
+3. `set vd_kit_xp 950`: "3RD GUN SLOT UNLOCKED". Buy a 3rd gun; go down and get revived: still 3.
+4. `set vd_points 50000`, turn the power on, link PaP, upgrade a gun. `set vd_repack_round 1`, hold
+   [USE] at the machine: "REPACKED to PaP II" and a badge above the ammo.
 
 ## Testing v0.8 (host, solo is fine, Kino der Toten)
 
