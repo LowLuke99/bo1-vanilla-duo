@@ -1,29 +1,11 @@
 // ============================================================================
 //  VANILLA+ DUO  -  Black Ops 1 Zombies tweaks for Plutonium T5
-//  vd_guns.gsc : weapon kits, late-game gun buff, Repack, 3rd gun slot
+//  vd_guns.gsc : late-game gun buff, Repack, 3rd gun slot
 //
 //  Goal: make normal guns worth carrying late, not just the Ray Gun and
 //  Thunder Gun.
 //
-//  GUN KITS (picked in vd_classes.gsc; their bonuses live here)
-//      MARKSMAN    semi-auto rifles and snipers +40%, full-auto -15%
-//                    Steady +15% | Headhunter headshot kills +30 pts |
-//                    Concussion headshot kills blast nearby zombies
-//      BREACHER    shotguns +40%, other guns -10%
-//                    Buckshot +15% | Shell Saver kills reload shells |
-//                    Knockdown kills blast nearby zombies
-//      HEAVY       machine guns +35%, -10% damage taken holding one
-//                    Suppression +12% | Belt Fed reserve refills |
-//                    Stand Firm -6% damage taken holding one
-//      OPERATOR    SMGs +30%, faster while holding one
-//                    Rapid +10% | Scavenge kills can refill the clip |
-//                    Hustle faster holding an SMG
-//      DEMOLITION  explosives +40%, your own blasts never hurt you, bullets -10%
-//                    Blast +15% | Supply grenades + launcher ammo each round |
-//                    Chain Reaction explosive kills can explode again
-//      GUNSLINGER  pistols +60%, other guns -10%
-//                    Quickdraw +20% | Trick Shot headshot kills hit another
-//                    zombie | Last Stand more damage while downed
+//  Class bonuses (v1.1) all live in vd_classes.gsc now.
 //
 //  LATE-GAME GUN BUFF: from round vd_gun_buff_round every normal gun (not
 //  wonder weapons) does vd_gun_buff % more per round, up to vd_gun_buff_max %.
@@ -34,9 +16,9 @@
 //  25, 30 and cost 4000, 6000, 8000, 10000. A tier belongs to that gun: drop
 //  or swap the gun and the tier is gone.
 //
-//  3RD GUN SLOT: when your kit reaches level 10 you can carry 3 guns for the
-//  rest of the game (the Mule Kick perk flag, without the machine). Going down
-//  keeps the 3rd gun: it comes back when you are revived. Bleeding out loses
+//  3RD GUN SLOT: bought in the round-break shop (vd_classes.gsc, round 15+);
+//  you can carry 3 guns for the rest of the game (the Mule Kick perk flag,
+//  without the machine). Going down keeps the 3rd gun: it comes back when you are revived. Bleeding out loses
 //  it like every other gun.
 //
 //  Hooks: one level.overrideActorDamage wrapper (in front of the others,
@@ -54,7 +36,7 @@
 //    vd_repack_round 15     PaP II opens at this round
 //    vd_repack_gap 5        each next tier opens this many rounds later
 //    vd_repack_bonus 50     % damage per tier above PaP
-//    vd_gun_slot 1|0        3rd gun slot at kit level 10 on / off
+//    vd_gun_slot 1|0        3rd gun slot (shop item) on / off
 // ============================================================================
 
 #include maps\_utility;
@@ -63,12 +45,42 @@
 
 main()
 {
+	vd_gun_precache();
 	level thread vd_gun_boot();
 }
 
 init()
 {
+	vd_gun_precache();
 	level thread vd_gun_boot();
+}
+
+// HUD text must be precached &"..." strings or BO1 draws nothing.
+vd_gun_precache()
+{
+	if ( is_true( level.vd_gun_precached ) )
+	{
+		return;
+	}
+	level.vd_gun_precached = true;
+	ui = [];
+	ui["max"] = &"PaP V - fully repacked";
+	ui["locked"] = &"REPACK opens at round ";
+	ui["offer1"] = &"Hold [USE]: REPACK to PaP II   cost ";
+	ui["offer2"] = &"Hold [USE]: REPACK to PaP III   cost ";
+	ui["offer3"] = &"Hold [USE]: REPACK to PaP IV   cost ";
+	ui["offer4"] = &"Hold [USE]: REPACK to PaP V   cost ";
+	ui["badge1"] = &"PaP";
+	ui["badge2"] = &"PaP II";
+	ui["badge3"] = &"PaP III";
+	ui["badge4"] = &"PaP IV";
+	ui["badge5"] = &"PaP V";
+	level.vd_gun_ui = ui;
+	keys = GetArrayKeys( ui );
+	for ( i = 0; i < keys.size; i++ )
+	{
+		PrecacheString( ui[ keys[i] ] );
+	}
 }
 
 vd_gun_boot()
@@ -109,15 +121,9 @@ vd_gun_boot()
 
 	// Index = tier. Tier 1 is a normal Pack-a-Punch.
 	level.vd_repack_names = array( "", "PaP", "PaP II", "PaP III", "PaP IV", "PaP V" );
-	level.vd_repack_offer = [];
-	for ( t = 1; t < level.vd_repack_max; t++ )
-	{
-		level.vd_repack_offer[t] = "Hold [USE]: REPACK to " + level.vd_repack_names[ t + 1 ] + "   cost";
-	}
 
 	level thread vd_gun_pap_power();
 	level thread vd_gun_damage_hook();
-	level thread vd_gun_round_watch();
 	level thread vd_gun_on_connect();
 
 	players = get_players();
@@ -156,33 +162,18 @@ vd_gun_player_init()
 	self.vd_pap_miss = [];
 
 	self thread vd_gun_slot_watch();
-	self thread vd_gun_beltfed_watch();
 	self thread vd_gun_repack_watch();
 	self thread vd_gun_badge_watch();
 	self thread vd_gun_tier_cleanup();
 }
 
 // ---------------------------------------------------------------------------
-//  Small helpers. Kit ranks are owned by vd_classes.gsc (self.vd_rank).
+//  Small helpers
 // ---------------------------------------------------------------------------
-
-vd_gun_rank( id )
-{
-	if ( !IsDefined( self.vd_rank ) || !IsDefined( self.vd_rank[ id ] ) )
-	{
-		return 0;
-	}
-	return self.vd_rank[ id ];
-}
 
 vd_gun_playing()
 {
 	return self.sessionstate == "playing" && !self maps\_laststand::player_is_in_laststand();
-}
-
-vd_gun_explosive_mod( mod )
-{
-	return mod == "MOD_GRENADE" || mod == "MOD_GRENADE_SPLASH" || mod == "MOD_PROJECTILE" || mod == "MOD_PROJECTILE_SPLASH" || mod == "MOD_EXPLOSIVE";
 }
 
 // ---------------------------------------------------------------------------
@@ -266,16 +257,6 @@ vd_gun_is_wonder( w )
 	return false;
 }
 
-// Marksman guns: snipers and semi-auto rifles.
-vd_gun_semi( type, weapon )
-{
-	if ( type == "sniper" )
-	{
-		return true;
-	}
-	return type == "rifle" && WeaponIsSemiAuto( weapon );
-}
-
 // ---------------------------------------------------------------------------
 //  Damage dealt
 // ---------------------------------------------------------------------------
@@ -303,7 +284,7 @@ vd_gun_actor_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, v
 	{
 		return damage;
 	}
-	// Knives are the melee kits' job; our own ability blasts are not boosted.
+	// Knives are the Berserker's job; class ability blasts are not boosted.
 	if ( meansofdeath == "MOD_MELEE" || is_true( attacker.vd_blasting ) )
 	{
 		return damage;
@@ -312,7 +293,6 @@ vd_gun_actor_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, v
 	type = vd_gun_type( weapon );
 	mult = vd_gun_late_mult( type );
 	mult *= attacker vd_gun_tier_mult( weapon );
-	mult *= attacker vd_gun_kit_mult( type, weapon, meansofdeath );
 	if ( mult != 1 )
 	{
 		damage = int( damage * mult );
@@ -322,10 +302,6 @@ vd_gun_actor_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, v
 		}
 	}
 
-	if ( damage >= self.health && IsDefined( attacker.vd_class ) )
-	{
-		attacker thread vd_gun_on_kill( self, self.origin, type, weapon, meansofdeath, sHitLoc );
-	}
 	return damage;
 }
 
@@ -369,299 +345,10 @@ vd_gun_tier_mult( weapon )
 	return 1 + GetDvarFloat( "vd_repack_bonus" ) / 100.0 * ( tier - 1 );
 }
 
-// self = attacking player
-vd_gun_kit_mult( type, weapon, mod )
-{
-	if ( !IsDefined( self.vd_class ) || type == "none" || type == "melee" )
-	{
-		return 1;
-	}
-	explosive = vd_gun_explosive_mod( mod );
-
-	switch ( self.vd_class )
-	{
-		case "marksman":
-			if ( vd_gun_semi( type, weapon ) )
-			{
-				return 1.40 + 0.15 * self vd_gun_rank( "steady" ) + 0.08 * self vd_gun_rank( "deadly" );
-			}
-			if ( type == "rifle" || type == "smg" || type == "lmg" )
-			{
-				return 0.85;
-			}
-			return 1;
-
-		case "breacher":
-			if ( type == "shotgun" )
-			{
-				return 1.40 + 0.15 * self vd_gun_rank( "buckshot" ) + 0.08 * self vd_gun_rank( "pointblank" );
-			}
-			return 0.90;
-
-		case "heavy":
-			if ( type == "lmg" )
-			{
-				return 1.35 + 0.12 * self vd_gun_rank( "suppression" ) + 0.06 * self vd_gun_rank( "hailstorm" );
-			}
-			return 1;
-
-		case "operator":
-			if ( type == "smg" )
-			{
-				return 1.30 + 0.10 * self vd_gun_rank( "rapid" ) + 0.06 * self vd_gun_rank( "tempo" );
-			}
-			return 1;
-
-		case "demolition":
-			if ( explosive && type != "wonder" )
-			{
-				return 1.40 + 0.15 * self vd_gun_rank( "blast" ) + 0.08 * self vd_gun_rank( "shockwave" );
-			}
-			if ( mod == "MOD_PISTOL_BULLET" || mod == "MOD_RIFLE_BULLET" )
-			{
-				return 0.90;
-			}
-			return 1;
-
-		case "gunslinger":
-			mult = 0.90;
-			if ( type == "pistol" )
-			{
-				mult = 1.60 + 0.20 * self vd_gun_rank( "quickdraw" ) + 0.10 * self vd_gun_rank( "highnoon" );
-			}
-			if ( self maps\_laststand::player_is_in_laststand() )
-			{
-				mult *= 1 + 0.40 * self vd_gun_rank( "laststand" );
-			}
-			return mult;
-	}
-	return 1;
-}
-
 // ---------------------------------------------------------------------------
 //  Kill abilities. Runs a frame later and only if the zombie really died
 //  (elites and bosses cut damage after this hook).
 // ---------------------------------------------------------------------------
-
-vd_gun_on_kill( victim, origin, type, weapon, mod, hitloc )
-{
-	self endon( "disconnect" );
-	head = IsDefined( hitloc ) && ( hitloc == "head" || hitloc == "helmet" );
-	wait 0.05;
-	if ( IsDefined( victim ) && IsAlive( victim ) )
-	{
-		return;
-	}
-
-	switch ( self.vd_class )
-	{
-		case "marksman":
-			if ( head && vd_gun_semi( type, weapon ) )
-			{
-				rank = self vd_gun_rank( "headhunter" );
-				if ( rank > 0 )
-				{
-					self maps\_zombiemode_score::add_to_player_score( 30 * rank );
-				}
-				rank = self vd_gun_rank( "concussion" );
-				if ( rank > 0 )
-				{
-					self vd_gun_blast( origin, 140, 0.25 * rank );
-				}
-			}
-			break;
-
-		case "breacher":
-			if ( type == "shotgun" )
-			{
-				rank = self vd_gun_rank( "shellsaver" );
-				if ( rank > 0 )
-				{
-					self vd_gun_add_clip( weapon, rank );
-				}
-				rank = self vd_gun_rank( "knockdown" );
-				if ( rank > 0 )
-				{
-					self vd_gun_blast( origin, 110, 0.20 * rank );
-				}
-			}
-			break;
-
-		case "operator":
-			rank = self vd_gun_rank( "scavenge" );
-			if ( type == "smg" && rank > 0 && RandomInt( 100 ) < 8 * rank )
-			{
-				self vd_gun_add_clip( weapon, 999 );
-			}
-			break;
-
-		case "demolition":
-			rank = self vd_gun_rank( "chain" );
-			if ( vd_gun_explosive_mod( mod ) && type != "wonder" && rank > 0 && RandomInt( 100 ) < 10 * rank )
-			{
-				self vd_gun_blast( origin, 140, 0.30 );
-			}
-			break;
-
-		case "gunslinger":
-			rank = self vd_gun_rank( "trickshot" );
-			if ( type == "pistol" && head && rank > 0 )
-			{
-				self vd_gun_trickshot( origin, 0.30 * rank );
-			}
-			break;
-	}
-}
-
-// Blast around a dead zombie for frac of this round's zombie health.
-// vd_blasting stops the blast hurting players, being boosted, or chaining.
-vd_gun_blast( origin, radius, frac )
-{
-	damage = int( level.zombie_health * frac );
-	if ( damage < 50 )
-	{
-		damage = 50;
-	}
-	if ( IsDefined( level._effect ) && IsDefined( level._effect["def_explosion"] ) )
-	{
-		PlayFX( level._effect["def_explosion"], origin );
-	}
-	self.vd_blasting = true;
-	RadiusDamage( origin + ( 0, 0, 30 ), radius, damage, int( damage * 0.5 ), self, "MOD_GRENADE_SPLASH" );
-	self.vd_blasting = false;
-}
-
-// Gunslinger: the bullet carries on to the nearest zombie within 600 units.
-vd_gun_trickshot( origin, frac )
-{
-	zombies = GetAiSpeciesArray( "axis", "all" );
-	best = undefined;
-	best_d = 600 * 600;
-	for ( i = 0; i < zombies.size; i++ )
-	{
-		z = zombies[i];
-		if ( !IsDefined( z ) || !IsAlive( z ) )
-		{
-			continue;
-		}
-		d = DistanceSquared( z.origin, origin );
-		if ( d > 16 && d < best_d )
-		{
-			best = z;
-			best_d = d;
-		}
-	}
-	if ( !IsDefined( best ) )
-	{
-		return;
-	}
-	damage = int( level.zombie_health * frac );
-	if ( damage < 50 )
-	{
-		damage = 50;
-	}
-	self.vd_blasting = true;
-	best DoDamage( damage, best.origin + ( 0, 0, 40 ), self );
-	self.vd_blasting = false;
-}
-
-vd_gun_add_clip( weapon, amount )
-{
-	if ( !IsDefined( weapon ) || !self HasWeapon( weapon ) )
-	{
-		return;
-	}
-	size = WeaponClipSize( weapon );
-	clip = self GetWeaponAmmoClip( weapon ) + amount;
-	if ( clip > size )
-	{
-		clip = size;
-	}
-	self SetWeaponAmmoClip( weapon, clip );
-}
-
-// Adds frac of a weapon's max reserve.
-vd_gun_refill( weapon, frac )
-{
-	if ( !IsDefined( weapon ) || weapon == "none" || !self HasWeapon( weapon ) )
-	{
-		return;
-	}
-	max = WeaponMaxAmmo( weapon );
-	if ( max <= 0 )
-	{
-		return;
-	}
-	stock = self GetWeaponAmmoStock( weapon );
-	if ( stock >= max )
-	{
-		return;
-	}
-	add = int( max * frac );
-	if ( add < 1 )
-	{
-		add = 1;
-	}
-	stock += add;
-	if ( stock > max )
-	{
-		stock = max;
-	}
-	self SetWeaponAmmoStock( weapon, stock );
-}
-
-// Heavy: Belt Fed tops up the held machine gun every 10 seconds.
-vd_gun_beltfed_watch()
-{
-	self endon( "disconnect" );
-	for ( ;; )
-	{
-		wait 10;
-		rank = self vd_gun_rank( "beltfed" );
-		if ( rank <= 0 || !IsDefined( self.vd_class ) || self.vd_class != "heavy" || !self vd_gun_playing() )
-		{
-			continue;
-		}
-		weapon = self GetCurrentWeapon();
-		if ( vd_gun_type( weapon ) == "lmg" )
-		{
-			self vd_gun_refill( weapon, 0.05 * rank );
-		}
-	}
-}
-
-// Demolition: Supply refills grenades and adds launcher reserve each round.
-vd_gun_round_watch()
-{
-	level endon( "end_game" );
-	for ( ;; )
-	{
-		level waittill( "start_of_round" );
-		players = get_players();
-		for ( i = 0; i < players.size; i++ )
-		{
-			p = players[i];
-			rank = p vd_gun_rank( "supply" );
-			if ( rank <= 0 || !IsDefined( p.vd_class ) || p.vd_class != "demolition" || p.sessionstate != "playing" )
-			{
-				continue;
-			}
-			lethal = p get_player_lethal_grenade();
-			if ( IsDefined( lethal ) && p HasWeapon( lethal ) )
-			{
-				p GiveMaxAmmo( lethal );
-			}
-			guns = p GetWeaponsListPrimaries();
-			for ( j = 0; j < guns.size; j++ )
-			{
-				if ( vd_gun_type( guns[j] ) == "explosive" )
-				{
-					p vd_gun_refill( guns[j], 0.10 * rank );
-				}
-			}
-		}
-	}
-}
 
 // ---------------------------------------------------------------------------
 //  3rd gun slot at kit level 10
@@ -669,7 +356,7 @@ vd_gun_round_watch()
 
 vd_gun_slot_earned()
 {
-	return IsDefined( self.vd_level ) && self.vd_level >= 10;
+	return is_true( self.vd_third_slot );
 }
 
 // Stock code allows 3 guns while the player has this perk flag, and takes
@@ -833,7 +520,7 @@ vd_gun_repack_watch()
 			huds = self vd_gun_repack_hud();
 		}
 
-		// Only fixed strings go through SetText; numbers use SetValue.
+		// Only precached strings go through SetText; numbers use SetValue.
 		if ( o.tier >= level.vd_repack_max )
 		{
 			want = "max";
@@ -851,17 +538,17 @@ vd_gun_repack_watch()
 			state = want;
 			if ( want == "max" )
 			{
-				huds["label"] SetText( "PaP V - fully repacked" );
+				huds["label"] SetText( level.vd_gun_ui["max"] );
 				huds["num"].alpha = 0;
 			}
 			else if ( level.round_number < o.round )
 			{
-				huds["label"] SetText( "REPACK opens at round" );
+				huds["label"] SetText( level.vd_gun_ui["locked"] );
 				huds["num"].alpha = 1;
 			}
 			else
 			{
-				huds["label"] SetText( level.vd_repack_offer[ o.tier ] );
+				huds["label"] SetText( level.vd_gun_ui[ "offer" + o.tier ] );
 				huds["num"].alpha = 1;
 			}
 		}
@@ -987,7 +674,7 @@ vd_gun_badge_watch()
 		}
 		else
 		{
-			badge SetText( level.vd_repack_names[ tier ] );
+			badge SetText( level.vd_gun_ui[ "badge" + tier ] );
 			badge.alpha = 1;
 		}
 	}

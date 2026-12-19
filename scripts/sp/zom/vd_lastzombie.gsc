@@ -25,12 +25,45 @@
 
 main()
 {
+	vd_lz_precache();
 	level thread vd_lz_boot();
 }
 
 init()
 {
+	vd_lz_precache();
 	level thread vd_lz_boot();
+}
+
+// HUD text must be precached &"..." strings or BO1 draws nothing.
+vd_lz_precache()
+{
+	if ( is_true( level.vd_lz_precached ) )
+	{
+		return;
+	}
+	level.vd_lz_precached = true;
+	ui = [];
+	ui["label"] = &"LAST ZOMBIE";
+	ui["unit"] = &"m";
+	ui["AHEAD"] = &"AHEAD";
+	ui["AHEAD ABOVE"] = &"AHEAD ABOVE";
+	ui["AHEAD BELOW"] = &"AHEAD BELOW";
+	ui["LEFT"] = &"LEFT";
+	ui["LEFT ABOVE"] = &"LEFT ABOVE";
+	ui["LEFT BELOW"] = &"LEFT BELOW";
+	ui["RIGHT"] = &"RIGHT";
+	ui["RIGHT ABOVE"] = &"RIGHT ABOVE";
+	ui["RIGHT BELOW"] = &"RIGHT BELOW";
+	ui["BEHIND"] = &"BEHIND";
+	ui["BEHIND ABOVE"] = &"BEHIND ABOVE";
+	ui["BEHIND BELOW"] = &"BEHIND BELOW";
+	level.vd_lz_ui = ui;
+	keys = GetArrayKeys( ui );
+	for ( i = 0; i < keys.size; i++ )
+	{
+		PrecacheString( ui[ keys[i] ] );
+	}
 }
 
 vd_lz_boot()
@@ -210,10 +243,10 @@ vd_lz_player_hud( z )
 	self endon( "disconnect" );
 
 	label = self vd_lz_text( -30, "right", ( 0.4, 1, 0.4 ) );
-	label SetText( "LAST ZOMBIE" );
+	label SetText( level.vd_lz_ui["label"] );
 	dist = self vd_lz_text( -24, "left", ( 1, 0.8, 0.2 ) );
 	unit = self vd_lz_text( 18, "left", ( 1, 0.8, 0.2 ) );
-	unit SetText( "m" );
+	unit SetText( level.vd_lz_ui["unit"] );
 	dir = self vd_lz_text( 40, "left", ( 0.9, 0.9, 0.9 ) );
 
 	self thread vd_lz_hud_loop( z, dist, dir );
@@ -248,7 +281,7 @@ vd_lz_hud_loop( z, dist, dir )
 		d = self vd_lz_direction( z.origin );
 		if ( d != last_dir )
 		{
-			dir SetText( d );
+			dir SetText( level.vd_lz_ui[ d ] );
 			last_dir = d;
 		}
 

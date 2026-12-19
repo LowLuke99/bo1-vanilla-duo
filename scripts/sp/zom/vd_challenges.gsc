@@ -14,7 +14,7 @@
 //      BEAT THE CLOCK       finish the round before the timer runs out
 //                           (1.2 s per zombie + 30 s)
 //
-//  Finish it: every player gets vd_chal_xp (30) + the round number in kit XP,
+//  Finish it: every player gets 10 points per reward unit: vd_chal_xp (30) + the round number,
 //  +vd_chal_streak_xp (10) more for every challenge in a row you finished
 //  before it. Fail it: nothing lost but the streak. A player bleeding out
 //  also ends the streak.
@@ -24,8 +24,8 @@
 //    vd_challenges 1|0     on / off (read at map start)
 //    vd_chal_start 10      first round that can have a challenge
 //    vd_chal_every 3       a challenge every N rounds
-//    vd_chal_xp 30         base kit XP reward
-//    vd_chal_streak_xp 10  extra XP per challenge in the streak
+//    vd_chal_xp 30         base reward (x10 points)
+//    vd_chal_streak_xp 10  extra reward per challenge in the streak (x10 points)
 //  Test shortcuts (host console):
 //    vd_chal_next 1        the next round gets a challenge (any round)
 //    vd_chal_status 1      print state
@@ -37,12 +37,37 @@
 
 main()
 {
+	vd_ch_precache();
 	level thread vd_ch_boot();
 }
 
 init()
 {
+	vd_ch_precache();
 	level thread vd_ch_boot();
+}
+
+// HUD text must be precached &"..." strings or BO1 draws nothing.
+vd_ch_precache()
+{
+	if ( is_true( level.vd_ch_precached ) )
+	{
+		return;
+	}
+	level.vd_ch_precached = true;
+	ui = [];
+	ui["headshots"] = &"CHALLENGE: HEADSHOTS ONLY";
+	ui["knife_last"] = &"CHALLENGE: KNIFE THE LAST ZOMBIE";
+	ui["no_box"] = &"CHALLENGE: NO MYSTERY BOX";
+	ui["no_down"] = &"CHALLENGE: NOBODY GOES DOWN";
+	ui["clock"] = &"CHALLENGE: BEAT THE CLOCK";
+	ui["failed"] = &"FAILED";
+	level.vd_ch_ui = ui;
+	keys = GetArrayKeys( ui );
+	for ( i = 0; i < keys.size; i++ )
+	{
+		PrecacheString( ui[ keys[i] ] );
+	}
 }
 
 vd_ch_boot()
@@ -204,7 +229,7 @@ vd_ch_start( id )
 	}
 
 	level notify( "vd_ch_hud" );
-	iprintln( "^5CHALLENGE^7 - " + vd_ch_name( id ) + "  (+" + vd_ch_reward() + " kit XP)" );
+	iprintln( "^5CHALLENGE^7 - " + vd_ch_name( id ) + "  (+" + vd_ch_reward() * 10 + " points)" );
 }
 
 vd_ch_reward()
@@ -257,7 +282,7 @@ vd_ch_finish()
 		{
 			players[i] notify( "vd_bonus_xp", xp );
 		}
-		iprintln( "^5CHALLENGE COMPLETE^7 +" + xp + " kit XP  (streak " + level.vd_ch_streak + ")" );
+		iprintln( "^5CHALLENGE COMPLETE^7 +" + xp * 10 + " points  (streak " + level.vd_ch_streak + ")" );
 	}
 
 	level.vd_ch_id = "";
@@ -401,10 +426,10 @@ vd_ch_hud()
 	for ( i = 0; i < ids.size; i++ )
 	{
 		lines[ ids[i] ] = vd_ch_text( 50, ( 0.5, 0.8, 1 ) );
-		lines[ ids[i] ] SetText( "CHALLENGE: " + vd_ch_name( ids[i] ) );
+		lines[ ids[i] ] SetText( level.vd_ch_ui[ ids[i] ] );
 	}
 	failed = vd_ch_text( 68, ( 1, 0.3, 0.3 ) );
-	failed SetText( "FAILED" );
+	failed SetText( level.vd_ch_ui["failed"] );
 	timer = vd_ch_text( 68, ( 1, 1, 1 ) );
 
 	for ( ;; )

@@ -29,12 +29,29 @@
 
 main()
 {
+	vd_rnd_precache();
 	level thread vd_rnd_boot();
 }
 
 init()
 {
+	vd_rnd_precache();
 	level thread vd_rnd_boot();
+}
+
+// HUD text must be precached &"..." strings or BO1 draws nothing.
+vd_rnd_precache()
+{
+	if ( is_true( level.vd_rnd_precached ) )
+	{
+		return;
+	}
+	level.vd_rnd_precached = true;
+	level.vd_rnd_ui = [];
+	level.vd_rnd_ui["left"] = &"ZOMBIES LEFT";
+	level.vd_rnd_ui["boss"] = &"+ BOSS";
+	PrecacheString( level.vd_rnd_ui["left"] );
+	PrecacheString( level.vd_rnd_ui["boss"] );
 }
 
 vd_rnd_boot()
@@ -297,10 +314,10 @@ vd_rnd_counter()
 	level endon( "end_game" );
 
 	label = vd_rnd_hud( -4, "right", 1.5, ( 0.8, 0.8, 0.8 ) );
-	label SetText( "ZOMBIES LEFT" );
+	label SetText( level.vd_rnd_ui["left"] );
 	value = vd_rnd_hud( 4, "left", 1.5, ( 1, 0.8, 0.2 ) );
 	boss = vd_rnd_hud( 48, "left", 1.5, ( 1, 0.2, 0.2 ) );
-	boss SetText( "+ BOSS" );
+	boss SetText( level.vd_rnd_ui["boss"] );
 
 	while ( !IsDefined( level.flag["begin_spawning"] ) )
 	{

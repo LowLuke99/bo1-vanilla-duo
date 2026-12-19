@@ -1,92 +1,46 @@
 // ============================================================================
 //  VANILLA+ DUO  -  Black Ops 1 Zombies tweaks for Plutonium T5
-//  vd_classes.gsc : 12 starter kits with kit levels and upgrades
+//  vd_classes.gsc : 8 playstyle classes + the round-break upgrade shop
 //
-//  Each player picks a kit when they first spawn. Every kit has a strength,
-//  a drawback and 3 upgrades. Kills earn kit XP; every kit level (2..10)
-//  gives 1 upgrade point. Each upgrade has 3 ranks, so 9 points max out a kit.
+//  v1.1 rebuild. Every class pushes one way of playing: a strength, a
+//  drawback, 3 upgrade tracks (3 tiers each) and a late CAPSTONE. Upgrades
+//  are bought with normal points in the UPGRADE SHOP, which opens by itself
+//  at every round break. What you own is listed top right all game.
 //
-//      TANK       150 health, 10% slower
-//                   Plating +15 health | Iron Hide -5% damage taken |
-//                   Brawler +50% knife damage
-//      SPEEDY     15% faster, takes 10% more damage
-//                   Sprinter +4% speed | Dodge 8% chance to dodge a hit |
-//                   Adrenaline speed burst when hit
-//      MEDIC      Quick Revive + 500 points, deals 10% less damage
-//                   Healing Aura heals teammates near you |
-//                   Rescuer points + zombies ignore you both after a revive |
-//                   Second Wind self-revive charge, refills every 9/6/3 rounds
-//      BANKER     +1000 points, +20% points, loses 10% points when downed
-//                   Interest +10% points | Payday 10 x round at round start |
-//                   Share teammate gets 10% of what you earn
-//      GUNNER     +10% bullet damage, 80 health
-//                   Firepower +8% bullet damage | Deadeye +15% headshot damage |
-//                   Bandolier refills reserve ammo over time
-//      BERSERKER  +50% knife damage, kills heal 5 health, 75 health
-//                   Bloodlust kills heal +6 | Rage +15% damage below half health |
-//                   Rampage knife kills give points + a speed burst
+//      VANGUARD    tank: 175 HP, less damage with zombies close, slow,
+//                  guns weak at long range
+//      MARKSMAN    headshots 1.5x and +20 points, body shots 0.75x
+//      BERSERKER   knife scales with the round, kills heal; guns 0.8x
+//      GUNNER      automatic guns 1.3x + ammo trickle; pistols, shotguns,
+//                  snipers 0.75x
+//      DEMOLITION  explosives 1.5x, no self damage, grenades; bullets 0.8x
+//      MEDIC       Quick Revive + heal aura, self revive; guns 0.85x
+//      BANKER      +1000, 1.2x points; going down costs points; guns 0.9x
+//      SKIRMISHER  1.15x speed, dodge; 90 HP, takes 1.15x damage
 //
-//  GUN KITS (v0.9): MARKSMAN, BREACHER, HEAVY, OPERATOR, DEMOLITION,
-//  GUNSLINGER. Their gun bonuses and kill abilities live in vd_guns.gsc;
-//  this file has their picker text, health, speed and damage taken.
-//  Kit level 10 also unlocks a 3rd gun slot (vd_guns.gsc).
+//  Controls (single buttons only, nothing held together):
+//      class picker (first spawn):  [FIRE] next  [AIM] back  [USE] pick
+//      shop (every round break):    [FIRE] next  [AIM] back  [USE] buy
+//                                   [MELEE] close
+//  Weapons are put away while a menu is open, so nothing fires by accident,
+//  and zombies ignore you.
 //
-//  PRESTIGE (after level 10): kill XP keeps going into prestige levels P1-P5.
-//  Each prestige gives 1 point for the kit's MASTERY upgrade (5 ranks):
-//      Bulwark, Slipstream, Triage, Compound, Overkill, Frenzy
-//
-//  SHOP (in the same menu, any time): spend points on
-//      AMMO      refill the gun in your hands (not wonder weapons)
-//      TRAINING  kit XP (10 + round number)
-//      PERK      a random perk you don't have from this map's machines
-//      INSURANCE your next bleed-out costs no kit XP
-//    Prices go up with the round, and AMMO / TRAINING / PERK also with
-//    every one you already bought.
-//
-//  DUO SYNERGY (both players within vd_synergy_range):
-//      TANK + MEDIC       aura heals the Tank 50% more
-//      SPEEDY + BERSERKER a knife kill by either gives both a speed burst
-//      GUNNER + BANKER    Payday also refills 10% of the Gunner's reserve
-//      TANK + GUNNER      Gunner +5% bullet damage
-//
-//  Balance: stronger kits make the game harder.
-//    * every zombie gets vd_kit_zhp % more health per average kit level
-//      above 1 (prestige levels count as levels: P3 at level 10 = 13), and
-//      vd_prestige_zhp % more per average prestige on top
-//    * the boss (vd_boss.gsc) and bounty (vd_bounty.gsc) scale with the same
-//      average level
-//    * each prestige makes zombie hits on YOU vd_prestige_dmg % harder
-//    * bleeding out (not revived) loses vd_bleed_penalty % of the XP toward
-//      your next level or prestige (and the challenge streak)
-//    * vd_hard 0-3 (vd_elites.gsc): +20% kill XP per step, with tougher
-//      zombies, boss and bounty
-//
-//  Kit picker (first spawn):  [FIRE] next   [AIM] back   [USE] pick
-//  Kit menu: opens by itself at the end of a round when you have points,
-//  or any time with [MELEE] + [USE] together: upgrades, then the shop.
-//                [MELEE] next   [USE] buy
+//  HUD TEXT: BO1 Zombies only draws HUD text that was precached as a
+//  localized string (&"..."). Plain "..." strings in SetText draw nothing,
+//  which is why the old menus were an empty black box. Every HUD string in
+//  this file is a &"..." literal precached in main(). Numbers use SetValue
+//  with a precached .label in front.
 //
 //  Dvars:
-//    vd_classes 1|0        on / off (read at map start)
-//    vd_class_time 45      picker time in seconds (zombies ignore you while picking)
-//    vd_kit_levels 1|0     kit XP + upgrades on / off
-//    vd_kit_xp_scale 1     XP needed per level x this (2 = levels twice as slow)
-//    vd_kit_menu_time 20   upgrade menu closes after this many idle seconds
-//    vd_kit_zhp 1.5        % zombie health per average kit level above 1
-//    vd_tank_speed 0.90    Tank move speed scale
-//    vd_speedy_speed 1.15  Speedy move speed scale
-//    vd_prestige 1|0       prestige after level 10 on / off
-//    vd_prestige_xp 200    XP for P1 (after level 10)
-//    vd_prestige_step 75   each next prestige needs this much more XP
-//    vd_prestige_zhp 2     extra % zombie health per average prestige
-//    vd_prestige_dmg 3     % more damage zombies do to you per prestige
-//    vd_bleed_penalty 50   % of progress lost when you bleed out (0 = off)
-//    vd_shop 1|0           shop in the kit menu on / off
-//    vd_synergy 1|0        duo synergy on / off
-//    vd_synergy_range 600  units between players for synergy
-//  Test shortcuts (host console):
-//    vd_kit_xp 100         give every player 100 kit XP
-//    vd_kit_status 1       print every player's kit, level and upgrades
+//    vd_classes 1|0       on / off (read at map start)
+//    vd_class_time 45     picker seconds
+//    vd_shop_time 20      shop seconds
+//    vd_up_cost 1         upgrade price scale (2 = twice the price)
+//    vd_kit_zhp 1.5       % zombie health per average upgrade level
+//    vd_text_feed 1|0     also print menu text in the kill feed
+//  Host console:
+//    vd_kit_status 1      print every player's class and upgrades
+//    vd_kit_pts 5000      give every player points (testing)
 // ============================================================================
 
 #include maps\_utility;
@@ -95,17 +49,221 @@
 
 main()
 {
+	vd_cls_precache();
 	level thread vd_cls_boot();
 }
 
 init()
 {
+	vd_cls_precache();
 	level thread vd_cls_boot();
 }
 
+// ---------------------------------------------------------------------------
+//  Strings. Must run before the first wait of the level.
+// ---------------------------------------------------------------------------
+
+vd_cls_precache()
+{
+	if ( is_true( level.vd_cls_precached ) )
+	{
+		return;
+	}
+	level.vd_cls_precached = true;
+
+	level.vd_ui = vd_cls_ui_strings();
+	level.vd_classes = vd_cls_build();
+	level.vd_general = vd_cls_general_build();
+
+	keys = GetArrayKeys( level.vd_ui );
+	for ( i = 0; i < keys.size; i++ )
+	{
+		PrecacheString( level.vd_ui[ keys[i] ] );
+	}
+	for ( i = 0; i < level.vd_classes.size; i++ )
+	{
+		c = level.vd_classes[i];
+		PrecacheString( c.name );
+		PrecacheString( c.good );
+		PrecacheString( c.bad );
+		for ( j = 0; j < c.tracks.size; j++ )
+		{
+			PrecacheString( c.tracks[j].text );
+		}
+		PrecacheString( c.cap.text );
+	}
+	for ( i = 0; i < level.vd_general.size; i++ )
+	{
+		PrecacheString( level.vd_general[i].text );
+	}
+}
+
+vd_cls_ui_strings()
+{
+	ui = [];
+	ui["pick_title"] = &"PICK YOUR CLASS";
+	ui["pick_num"] = &"CLASS ";
+	ui["pick_ups"] = &"UPGRADES - buy them in the shop at every round break:";
+	ui["pick_help"] = &"[FIRE] next     [AIM] back     [USE] pick this class";
+	ui["pick_time"] = &"zombies ignore you - seconds left: ";
+	ui["shop_title"] = &"UPGRADE SHOP  -  round break";
+	ui["shop_num"] = &"ITEM ";
+	ui["shop_tier"] = &"YOU OWN TIER ";
+	ui["shop_cost"] = &"COST ";
+	ui["shop_lock"] = &"UNLOCKS AT ROUND ";
+	ui["shop_help"] = &"[FIRE] next   [AIM] back   [USE] buy   [MELEE] close";
+	ui["shop_time"] = &"closes in ";
+	ui["st_max"] = &"MAXED OUT";
+	ui["st_owned"] = &"OWNED";
+	ui["st_poor"] = &"NOT ENOUGH POINTS";
+	ui["st_bought"] = &"BOUGHT!";
+	ui["st_locked"] = &"LOCKED";
+	ui["st_wonder"] = &"Not for wonder weapons";
+	ui["st_noperk"] = &"No perks left on this map";
+	ui["hud_tier"] = &"TIER ";
+	ui["hud_cap"] = &"+ CAPSTONE ACTIVE";
+	ui["hud_shop"] = &"shop opens at every round break";
+	return ui;
+}
+
+// ---------------------------------------------------------------------------
+//  Class data
+// ---------------------------------------------------------------------------
+
+vd_cls_new( list, id, name, plain, good, bad )
+{
+	c = SpawnStruct();
+	c.id = id;
+	c.name = name;
+	c.plain = plain;
+	c.good = good;
+	c.bad = bad;
+	c.tracks = [];
+	list[ list.size ] = c;
+	return list;
+}
+
+vd_cls_track( c, id, plain, text )
+{
+	t = SpawnStruct();
+	t.id = id;
+	t.plain = plain;
+	t.text = text;
+	c.tracks[ c.tracks.size ] = t;
+}
+
+vd_cls_set_cap( c, id, plain, text )
+{
+	t = SpawnStruct();
+	t.id = id;
+	t.plain = plain;
+	t.text = text;
+	c.cap = t;
+}
+
+vd_cls_build()
+{
+	list = [];
+
+	list = vd_cls_new( list, "vanguard", &"VANGUARD", "VANGUARD - tank, fight up close",
+		&"+ 175 HP, and every zombie near you cuts the damage you take",
+		&"- slow (0.9x speed) and guns do 0.75x past 25 metres" );
+	c = list[ list.size - 1 ];
+	vd_cls_track( c, "plating", "PLATING", &"PLATING: +25 max HP per tier" );
+	vd_cls_track( c, "bruiser", "BRUISER", &"BRUISER: +1x knife damage, knife kills heal 10 HP per tier" );
+	vd_cls_track( c, "retaliate", "RETALIATE", &"RETALIATE: getting hit blasts zombies around you" );
+	vd_cls_set_cap( c, "unbreakable", "UNBREAKABLE", &"CAPSTONE - UNBREAKABLE: once a round a killing hit leaves you at 1 HP" );
+
+	list = vd_cls_new( list, "marksman", &"MARKSMAN", "MARKSMAN - aim for the head",
+		&"+ headshots do 1.5x damage and headshot kills pay +20 points",
+		&"- body shots only do 0.75x damage" );
+	c = list[ list.size - 1 ];
+	vd_cls_track( c, "deadeye", "DEADEYE", &"DEADEYE: headshots +0.25x damage per tier" );
+	vd_cls_track( c, "bounty", "BOUNTY", &"BOUNTY: headshot kills +20 more points per tier" );
+	vd_cls_track( c, "collateral", "COLLATERAL", &"COLLATERAL: headshot kills blast the zombies around them" );
+	vd_cls_set_cap( c, "executioner", "EXECUTIONER", &"CAPSTONE - EXECUTIONER: headshots can kill a normal zombie in one hit" );
+
+	list = vd_cls_new( list, "berserker", &"BERSERKER", "BERSERKER - live on the knife",
+		&"+ knife kills in 5 hits on any round, knife kills heal 15 HP",
+		&"- guns do 0.8x damage" );
+	c = list[ list.size - 1 ];
+	vd_cls_track( c, "butcher", "BUTCHER", &"BUTCHER: knife kills in 4, then 3, then 2 hits" );
+	vd_cls_track( c, "bloodlust", "BLOODLUST", &"BLOODLUST: knife kills heal +10 HP and give a speed burst" );
+	vd_cls_track( c, "frenzy", "FRENZY", &"FRENZY: knife kills pay +30 points per tier" );
+	vd_cls_set_cap( c, "cleave", "CLEAVE", &"CAPSTONE - CLEAVE: knife hits also strike every zombie next to you" );
+
+	list = vd_cls_new( list, "gunner", &"GUNNER", "GUNNER - hold the trigger",
+		&"+ automatic guns do 1.3x damage, reserve ammo trickles back",
+		&"- pistols, shotguns, snipers and semi-autos do 0.75x" );
+	c = list[ list.size - 1 ];
+	vd_cls_track( c, "firepower", "FIREPOWER", &"FIREPOWER: automatic guns +0.15x damage per tier" );
+	vd_cls_track( c, "bandolier", "BANDOLIER", &"BANDOLIER: more reserve ammo back every 10 seconds" );
+	vd_cls_track( c, "piercing", "PIERCING", &"PIERCING: +0.2x damage to bosses and elites per tier" );
+	vd_cls_set_cap( c, "bottomless", "BOTTOMLESS", &"CAPSTONE - BOTTOMLESS: every 15th kill refills your magazine" );
+
+	list = vd_cls_new( list, "demolition", &"DEMOLITION", "DEMOLITION - blow it all up",
+		&"+ explosives do 1.5x, your blasts never hurt you, +1 grenade a round",
+		&"- bullets do 0.8x damage" );
+	c = list[ list.size - 1 ];
+	vd_cls_track( c, "blast", "BLAST", &"BLAST: explosives +0.25x damage per tier" );
+	vd_cls_track( c, "supply", "SUPPLY", &"SUPPLY: +1 grenade and launcher ammo every round per tier" );
+	vd_cls_track( c, "chain", "CHAIN", &"CHAIN: explosive kills can explode again" );
+	vd_cls_set_cap( c, "overpressure", "OVERPRESSURE", &"CAPSTONE - OVERPRESSURE: explosives grow +0.03x stronger every round" );
+
+	list = vd_cls_new( list, "medic", &"MEDIC", "MEDIC - keep your partner up",
+		&"+ free Quick Revive and a heal aura around you",
+		&"- your guns do 0.85x damage" );
+	c = list[ list.size - 1 ];
+	vd_cls_track( c, "aura", "AURA", &"AURA: heal aura stronger and wider per tier" );
+	vd_cls_track( c, "rescuer", "RESCUER", &"RESCUER: a revive gives you both points and safe time" );
+	vd_cls_track( c, "secondwind", "SECOND WIND", &"SECOND WIND: self-revive charge every 9, 6, then 3 rounds" );
+	vd_cls_set_cap( c, "lazarus", "LAZARUS", &"CAPSTONE - LAZARUS: once a round your downed partner gets up alone" );
+
+	list = vd_cls_new( list, "banker", &"BANKER", "BANKER - farm the points",
+		&"+ start with +1000 and earn 1.2x points",
+		&"- going down costs a tenth of your points, guns do 0.9x" );
+	c = list[ list.size - 1 ];
+	vd_cls_track( c, "interest", "INTEREST", &"INTEREST: earn +0.1x more points per tier" );
+	vd_cls_track( c, "payday", "PAYDAY", &"PAYDAY: paid 15 x round number per tier at round start" );
+	vd_cls_track( c, "salvage", "SALVAGE", &"SALVAGE: your kills can drop power-ups (2 a round max)" );
+	vd_cls_set_cap( c, "dividends", "DIVIDENDS", &"CAPSTONE - DIVIDENDS: your partner gets a fifth of what you earn" );
+
+	list = vd_cls_new( list, "skirmisher", &"SKIRMISHER", "SKIRMISHER - never stop moving",
+		&"+ 1.15x move speed and you can dodge hits once upgraded",
+		&"- 90 max HP and you take 1.15x damage" );
+	c = list[ list.size - 1 ];
+	vd_cls_track( c, "stride", "STRIDE", &"STRIDE: +0.05x move speed per tier" );
+	vd_cls_track( c, "dodge", "DODGE", &"DODGE: 8 in 100 chance per tier to dodge a hit" );
+	vd_cls_track( c, "adrenaline", "ADRENALINE", &"ADRENALINE: getting hit gives you a speed burst" );
+	vd_cls_set_cap( c, "afterimage", "AFTERIMAGE", &"CAPSTONE - AFTERIMAGE: low on health, zombies lose you for 3 seconds" );
+
+	return list;
+}
+
+vd_cls_general_build()
+{
+	g = [];
+	g[0] = SpawnStruct();
+	g[0].id = "ammo";
+	g[0].plain = "AMMO REFILL";
+	g[0].text = &"AMMO: refill the gun in your hands";
+	g[1] = SpawnStruct();
+	g[1].id = "perk";
+	g[1].plain = "RANDOM PERK";
+	g[1].text = &"PERK: a random perk you do not have yet";
+	g[2] = SpawnStruct();
+	g[2].id = "slot";
+	g[2].plain = "3RD GUN SLOT";
+	g[2].text = &"3RD GUN SLOT: carry 3 guns for the rest of the game";
+	return g;
+}
+
+// ---------------------------------------------------------------------------
+//  Boot
+// ---------------------------------------------------------------------------
+
 vd_cls_boot()
 {
-	// Plutonium may call both main() and init(); run once.
 	if ( is_true( level.vd_cls_booted ) )
 	{
 		return;
@@ -119,73 +277,31 @@ vd_cls_boot()
 
 	vd_cls_dvar_default( "vd_classes", "1" );
 	vd_cls_dvar_default( "vd_class_time", "45" );
-	vd_cls_dvar_default( "vd_kit_levels", "1" );
-	vd_cls_dvar_default( "vd_kit_xp_scale", "1" );
-	vd_cls_dvar_default( "vd_kit_menu_time", "20" );
+	vd_cls_dvar_default( "vd_shop_time", "20" );
+	vd_cls_dvar_default( "vd_up_cost", "1" );
 	vd_cls_dvar_default( "vd_kit_zhp", "1.5" );
-	vd_cls_dvar_default( "vd_tank_speed", "0.90" );
-	vd_cls_dvar_default( "vd_speedy_speed", "1.15" );
-	vd_cls_dvar_default( "vd_prestige", "1" );
-	vd_cls_dvar_default( "vd_prestige_xp", "200" );
-	vd_cls_dvar_default( "vd_prestige_step", "75" );
-	vd_cls_dvar_default( "vd_prestige_zhp", "2" );
-	vd_cls_dvar_default( "vd_prestige_dmg", "3" );
-	vd_cls_dvar_default( "vd_bleed_penalty", "50" );
-	vd_cls_dvar_default( "vd_shop", "1" );
-	vd_cls_dvar_default( "vd_synergy", "1" );
-	vd_cls_dvar_default( "vd_synergy_range", "600" );
-	vd_cls_dvar_default( "vd_hard", "0" );
-	SetDvar( "vd_kit_xp", "" );
+	vd_cls_dvar_default( "vd_text_feed", "1" );
 	SetDvar( "vd_kit_status", "" );
+	SetDvar( "vd_kit_pts", "" );
 
 	if ( GetDvarInt( "vd_classes" ) != 1 )
 	{
 		return;
 	}
 
-	level.vd_classes = vd_cls_build();
-	level.vd_shop_items = vd_cls_shop_build();
-	level.vd_kit_max_level = 10;
-	level.vd_kit_avg_level = 1;	// level + prestige, averaged over players
-	level.vd_kit_avg_prestige = 0;
-	level.vd_prestige_max = 5;
-	level.vd_syn_announced = [];
-
-	// Total XP (kills) needed to reach level index+1.
-	level.vd_kit_xp_table = [];
-	steps = array( 0, 20, 50, 100, 170, 260, 380, 530, 720, 950 );
-	scale = GetDvarFloat( "vd_kit_xp_scale" );
-	if ( scale < 0.1 )
-	{
-		scale = 0.1;
-	}
-	for ( i = 0; i < steps.size; i++ )
-	{
-		level.vd_kit_xp_table[i] = int( steps[i] * scale );
-	}
-
-	// Total XP past level 10 needed to reach prestige i.
-	level.vd_prestige_table = [];
-	level.vd_prestige_table[0] = 0;
-	first = GetDvarInt( "vd_prestige_xp" );
-	if ( first < 10 )
-	{
-		first = 10;
-	}
-	step = GetDvarInt( "vd_prestige_step" );
-	if ( step < 0 )
-	{
-		step = 0;
-	}
-	for ( i = 1; i <= level.vd_prestige_max; i++ )
-	{
-		level.vd_prestige_table[i] = level.vd_prestige_table[ i - 1 ] + int( ( first + step * ( i - 1 ) ) * scale );
-	}
+	level.vd_kit_avg_level = 1;	// read by vd_boss / vd_bounty for HP scaling
+	level.vd_tier_costs = array( 1000, 2500, 5000 );
+	level.vd_tier_rounds = array( 1, 8, 15 );
+	level.vd_cap_cost = 9000;
+	level.vd_cap_round = 20;
+	level.vd_cls_types = [];
+	level.vd_salvage_round = 0;
+	level.vd_salvage_count = 0;
 
 	level thread vd_cls_on_connect();
 	level thread vd_cls_damage_hook();
 	level thread vd_cls_round_watch();
-	level thread vd_cls_boss_watch();
+	level thread vd_cls_shop_watch();
 	level thread vd_cls_shortcut_watch();
 
 	players = get_players();
@@ -202,188 +318,6 @@ vd_cls_dvar_default( name, value )
 		SetDvar( name, value );
 	}
 }
-
-vd_cls_levels_on()
-{
-	return GetDvarInt( "vd_kit_levels" ) == 1;
-}
-
-vd_cls_prestige_on()
-{
-	return vd_cls_levels_on() && GetDvarInt( "vd_prestige" ) == 1;
-}
-
-vd_cls_shop_on()
-{
-	return GetDvarInt( "vd_shop" ) == 1;
-}
-
-vd_cls_synergy_on()
-{
-	return GetDvarInt( "vd_synergy" ) == 1;
-}
-
-// Difficulty dial (vd_elites.gsc), 0 to 3.
-vd_cls_hard()
-{
-	return vd_cls_clamp( GetDvarInt( "vd_hard" ), 0, 3 );
-}
-
-// ---------------------------------------------------------------------------
-//  Kit table
-// ---------------------------------------------------------------------------
-
-// Arrays are copied when passed, so the caller appends the returned struct.
-// good / bad are the two lines the picker shows.
-vd_cls_add( list, id, name, good, bad, ups )
-{
-	c = SpawnStruct();
-	c.id = id;
-	c.name = name;
-	c.good = good;
-	c.bad = bad;
-	c.ups = ups;
-	c.gun = "";
-	c.stats = [];
-	return c;
-}
-
-// Kit upgrade: 3 ranks, paid with kit points (levels 2-10).
-vd_cls_stat( c, id, name, desc )
-{
-	s = SpawnStruct();
-	s.id = id;
-	s.name = name;
-	s.desc = desc;
-	s.max = 3;
-	s.pool = "kit";
-	c.stats[ c.stats.size ] = s;
-}
-
-// Mastery: 5 ranks, paid with prestige points, shown from P1.
-vd_cls_mastery( c, id, name, desc )
-{
-	vd_cls_stat( c, id, name, desc );
-	s = c.stats[ c.stats.size - 1 ];
-	s.max = 5;
-	s.pool = "pres";
-}
-
-vd_cls_build()
-{
-	list = [];
-
-	c = vd_cls_add( list, "tank", "TANK", "Tough: 150 health", "Moves 10% slower", "Upgrades: more health, take less damage, harder knife" );
-	list[ list.size ] = c;
-	vd_cls_stat( c, "plating", "PLATING", "+15 max health per rank" );
-	vd_cls_stat( c, "ironhide", "IRON HIDE", "-5% damage taken per rank" );
-	vd_cls_stat( c, "brawler", "BRAWLER", "+50% knife damage per rank" );
-	vd_cls_mastery( c, "bulwark", "BULWARK", "Mastery: +10 max health per rank" );
-
-	c = vd_cls_add( list, "speedy", "SPEEDY", "Fast: moves 15% faster", "Takes 10% more damage", "Upgrades: even faster, dodge hits, speed burst when hit" );
-	list[ list.size ] = c;
-	vd_cls_stat( c, "sprinter", "SPRINTER", "+4% move speed per rank" );
-	vd_cls_stat( c, "dodge", "DODGE", "8% chance per rank to dodge a zombie hit" );
-	vd_cls_stat( c, "adrenaline", "ADRENALINE", "Speed burst when hit, longer per rank" );
-	vd_cls_mastery( c, "slipstream", "SLIPSTREAM", "Mastery: +2% move speed per rank" );
-
-	c = vd_cls_add( list, "medic", "MEDIC", "Free Quick Revive, heals your partner", "Does 10% less damage", "Upgrades: heal your partner, revive bonus, self-revive" );
-	list[ list.size ] = c;
-	vd_cls_stat( c, "aura", "HEALING AURA", "Heals teammates near you, more per rank" );
-	vd_cls_stat( c, "rescuer", "RESCUER", "Revive: +150 pts per rank, zombies ignore you both" );
-	vd_cls_stat( c, "secondwind", "SECOND WIND", "Self-revive charge, refills every 9 / 6 / 3 rounds" );
-	vd_cls_mastery( c, "triage", "TRIAGE", "Mastery: aura +50 range per rank, +1 hp/s at ranks 2 and 4" );
-
-	c = vd_cls_add( list, "banker", "BANKER", "Rich: +1000 points, +20% on all points", "Loses 10% of points when downed", "Upgrades: more points, pay each round, share with partner" );
-	list[ list.size ] = c;
-	vd_cls_stat( c, "interest", "INTEREST", "+10% points per rank" );
-	vd_cls_stat( c, "payday", "PAYDAY", "Round start: +10 x round number per rank" );
-	vd_cls_stat( c, "share", "SHARE", "Teammates get 10% per rank of what you earn" );
-	vd_cls_mastery( c, "compound", "COMPOUND", "Mastery: +5% points per rank" );
-
-	c = vd_cls_add( list, "gunner", "GUNNER", "Guns do 10% more damage", "Only 80 health", "Upgrades: more damage, headshot bonus, ammo refill" );
-	list[ list.size ] = c;
-	vd_cls_stat( c, "firepower", "FIREPOWER", "+8% bullet damage per rank" );
-	vd_cls_stat( c, "deadeye", "DEADEYE", "+15% headshot damage per rank" );
-	vd_cls_stat( c, "bandolier", "BANDOLIER", "Refills reserve ammo over time, more per rank" );
-	vd_cls_mastery( c, "overkill", "OVERKILL", "Mastery: +4% bullet damage per rank" );
-
-	c = vd_cls_add( list, "berserker", "BERSERKER", "Knife +50%, every kill heals you", "Only 75 health", "Upgrades: more healing, rage at low health, knife bonus" );
-	list[ list.size ] = c;
-	vd_cls_stat( c, "bloodlust", "BLOODLUST", "Kills heal +6 health per rank" );
-	vd_cls_stat( c, "rage", "RAGE", "+15% damage per rank below half health" );
-	vd_cls_stat( c, "rampage", "RAMPAGE", "Knife kills: +40 pts per rank and a speed burst" );
-	vd_cls_mastery( c, "frenzy", "FRENZY", "Mastery: +10% knife damage, kills heal +2 per rank" );
-
-	// Gun kits: bonuses and abilities in vd_guns.gsc.
-	c = vd_cls_add( list, "marksman", "MARKSMAN", "Semi-auto rifles and snipers +40% damage", "Full-auto guns do 15% less damage", "Upgrades: more damage, headshot points, headshot blasts" );
-	c.gun = "Best with: M14, FAL, Garand, Kar98k, L96A1, Dragunov";
-	list[ list.size ] = c;
-	vd_cls_stat( c, "steady", "STEADY", "+15% semi-auto and sniper damage per rank" );
-	vd_cls_stat( c, "headhunter", "HEADHUNTER", "Semi-auto headshot kills: +30 points per rank" );
-	vd_cls_stat( c, "concussion", "CONCUSSION", "Semi-auto headshot kills blast zombies nearby" );
-	vd_cls_mastery( c, "deadly", "DEADLY", "Mastery: +8% semi-auto and sniper damage per rank" );
-
-	c = vd_cls_add( list, "breacher", "BREACHER", "Shotguns +40% damage", "Other guns do 10% less damage", "Upgrades: more damage, kills reload shells, kills blast" );
-	c.gun = "Best with: Olympia, Stakeout, SPAS-12, HS10, KS-23";
-	list[ list.size ] = c;
-	vd_cls_stat( c, "buckshot", "BUCKSHOT", "+15% shotgun damage per rank" );
-	vd_cls_stat( c, "shellsaver", "SHELL SAVER", "Shotgun kills put 1 shell per rank back in the gun" );
-	vd_cls_stat( c, "knockdown", "KNOCKDOWN", "Shotgun kills blast zombies nearby" );
-	vd_cls_mastery( c, "pointblank", "POINT BLANK", "Mastery: +8% shotgun damage per rank" );
-
-	c = vd_cls_add( list, "heavy", "HEAVY", "Machine guns +35%, take 10% less damage holding one", "Moves 5% slower", "Upgrades: more damage, ammo refill, take even less damage" );
-	c.gun = "Best with: RPK, HK21, M60, Stoner63 (Mystery Box)";
-	list[ list.size ] = c;
-	vd_cls_stat( c, "suppression", "SUPPRESSION", "+12% machine gun damage per rank" );
-	vd_cls_stat( c, "beltfed", "BELT FED", "Held machine gun refills 5% reserve per rank every 10 s" );
-	vd_cls_stat( c, "standfirm", "STAND FIRM", "-6% damage taken per rank holding a machine gun" );
-	vd_cls_mastery( c, "hailstorm", "HAILSTORM", "Mastery: +6% machine gun damage per rank" );
-
-	c = vd_cls_add( list, "operator", "OPERATOR", "SMGs +30% damage, 8% faster holding one", "Only 90 health", "Upgrades: more damage, kills refill the clip, more speed" );
-	c.gun = "Best with: MP5K, AK74u, MPL, PM63, Spectre";
-	list[ list.size ] = c;
-	vd_cls_stat( c, "rapid", "RAPID", "+10% SMG damage per rank" );
-	vd_cls_stat( c, "scavenge", "SCAVENGE", "SMG kills: 8% chance per rank to refill the clip" );
-	vd_cls_stat( c, "hustle", "HUSTLE", "+3% move speed per rank holding an SMG" );
-	vd_cls_mastery( c, "tempo", "TEMPO", "Mastery: +6% SMG damage per rank" );
-
-	c = vd_cls_add( list, "demolition", "DEMOLITION", "Explosives +40%, your own blasts never hurt you", "Bullets do 10% less damage", "Upgrades: bigger blasts, free grenades, chain explosions" );
-	c.gun = "Best with: grenades, China Lake, M72 LAW, M1911 upgraded";
-	list[ list.size ] = c;
-	vd_cls_stat( c, "blast", "BLAST", "+15% explosive damage per rank" );
-	vd_cls_stat( c, "supply", "SUPPLY", "Round start: grenades refilled, launchers +10% ammo per rank" );
-	vd_cls_stat( c, "chain", "CHAIN REACTION", "Explosive kills: 10% chance per rank to explode again" );
-	vd_cls_mastery( c, "shockwave", "SHOCKWAVE", "Mastery: +8% explosive damage per rank" );
-
-	c = vd_cls_add( list, "gunslinger", "GUNSLINGER", "Pistols +60% damage", "Other guns do 10% less damage", "Upgrades: more damage, headshot ricochet, downed damage" );
-	c.gun = "Best with: M1911, Python, CZ75, Mustang & Sally";
-	list[ list.size ] = c;
-	vd_cls_stat( c, "quickdraw", "QUICKDRAW", "+20% pistol damage per rank" );
-	vd_cls_stat( c, "trickshot", "TRICK SHOT", "Pistol headshot kills hit the nearest zombie too" );
-	vd_cls_stat( c, "laststand", "LAST STAND", "+40% damage per rank while you are downed" );
-	vd_cls_mastery( c, "highnoon", "HIGH NOON", "Mastery: +10% pistol damage per rank" );
-
-	return list;
-}
-
-vd_cls_rank( id )
-{
-	if ( !IsDefined( self.vd_rank ) || !IsDefined( self.vd_rank[ id ] ) )
-	{
-		return 0;
-	}
-	return self.vd_rank[ id ];
-}
-
-vd_cls_is( id )
-{
-	return IsDefined( self.vd_class ) && self.vd_class == id;
-}
-
-// ---------------------------------------------------------------------------
-//  Per player
-// ---------------------------------------------------------------------------
 
 vd_cls_on_connect()
 {
@@ -403,115 +337,42 @@ vd_cls_player_init()
 	}
 	self.vd_cls_started = true;
 
-	// flag_wait errors if the flag does not exist yet.
 	while ( !IsDefined( level.flag ) || !IsDefined( level.flag["begin_spawning"] ) )
 	{
 		wait 0.5;
 	}
 	flag_wait( "begin_spawning" );
-
-	// Mid-game joiners spectate until the next round.
 	while ( self.sessionstate != "playing" )
 	{
 		wait 0.5;
 	}
 	wait 1;
 
-	index = self vd_cls_menu();
+	index = self vd_cls_picker();
 	self vd_cls_apply( level.vd_classes[ index ] );
 }
 
-vd_cls_apply( c )
+// ---------------------------------------------------------------------------
+//  Small helpers
+// ---------------------------------------------------------------------------
+
+vd_cls_rank( id )
 {
-	self endon( "disconnect" );
-
-	// Downed while picking: wait until revived (or respawned next round).
-	while ( self.sessionstate != "playing" || self maps\_laststand::player_is_in_laststand() )
+	if ( !IsDefined( self.vd_rank ) || !IsDefined( self.vd_rank[ id ] ) )
 	{
-		wait 0.5;
+		return 0;
 	}
+	return self.vd_rank[ id ];
+}
 
-	self.vd_kit = c;
-	self.vd_class = c.id;
-	self.vd_rank = [];
-	for ( i = 0; i < c.stats.size; i++ )
-	{
-		self.vd_rank[ c.stats[i].id ] = 0;
-	}
-	self.vd_level = 1;
-	self.vd_xp = 0;
-	self.vd_kit_points = 0;
-	self.vd_prestige = 0;
-	self.vd_pres_points = 0;
-	self.vd_xp_carry = 0;
-	self.vd_insured = false;
-	if ( !IsDefined( self.vd_shop_buys ) )
-	{
-		self.vd_shop_buys = [];
-	}
-	self.vd_burst_until = 0;
-	self.vd_burst_mult = 1;
-	self.vd_sw_charges = 0;
-	self.vd_sw_rounds = 0;
-	self.vd_score_last = self.score;
+vd_cls_is( id )
+{
+	return IsDefined( self.vd_class ) && self.vd_class == id;
+}
 
-	// Rounds skipped by vd_rounds.gsc count as kills already made.
-	if ( IsDefined( level.vd_skipped_rounds ) && level.vd_skipped_rounds > 0 )
-	{
-		self.vd_xp = level.vd_skipped_rounds * 8;
-	}
-
-	switch ( c.id )
-	{
-		case "medic":
-			if ( self vd_cls_give_revive() )
-			{
-				self vd_cls_give_points( 500 );
-			}
-			else
-			{
-				self vd_cls_give_points( 1000 );
-			}
-			self thread vd_cls_aura_watch();
-			self thread vd_cls_second_wind_watch();
-			break;
-
-		case "banker":
-			self vd_cls_give_points( 1000 );
-			self thread vd_cls_banker_watch();
-			self thread vd_cls_banker_tax_watch();
-			break;
-
-		case "gunner":
-			self thread vd_cls_bandolier_watch();
-			break;
-
-		case "berserker":
-			self thread vd_cls_rampage_watch();
-			break;
-	}
-
-	self.overridePlayerDamage = ::vd_cls_player_damage;
-	self thread vd_cls_health_watch();
-	self thread vd_cls_speed_watch();
-	self thread vd_cls_kill_watch();
-	self thread vd_cls_revive_watch();
-	self thread vd_cls_hud();
-
-	if ( vd_cls_levels_on() )
-	{
-		self vd_cls_add_xp( 0 );
-		self thread vd_cls_menu_hotkey();
-		self thread vd_cls_bonus_xp_watch();
-		self thread vd_cls_bleed_watch();
-	}
-	if ( vd_cls_synergy_on() )
-	{
-		self thread vd_cls_syn_knife_watch();
-		level thread vd_cls_syn_announce();
-	}
-
-	self iPrintLn( "^3" + c.name + "^7 - " + c.good );
+vd_cls_has_cap()
+{
+	return is_true( self.vd_cap_owned );
 }
 
 vd_cls_clamp( value, low, high )
@@ -527,29 +388,20 @@ vd_cls_clamp( value, low, high )
 	return value;
 }
 
-// Only on maps with a Quick Revive machine: the perk icon is precached there.
-vd_cls_give_revive()
+vd_cls_playing()
 {
-	perk = "specialty_quickrevive";
-	if ( self HasPerk( perk ) )
-	{
-		return true;
-	}
-
-	machines = GetEntArray( "zombie_vending", "targetname" );
-	for ( i = 0; i < machines.size; i++ )
-	{
-		if ( IsDefined( machines[i].script_noteworthy ) && machines[i].script_noteworthy == perk )
-		{
-			self maps\_zombiemode_perks::give_perk( perk, false );
-			return true;
-		}
-	}
-	return false;
+	return self.sessionstate == "playing" && !self maps\_laststand::player_is_in_laststand();
 }
 
-// Points paid by this script. Rounded down to 10 like stock points, and kept
-// out of the Banker's "earned" count so bonuses never pay bonuses.
+vd_cls_feed( text )
+{
+	if ( GetDvarInt( "vd_text_feed" ) == 1 )
+	{
+		self iPrintLn( text );
+	}
+}
+
+// Points paid by this script, kept out of the Banker's "earned" count.
 vd_cls_give_points( amount )
 {
 	amount = int( amount / 10 ) * 10;
@@ -562,11 +414,6 @@ vd_cls_give_points( amount )
 	{
 		self.vd_score_last += amount;
 	}
-}
-
-vd_cls_playing()
-{
-	return self.sessionstate == "playing" && !self maps\_laststand::player_is_in_laststand();
 }
 
 vd_cls_heal( amount )
@@ -586,68 +433,305 @@ vd_cls_heal( amount )
 	}
 }
 
-// ---------------------------------------------------------------------------
-//  Kit XP and levels
-// ---------------------------------------------------------------------------
-
-vd_cls_add_xp( amount )
+vd_cls_ignore_for( seconds )
 {
-	if ( !vd_cls_levels_on() || !IsDefined( self.vd_kit ) )
+	self endon( "disconnect" );
+	self notify( "vd_ignore_for" );
+	self endon( "vd_ignore_for" );
+	self.ignoreme = true;
+	wait seconds;
+	if ( !self maps\_laststand::player_is_in_laststand() && !is_true( self.vd_menu_open ) )
+	{
+		self.ignoreme = false;
+	}
+}
+
+vd_cls_burst( mult, seconds )
+{
+	until = GetTime() + int( seconds * 1000 );
+	if ( until > self.vd_burst_until )
+	{
+		self.vd_burst_until = until;
+	}
+	if ( mult > self.vd_burst_mult || GetTime() >= self.vd_burst_until )
+	{
+		self.vd_burst_mult = mult;
+	}
+}
+
+// Another playing player near self, or undefined.
+vd_cls_partner_near( range )
+{
+	players = get_players();
+	for ( i = 0; i < players.size; i++ )
+	{
+		p = players[i];
+		if ( p != self && p vd_cls_playing() && DistanceSquared( p.origin, self.origin ) < range * range )
+		{
+			return p;
+		}
+	}
+	return undefined;
+}
+
+vd_cls_zombies()
+{
+	return GetAiSpeciesArray( "axis", "all" );
+}
+
+// Bosses, bounty, elites, splitters, golden zombie.
+vd_cls_special( z )
+{
+	return is_true( z.vd_is_boss ) || is_true( z.vd_is_bounty ) || is_true( z.vd_elite ) || is_true( z.vd_split ) || is_true( z.vd_gold );
+}
+
+vd_cls_explosive_mod( mod )
+{
+	return mod == "MOD_GRENADE" || mod == "MOD_GRENADE_SPLASH" || mod == "MOD_PROJECTILE" || mod == "MOD_PROJECTILE_SPLASH" || mod == "MOD_EXPLOSIVE";
+}
+
+vd_cls_bullet_mod( mod )
+{
+	return mod == "MOD_PISTOL_BULLET" || mod == "MOD_RIFLE_BULLET";
+}
+
+// Damages every live zombie within radius. Our own blasts skip every class
+// and gun bonus (vd_blasting) and never hurt players.
+vd_cls_blast( origin, radius, amount )
+{
+	amount = int( amount );
+	if ( amount < 1 )
 	{
 		return;
 	}
-	self.vd_xp += amount;
-
-	gained = 0;
-	while ( self.vd_level < level.vd_kit_max_level && self.vd_xp >= level.vd_kit_xp_table[ self.vd_level ] )
+	zombies = vd_cls_zombies();
+	self.vd_blasting = true;
+	for ( i = 0; i < zombies.size; i++ )
 	{
-		self.vd_level++;
-		self.vd_kit_points++;
-		gained++;
-	}
-
-	pres_gained = 0;
-	if ( vd_cls_prestige_on() && self.vd_level >= level.vd_kit_max_level )
-	{
-		over = self.vd_xp - level.vd_kit_xp_table[ level.vd_kit_max_level - 1 ];
-		while ( self.vd_prestige < level.vd_prestige_max && over >= level.vd_prestige_table[ self.vd_prestige + 1 ] )
+		z = zombies[i];
+		if ( IsDefined( z ) && IsAlive( z ) && DistanceSquared( z.origin, origin ) < radius * radius )
 		{
-			self.vd_prestige++;
-			self.vd_pres_points++;
-			pres_gained++;
+			z DoDamage( amount, z.origin, self );
 		}
 	}
-
-	// The HUD shows UPGRADE READY; just a sound here.
-	if ( gained > 0 || pres_gained > 0 )
-	{
-		self playlocalsound( "zmb_cha_ching" );
-	}
-	if ( gained > 0 || pres_gained > 0 )
-	{
-		vd_cls_update_avg_level();
-	}
-	self notify( "vd_kit_hud" );
+	self.vd_blasting = false;
 }
 
-// XP at the start of the current level or prestige step. Bleeding out never
-// drops you below it.
-vd_cls_xp_floor()
+// ---------------------------------------------------------------------------
+//  Weapon types: none, melee, wonder, sniper, shotgun, pistol, smg, lmg,
+//  explosive, rifle (same rules as vd_guns.gsc)
+// ---------------------------------------------------------------------------
+
+vd_cls_gun_type( w )
 {
-	if ( self.vd_level < level.vd_kit_max_level )
+	if ( !IsDefined( w ) || w == "" || w == "none" )
 	{
-		return level.vd_kit_xp_table[ self.vd_level - 1 ];
+		return "none";
 	}
-	return level.vd_kit_xp_table[ level.vd_kit_max_level - 1 ] + level.vd_prestige_table[ self.vd_prestige ];
+	if ( !IsDefined( level.vd_cls_types[ w ] ) )
+	{
+		level.vd_cls_types[ w ] = vd_cls_gun_type_calc( w );
+	}
+	return level.vd_cls_types[ w ];
 }
 
-vd_cls_total_points()
+vd_cls_gun_type_calc( w )
 {
-	return self.vd_kit_points + self.vd_pres_points;
+	if ( vd_cls_is_wonder( w ) )
+	{
+		return "wonder";
+	}
+	if ( IsSubStr( w, "knife" ) || IsSubStr( w, "bowie" ) || IsSubStr( w, "sickle" ) )
+	{
+		return "melee";
+	}
+	snipers = array( "l96a1", "psg1", "dragunov", "wa2000", "ptrs41", "_scoped" );
+	for ( i = 0; i < snipers.size; i++ )
+	{
+		if ( IsSubStr( w, snipers[i] ) )
+		{
+			return "sniper";
+		}
+	}
+	if ( IsSubStr( w, "china_lake" ) || IsSubStr( w, "m72_law" ) || IsSubStr( w, "_gl_" ) )
+	{
+		return "explosive";
+	}
+	switch ( WeaponClass( w ) )
+	{
+		case "spread":
+			return "shotgun";
+		case "pistol":
+			return "pistol";
+		case "smg":
+			return "smg";
+		case "mg":
+			return "lmg";
+		case "rocketlauncher":
+		case "grenade":
+			return "explosive";
+	}
+	return "rifle";
 }
 
-// Bonus XP from other scripts: elites, challenges (vd_elites, vd_challenges).
-vd_cls_bonus_xp_watch()
+vd_cls_is_wonder( w )
+{
+	wonders = array( "ray_gun", "thundergun", "tesla", "freezegun", "microwavegun", "shrink_ray", "humangun", "sniper_explosive", "black_hole", "quantum_bomb", "nesting_doll", "cymbal_monkey" );
+	for ( i = 0; i < wonders.size; i++ )
+	{
+		if ( IsSubStr( w, wonders[i] ) )
+		{
+			return true;
+		}
+	}
+	if ( IsDefined( level.limited_weapons ) )
+	{
+		keys = GetArrayKeys( level.limited_weapons );
+		for ( i = 0; i < keys.size; i++ )
+		{
+			if ( IsSubStr( w, keys[i] ) )
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+vd_cls_is_auto( w, type )
+{
+	if ( type == "smg" || type == "lmg" )
+	{
+		return true;
+	}
+	return type == "rifle" && !WeaponIsSemiAuto( w );
+}
+
+// ---------------------------------------------------------------------------
+//  Applying a class
+// ---------------------------------------------------------------------------
+
+vd_cls_apply( c )
+{
+	self endon( "disconnect" );
+	while ( self.sessionstate != "playing" || self maps\_laststand::player_is_in_laststand() )
+	{
+		wait 0.5;
+	}
+
+	self.vd_kit = c;
+	self.vd_class = c.id;
+	self.vd_rank = [];
+	for ( i = 0; i < c.tracks.size; i++ )
+	{
+		self.vd_rank[ c.tracks[i].id ] = 0;
+	}
+	self.vd_cap_owned = false;
+	self.vd_burst_until = 0;
+	self.vd_burst_mult = 1;
+	self.vd_sw_charges = 0;
+	self.vd_sw_rounds = 0;
+	self.vd_kills = 0;
+	self.vd_perk_buys = 0;
+	self.vd_score_last = self.score;
+
+	switch ( c.id )
+	{
+		case "medic":
+			if ( self vd_cls_give_revive() )
+			{
+				self vd_cls_give_points( 500 );
+			}
+			else
+			{
+				self vd_cls_give_points( 1000 );
+			}
+			self thread vd_cls_aura_watch();
+			self thread vd_cls_second_wind_watch();
+			break;
+		case "banker":
+			self vd_cls_give_points( 1000 );
+			self thread vd_cls_banker_watch();
+			self thread vd_cls_banker_tax_watch();
+			break;
+		case "gunner":
+			self thread vd_cls_bandolier_watch();
+			break;
+	}
+
+	self.overridePlayerDamage = ::vd_cls_player_damage;
+	self thread vd_cls_health_watch();
+	self thread vd_cls_speed_watch();
+	self thread vd_cls_revive_watch();
+	self thread vd_cls_lazarus_watch();
+	self thread vd_cls_bonus_watch();
+	self thread vd_cls_hud();
+	vd_cls_update_avg();
+
+	self iPrintLnBold( "^3" + c.plain );
+}
+
+// Only on maps with a Quick Revive machine: the perk icon is precached there.
+vd_cls_give_revive()
+{
+	perk = "specialty_quickrevive";
+	if ( self HasPerk( perk ) )
+	{
+		return true;
+	}
+	machines = GetEntArray( "zombie_vending", "targetname" );
+	for ( i = 0; i < machines.size; i++ )
+	{
+		if ( IsDefined( machines[i].script_noteworthy ) && machines[i].script_noteworthy == perk )
+		{
+			self maps\_zombiemode_perks::give_perk( perk, false );
+			return true;
+		}
+	}
+	return false;
+}
+
+vd_cls_tiers_owned()
+{
+	total = 0;
+	if ( !IsDefined( self.vd_kit ) )
+	{
+		return 0;
+	}
+	for ( i = 0; i < self.vd_kit.tracks.size; i++ )
+	{
+		total += self vd_cls_rank( self.vd_kit.tracks[i].id );
+	}
+	if ( self vd_cls_has_cap() )
+	{
+		total += 2;
+	}
+	return total;
+}
+
+// Boss / bounty HP scale with how upgraded the team is (1 = nothing bought).
+vd_cls_update_avg()
+{
+	total = 0;
+	count = 0;
+	players = get_players();
+	for ( i = 0; i < players.size; i++ )
+	{
+		if ( IsDefined( players[i].vd_kit ) )
+		{
+			total += players[i] vd_cls_tiers_owned();
+			count++;
+		}
+	}
+	if ( count > 0 )
+	{
+		level.vd_kit_avg_level = 1 + total / count / 2.0;
+	}
+}
+
+// Bonus rewards from vd_elites / vd_challenges arrive as "vd_bonus_xp";
+// with no XP any more they pay 10 points each.
+vd_cls_bonus_watch()
 {
 	self endon( "disconnect" );
 	for ( ;; )
@@ -655,242 +739,133 @@ vd_cls_bonus_xp_watch()
 		self waittill( "vd_bonus_xp", amount );
 		if ( IsDefined( amount ) && amount > 0 )
 		{
-			self vd_cls_add_xp( amount );
-		}
-	}
-}
-
-// Bled out (not revived): lose part of the progress toward the next level.
-vd_cls_bleed_watch()
-{
-	self endon( "disconnect" );
-	for ( ;; )
-	{
-		self waittill( "bled_out" );
-		if ( is_true( self.vd_insured ) )
-		{
-			self.vd_insured = false;
-			self iPrintLn( "^3INSURANCE^7 used - no kit XP lost" );
-			continue;
-		}
-		pct = vd_cls_clamp( GetDvarInt( "vd_bleed_penalty" ), 0, 100 );
-		if ( pct <= 0 )
-		{
-			continue;
-		}
-		progress = self.vd_xp - self vd_cls_xp_floor();
-		lose = int( progress * pct / 100 );
-		if ( lose > 0 )
-		{
-			self.vd_xp -= lose;
-			self iPrintLn( "^1BLED OUT^7 - lost " + lose + " kit XP" );
-			self notify( "vd_kit_hud" );
-		}
-	}
-}
-
-vd_cls_update_avg_level()
-{
-	total = 0;
-	pres = 0;
-	count = 0;
-	players = get_players();
-	for ( i = 0; i < players.size; i++ )
-	{
-		if ( IsDefined( players[i].vd_level ) )
-		{
-			total += players[i].vd_level + players[i].vd_prestige;
-			pres += players[i].vd_prestige;
-			count++;
-		}
-	}
-	if ( count > 0 )
-	{
-		level.vd_kit_avg_level = total / count;
-		level.vd_kit_avg_prestige = pres / count;
-	}
-}
-
-vd_cls_xp_to_next()
-{
-	if ( self.vd_level < level.vd_kit_max_level )
-	{
-		target = level.vd_kit_xp_table[ self.vd_level ];
-	}
-	else if ( vd_cls_prestige_on() && self.vd_prestige < level.vd_prestige_max )
-	{
-		target = level.vd_kit_xp_table[ level.vd_kit_max_level - 1 ] + level.vd_prestige_table[ self.vd_prestige + 1 ];
-	}
-	else
-	{
-		return 0;
-	}
-	left = target - self.vd_xp;
-	if ( left < 0 )
-	{
-		left = 0;
-	}
-	return left;
-}
-
-// Kills come from the stock kill counter (kill_tracker, +1 per zombie kill).
-vd_cls_kill_watch()
-{
-	self endon( "disconnect" );
-	last = 0;
-	if ( IsDefined( self.kill_tracker ) )
-	{
-		last = self.kill_tracker;
-	}
-	for ( ;; )
-	{
-		wait 0.2;
-		kills = 0;
-		if ( IsDefined( self.kill_tracker ) )
-		{
-			kills = self.kill_tracker;
-		}
-		delta = kills - last;
-		last = kills;
-		if ( delta <= 0 )
-		{
-			continue;
-		}
-
-		if ( self vd_cls_is( "berserker" ) )
-		{
-			self vd_cls_heal( delta * ( 5 + 6 * self vd_cls_rank( "bloodlust" ) + 2 * self vd_cls_rank( "frenzy" ) ) );
-		}
-
-		// Difficulty dial: +20% kill XP per step.
-		self.vd_xp_carry += delta * ( 1 + 0.2 * vd_cls_hard() );
-		gain = int( self.vd_xp_carry );
-		self.vd_xp_carry -= gain;
-		self vd_cls_add_xp( gain );
-	}
-}
-
-// Boss kill: +25 kit XP for everyone.
-vd_cls_boss_watch()
-{
-	level endon( "end_game" );
-	for ( ;; )
-	{
-		level waittill( "vd_boss_killed" );
-		players = get_players();
-		for ( i = 0; i < players.size; i++ )
-		{
-			if ( IsDefined( players[i].vd_kit ) )
-			{
-				players[i] vd_cls_add_xp( 25 );
-			}
+			self vd_cls_give_points( amount * 10 );
 		}
 	}
 }
 
 // ---------------------------------------------------------------------------
-//  Round hooks: zombie health scaling, Payday, Second Wind refill, menu prompt
+//  Round hooks
 // ---------------------------------------------------------------------------
 
 vd_cls_round_watch()
 {
 	level endon( "end_game" );
-	level thread vd_cls_round_end_watch();
 	for ( ;; )
 	{
 		level waittill( "start_of_round" );
 
-		players = get_players();
-		for ( i = 0; i < players.size; i++ )
-		{
-			players[i] notify( "vd_round_hud" );
-		}
-
-		// Stronger kits, tougher zombies. round_spawning has just set
-		// level.zombie_health for this round.
-		if ( vd_cls_levels_on() && level.vd_kit_avg_level > 1 && !flag( "dog_round" ) )
+		if ( level.vd_kit_avg_level > 1 && !flag( "dog_round" ) )
 		{
 			pct = GetDvarFloat( "vd_kit_zhp" );
 			if ( pct > 0 )
 			{
 				level.zombie_health = int( level.zombie_health * ( 1 + pct / 100.0 * ( level.vd_kit_avg_level - 1 ) ) );
 			}
-			// Prestige costs extra on top.
-			ppct = GetDvarFloat( "vd_prestige_zhp" );
-			if ( ppct > 0 && level.vd_kit_avg_prestige > 0 )
-			{
-				level.zombie_health = int( level.zombie_health * ( 1 + ppct / 100.0 * level.vd_kit_avg_prestige ) );
-			}
 		}
 
 		players = get_players();
 		for ( i = 0; i < players.size; i++ )
 		{
-			p = players[i];
-			if ( !IsDefined( p.vd_kit ) )
+			if ( IsDefined( players[i].vd_kit ) )
 			{
-				continue;
-			}
-
-			if ( p vd_cls_is( "banker" ) )
-			{
-				rank = p vd_cls_rank( "payday" );
-				if ( rank > 0 )
-				{
-					pay = 10 * level.round_number * rank;
-					p vd_cls_give_points( pay );
-
-					// Synergy: Payday also restocks a Gunner nearby.
-					gunner = p vd_cls_partner( "gunner" );
-					if ( IsDefined( gunner ) )
-					{
-						gunner vd_cls_refill_reserve( 0.10 );
-					}
-				}
-			}
-
-			if ( p vd_cls_is( "medic" ) )
-			{
-				rank = p vd_cls_rank( "secondwind" );
-				if ( rank > 0 && p.vd_sw_charges <= 0 )
-				{
-					p.vd_sw_rounds++;
-					if ( p.vd_sw_rounds >= 12 - 3 * rank )
-					{
-						p.vd_sw_charges = 1;
-						p.vd_sw_rounds = 0;
-						p iPrintLn( "^2SECOND WIND^7 charge ready" );
-					}
-				}
+				players[i] thread vd_cls_round_start();
 			}
 		}
 	}
 }
 
-// Round break: players with unspent points get the upgrade menu.
-vd_cls_round_end_watch()
+vd_cls_round_start()
 {
-	level endon( "end_game" );
-	for ( ;; )
+	self endon( "disconnect" );
+	wait 1;	// after the stock grenade refill
+	switch ( self.vd_class )
 	{
-		level waittill( "end_of_round" );
-		if ( !vd_cls_levels_on() )
-		{
-			continue;
-		}
-		players = get_players();
-		for ( i = 0; i < players.size; i++ )
-		{
-			if ( IsDefined( players[i].vd_kit ) && players[i] vd_cls_total_points() > 0 && players[i] vd_cls_playing() )
+		case "banker":
+			rank = self vd_cls_rank( "payday" );
+			if ( rank > 0 )
 			{
-				players[i] thread vd_cls_upgrade_menu();
+				self vd_cls_give_points( 15 * level.round_number * rank );
 			}
+			break;
+		case "demolition":
+			self vd_cls_supply();
+			break;
+		case "medic":
+			rank = self vd_cls_rank( "secondwind" );
+			if ( rank > 0 && self.vd_sw_charges <= 0 )
+			{
+				self.vd_sw_rounds++;
+				if ( self.vd_sw_rounds >= 12 - 3 * rank )
+				{
+					self.vd_sw_charges = 1;
+					self.vd_sw_rounds = 0;
+					self iPrintLnBold( "^2SECOND WIND^7 charge ready" );
+				}
+			}
+			break;
+	}
+}
+
+// Demolition: +1 grenade (+1 per SUPPLY tier, max 4) and launcher ammo.
+vd_cls_supply()
+{
+	if ( !self vd_cls_playing() )
+	{
+		return;
+	}
+	rank = self vd_cls_rank( "supply" );
+	nade = self get_player_lethal_grenade();
+	if ( IsDefined( nade ) && self HasWeapon( nade ) )
+	{
+		clip = self GetWeaponAmmoClip( nade ) + 1 + rank;
+		if ( clip > 4 )
+		{
+			clip = 4;
+		}
+		self SetWeaponAmmoClip( nade, clip );
+	}
+	if ( rank <= 0 )
+	{
+		return;
+	}
+	guns = self GetWeaponsListPrimaries();
+	for ( i = 0; i < guns.size; i++ )
+	{
+		if ( vd_cls_gun_type( guns[i] ) == "explosive" )
+		{
+			self vd_cls_add_reserve( guns[i], 0.15 * rank );
 		}
 	}
+}
+
+vd_cls_add_reserve( weapon, frac )
+{
+	max = WeaponMaxAmmo( weapon );
+	if ( max <= 0 )
+	{
+		return;
+	}
+	stock = self GetWeaponAmmoStock( weapon );
+	if ( stock >= max )
+	{
+		return;
+	}
+	add = int( max * frac );
+	if ( add < 1 )
+	{
+		add = 1;
+	}
+	stock += add;
+	if ( stock > max )
+	{
+		stock = max;
+	}
+	self SetWeaponAmmoStock( weapon, stock );
 }
 
 // ---------------------------------------------------------------------------
-//  Damage dealt: wraps the stock actor damage override for every zombie
+//  Damage dealt
 // ---------------------------------------------------------------------------
 
 vd_cls_damage_hook()
@@ -912,12 +887,14 @@ vd_cls_actor_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, v
 {
 	damage = self [[ level.vd_cls_prev_actor_damage ]]( inflictor, attacker, damage, flags, meansofdeath, weapon, vpoint, vdir, sHitLoc, modelIndex, psOffsetTime );
 
-	if ( !IsDefined( damage ) || damage <= 0 || !IsDefined( attacker ) || !IsPlayer( attacker ) || !IsDefined( attacker.vd_class ) )
+	if ( !IsDefined( damage ) || damage <= 0 || !IsDefined( attacker ) || !IsPlayer( attacker ) || !IsDefined( attacker.vd_class ) || is_true( attacker.vd_blasting ) )
 	{
 		return damage;
 	}
 
-	mult = attacker vd_cls_damage_mult( meansofdeath, sHitLoc );
+	head = IsDefined( sHitLoc ) && ( sHitLoc == "head" || sHitLoc == "helmet" );
+	special = vd_cls_special( self );
+	mult = attacker vd_cls_out_mult( self, meansofdeath, weapon, head, special );
 	if ( mult != 1 )
 	{
 		damage = int( damage * mult );
@@ -927,46 +904,160 @@ vd_cls_actor_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, v
 		}
 	}
 
-	if ( meansofdeath == "MOD_MELEE" && damage >= self.health )
+	// Berserker: the knife always kills a normal zombie in 5 / 4 / 3 / 2 hits.
+	if ( meansofdeath == "MOD_MELEE" && attacker vd_cls_is( "berserker" ) )
 	{
-		attacker notify( "vd_melee_kill" );
+		floor = int( level.zombie_health * attacker vd_cls_knife_frac() );
+		if ( damage < floor )
+		{
+			damage = floor;
+		}
+		if ( attacker vd_cls_has_cap() )
+		{
+			attacker thread vd_cls_cleave( self, damage );
+		}
+	}
+
+	// Marksman capstone.
+	if ( head && !special && vd_cls_bullet_mod( meansofdeath ) && attacker vd_cls_is( "marksman" ) && attacker vd_cls_has_cap() && RandomInt( 100 ) < 15 )
+	{
+		damage = self.health + 10;
+	}
+
+	if ( damage >= self.health )
+	{
+		attacker thread vd_cls_on_kill( self.origin, meansofdeath, weapon, head );
 	}
 	return damage;
 }
 
-// self = attacking player
-vd_cls_damage_mult( mod, hitloc )
+vd_cls_knife_frac()
 {
-	mult = 1.0;
-	bullet = ( mod == "MOD_PISTOL_BULLET" || mod == "MOD_RIFLE_BULLET" );
+	fracs = array( 0.2, 0.25, 0.34, 0.5 );
+	return fracs[ vd_cls_clamp( self vd_cls_rank( "butcher" ), 0, 3 ) ];
+}
+
+// self = attacking player, z = zombie hit
+vd_cls_out_mult( z, mod, weapon, head, special )
+{
 	melee = ( mod == "MOD_MELEE" );
-	head = IsDefined( hitloc ) && ( hitloc == "head" || hitloc == "helmet" );
+	bullet = vd_cls_bullet_mod( mod );
+	explosive = vd_cls_explosive_mod( mod );
 
 	switch ( self.vd_class )
 	{
-		case "tank":
+		case "vanguard":
 			if ( melee )
 			{
-				mult *= 1 + 0.5 * self vd_cls_rank( "brawler" );
+				return 1 + self vd_cls_rank( "bruiser" );
+			}
+			if ( DistanceSquared( self.origin, z.origin ) > 985 * 985 )
+			{
+				return 0.75;
+			}
+			return 1;
+
+		case "marksman":
+			if ( !bullet )
+			{
+				return 1;
+			}
+			if ( head )
+			{
+				return 1.5 + 0.25 * self vd_cls_rank( "deadeye" );
+			}
+			return 0.75;
+
+		case "berserker":
+			if ( melee )
+			{
+				return 1.5;
+			}
+			return 0.8;
+
+		case "gunner":
+			return self vd_cls_gunner_mult( weapon, melee, special );
+
+		case "demolition":
+			if ( explosive )
+			{
+				mult = 1.5 + 0.25 * self vd_cls_rank( "blast" );
+				if ( self vd_cls_has_cap() )
+				{
+					mult += vd_cls_clamp( 0.03 * level.round_number, 0, 0.9 );
+				}
+				return mult;
+			}
+			if ( bullet )
+			{
+				return 0.8;
+			}
+			return 1;
+
+		case "medic":
+			if ( melee )
+			{
+				return 1;
+			}
+			return 0.85;
+
+		case "banker":
+			if ( melee )
+			{
+				return 1;
+			}
+			return 0.9;
+	}
+	return 1;
+}
+
+vd_cls_gunner_mult( weapon, melee, special )
+{
+	if ( melee )
+	{
+		return 1;
+	}
+	type = vd_cls_gun_type( weapon );
+	mult = 1;
+	if ( vd_cls_is_auto( weapon, type ) )
+	{
+		mult = 1.3 + 0.15 * self vd_cls_rank( "firepower" );
+	}
+	else if ( type == "pistol" || type == "shotgun" || type == "sniper" || type == "rifle" )
+	{
+		mult = 0.75;
+	}
+	if ( special )
+	{
+		mult *= 1 + 0.2 * self vd_cls_rank( "piercing" );
+	}
+	return mult;
+}
+
+vd_cls_on_kill( origin, mod, weapon, head )
+{
+	self endon( "disconnect" );
+	self.vd_kills++;
+	melee = ( mod == "MOD_MELEE" );
+
+	switch ( self.vd_class )
+	{
+		case "vanguard":
+			if ( melee )
+			{
+				self vd_cls_heal( 10 * self vd_cls_rank( "bruiser" ) );
 			}
 			break;
 
-		case "medic":
-			mult *= 0.9;
-			break;
-
-		case "gunner":
-			if ( bullet )
+		case "marksman":
+			if ( head && vd_cls_bullet_mod( mod ) )
 			{
-				mult *= 1.10 + 0.08 * self vd_cls_rank( "firepower" ) + 0.04 * self vd_cls_rank( "overkill" );
-				// Synergy: covering a Tank.
-				if ( IsDefined( self vd_cls_partner( "tank" ) ) )
+				self vd_cls_give_points( 20 + 20 * self vd_cls_rank( "bounty" ) );
+				rank = self vd_cls_rank( "collateral" );
+				if ( rank > 0 )
 				{
-					mult *= 1.05;
-				}
-				if ( head )
-				{
-					mult *= 1 + 0.15 * self vd_cls_rank( "deadeye" );
+					wait 0.05;
+					self vd_cls_blast( origin, 140, level.zombie_health * 0.25 * rank );
 				}
 			}
 			break;
@@ -974,63 +1065,111 @@ vd_cls_damage_mult( mod, hitloc )
 		case "berserker":
 			if ( melee )
 			{
-				mult *= 1.5 + 0.1 * self vd_cls_rank( "frenzy" );
-			}
-			if ( self.maxhealth > 0 && self.health * 2 < self.maxhealth )
-			{
-				mult *= 1 + 0.15 * self vd_cls_rank( "rage" );
+				rank = self vd_cls_rank( "bloodlust" );
+				self vd_cls_heal( 15 + 10 * rank );
+				if ( rank > 0 )
+				{
+					self vd_cls_burst( 1.2, 1 + rank );
+				}
+				self vd_cls_give_points( 30 * self vd_cls_rank( "frenzy" ) );
 			}
 			break;
+
+		case "gunner":
+			if ( self vd_cls_has_cap() && self.vd_kills % 15 == 0 )
+			{
+				w = self GetCurrentWeapon();
+				if ( vd_cls_gun_type( w ) != "wonder" && vd_cls_gun_type( w ) != "none" )
+				{
+					self SetWeaponAmmoClip( w, WeaponClipSize( w ) );
+				}
+			}
+			break;
+
+		case "demolition":
+			rank = self vd_cls_rank( "chain" );
+			if ( rank > 0 && vd_cls_explosive_mod( mod ) && RandomInt( 100 ) < 15 * rank )
+			{
+				wait 0.15;
+				PlayFX( level._effect["def_explosion"], origin );
+				self vd_cls_blast( origin, 160, level.zombie_health * 0.5 );
+			}
+			break;
+
+		case "banker":
+			self vd_cls_salvage( origin );
+			break;
 	}
-	return mult;
+}
+
+// Berserker capstone: the same hit lands on every zombie next to you.
+vd_cls_cleave( target, amount )
+{
+	if ( is_true( self.vd_cleaving ) )
+	{
+		return;
+	}
+	self.vd_cleaving = true;
+	zombies = vd_cls_zombies();
+	self.vd_blasting = true;
+	for ( i = 0; i < zombies.size; i++ )
+	{
+		z = zombies[i];
+		if ( IsDefined( z ) && z != target && IsAlive( z ) && DistanceSquared( z.origin, self.origin ) < 110 * 110 )
+		{
+			z DoDamage( amount, z.origin, self );
+		}
+	}
+	self.vd_blasting = false;
+	self.vd_cleaving = false;
+}
+
+vd_cls_salvage( origin )
+{
+	rank = self vd_cls_rank( "salvage" );
+	if ( rank <= 0 )
+	{
+		return;
+	}
+	if ( level.vd_salvage_round != level.round_number )
+	{
+		level.vd_salvage_round = level.round_number;
+		level.vd_salvage_count = 0;
+	}
+	if ( level.vd_salvage_count >= 2 || RandomInt( 1000 ) >= 5 * rank )
+	{
+		return;
+	}
+	if ( !IsDefined( level.zombie_include_powerups ) || level.zombie_include_powerups.size == 0 )
+	{
+		return;
+	}
+	level.vd_salvage_count++;
+	name = maps\_zombiemode_powerups::get_valid_powerup();
+	level thread maps\_zombiemode_powerups::specific_powerup_drop( name, origin );
 }
 
 // ---------------------------------------------------------------------------
-//  Damage taken: per-player override in front of the stock one
+//  Damage taken
 // ---------------------------------------------------------------------------
 
 vd_cls_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, modelIndex, psOffsetTime )
 {
 	zombie_hit = IsDefined( eAttacker ) && is_true( eAttacker.is_zombie );
 
-	// Kit ability blasts (vd_guns.gsc) never hurt players.
 	if ( IsDefined( eAttacker ) && IsPlayer( eAttacker ) && is_true( eAttacker.vd_blasting ) )
 	{
 		return 0;
 	}
-	// Demolition: your own explosives never hurt you.
 	if ( self vd_cls_is( "demolition" ) && IsDefined( eAttacker ) && eAttacker == self && vd_cls_explosive_mod( sMeansOfDeath ) )
 	{
 		return 0;
 	}
 
-	mult = 1.0;
-	if ( self vd_cls_is( "tank" ) )
+	mult = self vd_cls_in_mult();
+	if ( zombie_hit && self vd_cls_is( "skirmisher" ) && RandomInt( 100 ) < 8 * self vd_cls_rank( "dodge" ) )
 	{
-		mult = 1 - 0.05 * self vd_cls_rank( "ironhide" );
-	}
-	else if ( self vd_cls_is( "speedy" ) )
-	{
-		mult = 1.10;
-	}
-	else if ( self vd_cls_is( "heavy" ) && WeaponClass( self GetCurrentWeapon() ) == "mg" )
-	{
-		mult = 0.90 - 0.06 * self vd_cls_rank( "standfirm" );
-	}
-
-	// Prestige cost: zombies hit you harder.
-	if ( zombie_hit && IsDefined( self.vd_prestige ) && self.vd_prestige > 0 )
-	{
-		mult *= 1 + GetDvarFloat( "vd_prestige_dmg" ) / 100.0 * self.vd_prestige;
-	}
-
-	if ( zombie_hit && self vd_cls_is( "speedy" ) )
-	{
-		dodge = 8 * self vd_cls_rank( "dodge" );
-		if ( dodge > 0 && RandomInt( 100 ) < dodge )
-		{
-			return 0;
-		}
+		return 0;
 	}
 
 	// Stock replaces a zombie hit with the zombie's meleeDamage, so scale that
@@ -1060,16 +1199,36 @@ vd_cls_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sW
 		eAttacker.meleeDamage = old_melee;
 	}
 
-	if ( zombie_hit && IsDefined( result ) && result > 0 )
+	if ( IsDefined( result ) && result > 0 )
 	{
-		self thread vd_cls_on_hit();
+		result = self vd_cls_unbreakable( result );
+		if ( zombie_hit )
+		{
+			self thread vd_cls_on_hit();
+		}
 	}
 	return result;
 }
 
-vd_cls_explosive_mod( mod )
+vd_cls_in_mult()
 {
-	return mod == "MOD_GRENADE" || mod == "MOD_GRENADE_SPLASH" || mod == "MOD_PROJECTILE" || mod == "MOD_PROJECTILE_SPLASH" || mod == "MOD_EXPLOSIVE";
+	switch ( self.vd_class )
+	{
+		case "vanguard":
+			near = 0;
+			zombies = vd_cls_zombies();
+			for ( i = 0; i < zombies.size; i++ )
+			{
+				if ( IsDefined( zombies[i] ) && IsAlive( zombies[i] ) && DistanceSquared( zombies[i].origin, self.origin ) < 220 * 220 )
+				{
+					near++;
+				}
+			}
+			return 1 - vd_cls_clamp( 0.06 * near, 0, 0.3 );
+		case "skirmisher":
+			return 1.15;
+	}
+	return 1;
 }
 
 vd_cls_scale_damage( damage, mult )
@@ -1082,30 +1241,50 @@ vd_cls_scale_damage( damage, mult )
 	return damage;
 }
 
+// Vanguard capstone: once a round a killing hit leaves you at 1 HP.
+vd_cls_unbreakable( result )
+{
+	if ( result < self.health || !self vd_cls_is( "vanguard" ) || !self vd_cls_has_cap() || self.health <= 1 )
+	{
+		return result;
+	}
+	if ( IsDefined( self.vd_unbreak_round ) && self.vd_unbreak_round == level.round_number )
+	{
+		return result;
+	}
+	self.vd_unbreak_round = level.round_number;
+	self thread vd_cls_ignore_for( 2 );
+	self iPrintLnBold( "^1UNBREAKABLE^7 - you held on" );
+	return self.health - 1;
+}
+
 vd_cls_on_hit()
 {
 	self endon( "disconnect" );
-	if ( self vd_cls_is( "speedy" ) )
+	switch ( self.vd_class )
 	{
-		rank = self vd_cls_rank( "adrenaline" );
-		if ( rank > 0 )
-		{
-			self vd_cls_burst( 1.25, 0.5 + rank );
-		}
-	}
-}
+		case "vanguard":
+			rank = self vd_cls_rank( "retaliate" );
+			if ( rank > 0 && ( !IsDefined( self.vd_retal_next ) || GetTime() >= self.vd_retal_next ) )
+			{
+				self.vd_retal_next = GetTime() + 1500;
+				self vd_cls_blast( self.origin, 170, level.zombie_health * 0.2 * rank );
+			}
+			break;
 
-// Short move-speed boost on top of the kit speed.
-vd_cls_burst( mult, seconds )
-{
-	until = GetTime() + int( seconds * 1000 );
-	if ( until > self.vd_burst_until )
-	{
-		self.vd_burst_until = until;
-	}
-	if ( mult > self.vd_burst_mult || GetTime() >= self.vd_burst_until )
-	{
-		self.vd_burst_mult = mult;
+		case "skirmisher":
+			rank = self vd_cls_rank( "adrenaline" );
+			if ( rank > 0 )
+			{
+				self vd_cls_burst( 1.3, rank );
+			}
+			if ( self vd_cls_has_cap() && self.health * 10 < self.maxhealth * 3 && ( !IsDefined( self.vd_after_next ) || GetTime() >= self.vd_after_next ) )
+			{
+				self.vd_after_next = GetTime() + 45000;
+				self thread vd_cls_ignore_for( 3 );
+				self iPrintLnBold( "^5AFTERIMAGE^7 - they lost you" );
+			}
+			break;
 	}
 }
 
@@ -1117,20 +1296,16 @@ vd_cls_base_health()
 {
 	switch ( self.vd_class )
 	{
-		case "tank":
-			return 150 + 15 * self vd_cls_rank( "plating" ) + 10 * self vd_cls_rank( "bulwark" );
-		case "gunner":
-			return 80;
-		case "berserker":
-			return 75;
-		case "operator":
+		case "vanguard":
+			return 175 + 25 * self vd_cls_rank( "plating" );
+		case "skirmisher":
 			return 90;
 	}
 	return 100;
 }
 
 // Stock code resets max health on respawn, revive and when Juggernog is lost,
-// so keep putting it back. With Juggernog: Juggernog health + the kit bonus.
+// so keep putting it back. With Juggernog: Juggernog health + the class bonus.
 vd_cls_health_watch()
 {
 	self endon( "disconnect" );
@@ -1161,25 +1336,16 @@ vd_cls_base_speed()
 {
 	switch ( self.vd_class )
 	{
-		case "tank":
-			return vd_cls_clamp( GetDvarFloat( "vd_tank_speed" ), 0.5, 1.5 );
-		case "speedy":
-			return vd_cls_clamp( GetDvarFloat( "vd_speedy_speed" ), 0.5, 1.5 ) + 0.04 * self vd_cls_rank( "sprinter" ) + 0.02 * self vd_cls_rank( "slipstream" );
-		case "heavy":
-			return 0.95;
-		case "operator":
-			if ( WeaponClass( self GetCurrentWeapon() ) == "smg" )
-			{
-				return 1.08 + 0.03 * self vd_cls_rank( "hustle" );
-			}
-			return 1.0;
+		case "vanguard":
+			return 0.9;
+		case "skirmisher":
+			return 1.15 + 0.05 * self vd_cls_rank( "stride" );
 	}
 	return 1.0;
 }
 
-// Only touches move speed when this kit changes it, so map effects (like
-// Shangri-La water) keep working for the other kits. moveSpeedScale is the
-// value Shangri-La's water puts back when you leave it.
+// Only touches move speed when the class changes it, so map effects (like
+// Shangri-La water) keep working for the other classes.
 vd_cls_speed_watch()
 {
 	self endon( "disconnect" );
@@ -1196,7 +1362,6 @@ vd_cls_speed_watch()
 		{
 			self.vd_burst_mult = 1;
 		}
-
 		if ( want != applied || is_true( self.vd_speed_dirty ) )
 		{
 			self.vd_speed_dirty = false;
@@ -1215,10 +1380,7 @@ vd_cls_speed_respawn()
 	{
 		self waittill( "spawned_player" );
 		wait 0.5;
-		if ( self vd_cls_base_speed() != 1.0 )
-		{
-			self.vd_speed_dirty = true;
-		}
+		self.vd_speed_dirty = true;
 	}
 }
 
@@ -1226,46 +1388,33 @@ vd_cls_speed_respawn()
 //  Medic
 // ---------------------------------------------------------------------------
 
-// Every second: teammates within 350 units heal 4 per rank, the Medic 2 per
-// rank. Triage adds +50 range per rank and +1 hp/s for both at ranks 2 and 4.
-// Synergy: a Tank teammate heals 50% more.
+// Every second: partner within 350 (+75 per AURA tier) heals 2 (+3 per tier),
+// the Medic heals 1 per tier.
 vd_cls_aura_watch()
 {
 	self endon( "disconnect" );
 	for ( ;; )
 	{
 		wait 1;
-		rank = self vd_cls_rank( "aura" );
-		triage = self vd_cls_rank( "triage" );
-		if ( ( rank <= 0 && triage <= 0 ) || !self vd_cls_playing() )
+		if ( !self vd_cls_playing() )
 		{
 			continue;
 		}
-		range = 350 + 50 * triage;
-		extra = int( triage / 2 );
+		rank = self vd_cls_rank( "aura" );
+		range = 350 + 75 * rank;
 		players = get_players();
 		for ( i = 0; i < players.size; i++ )
 		{
 			p = players[i];
-			if ( p == self )
+			if ( p != self && DistanceSquared( p.origin, self.origin ) < range * range )
 			{
-				p vd_cls_heal( 2 * rank + extra );
-			}
-			else if ( DistanceSquared( p.origin, self.origin ) < range * range )
-			{
-				heal = 4 * rank + extra;
-				if ( vd_cls_synergy_on() && p vd_cls_is( "tank" ) )
-				{
-					heal = int( heal * 1.5 );
-				}
-				p vd_cls_heal( heal );
+				p vd_cls_heal( 2 + 3 * rank );
 			}
 		}
+		self vd_cls_heal( rank );
 	}
 }
 
-// Every player listens for their own revive. A Medic reviver with Rescuer
-// gets points, and zombies ignore both players for a moment.
 vd_cls_revive_watch()
 {
 	self endon( "disconnect" );
@@ -1282,25 +1431,11 @@ vd_cls_revive_watch()
 			continue;
 		}
 		reviver vd_cls_give_points( 150 * rank );
-		self thread vd_cls_ignore_for( 1.5 * rank );
-		reviver thread vd_cls_ignore_for( 1.5 * rank );
+		self thread vd_cls_ignore_for( 2 * rank );
+		reviver thread vd_cls_ignore_for( 2 * rank );
 	}
 }
 
-vd_cls_ignore_for( seconds )
-{
-	self endon( "disconnect" );
-	self notify( "vd_ignore_for" );
-	self endon( "vd_ignore_for" );
-	self.ignoreme = true;
-	wait seconds;
-	if ( !self maps\_laststand::player_is_in_laststand() )
-	{
-		self.ignoreme = false;
-	}
-}
-
-// Downed with a charge: back up after 4 seconds.
 vd_cls_second_wind_watch()
 {
 	self endon( "disconnect" );
@@ -1312,7 +1447,7 @@ vd_cls_second_wind_watch()
 			continue;
 		}
 		self.vd_sw_busy = true;
-		self iPrintLn( "^2SECOND WIND^7 - up in 4 s" );
+		self iPrintLnBold( "^2SECOND WIND^7 - up in 4 seconds" );
 		wait 4;
 		if ( self maps\_laststand::player_is_in_laststand() && self.vd_sw_charges > 0 )
 		{
@@ -1324,17 +1459,49 @@ vd_cls_second_wind_watch()
 	}
 }
 
+// Medic capstone, watched on every player: a Medic within 1500 units gets
+// this downed player up after 6 seconds, once a round.
+vd_cls_lazarus_watch()
+{
+	self endon( "disconnect" );
+	for ( ;; )
+	{
+		self waittill( "player_downed" );
+		medic = undefined;
+		players = get_players();
+		for ( i = 0; i < players.size; i++ )
+		{
+			p = players[i];
+			if ( p != self && p vd_cls_is( "medic" ) && p vd_cls_has_cap() && p vd_cls_playing() && ( !IsDefined( p.vd_laz_round ) || p.vd_laz_round != level.round_number ) && DistanceSquared( p.origin, self.origin ) < 1500 * 1500 )
+			{
+				medic = p;
+			}
+		}
+		if ( !IsDefined( medic ) )
+		{
+			continue;
+		}
+		medic.vd_laz_round = level.round_number;
+		self iPrintLnBold( "^2LAZARUS^7 - up in 6 seconds" );
+		wait 6;
+		if ( self maps\_laststand::player_is_in_laststand() && IsDefined( medic ) )
+		{
+			self maps\_laststand::auto_revive( medic );
+		}
+	}
+}
+
 // ---------------------------------------------------------------------------
 //  Banker
 // ---------------------------------------------------------------------------
 
-// Every point the Banker earns pays 20% + 10% per Interest rank extra, and
-// teammates get 10% per Share rank. Spending (score going down) is ignored.
+// Points earned pay 0.2x (+0.1x per INTEREST tier) extra; DIVIDENDS gives the
+// partner 0.2x of what the Banker earns. Spending is ignored.
 vd_cls_banker_watch()
 {
 	self endon( "disconnect" );
 	carry = 0;
-	share_carry = 0;
+	gift_carry = 0;
 	for ( ;; )
 	{
 		wait 0.1;
@@ -1344,24 +1511,20 @@ vd_cls_banker_watch()
 		{
 			continue;
 		}
-
-		pct = 20 + 10 * self vd_cls_rank( "interest" ) + 5 * self vd_cls_rank( "compound" );
-		carry += delta * pct / 100.0;
+		carry += delta * ( 0.2 + 0.1 * self vd_cls_rank( "interest" ) );
 		bonus = int( carry / 10 ) * 10;
 		if ( bonus > 0 )
 		{
 			carry -= bonus;
 			self vd_cls_give_points( bonus );
 		}
-
-		share = self vd_cls_rank( "share" );
-		if ( share > 0 )
+		if ( self vd_cls_has_cap() )
 		{
-			share_carry += delta * share * 10 / 100.0;
-			gift = int( share_carry / 10 ) * 10;
+			gift_carry += delta * 0.2;
+			gift = int( gift_carry / 10 ) * 10;
 			if ( gift > 0 )
 			{
-				share_carry -= gift;
+				gift_carry -= gift;
 				players = get_players();
 				for ( i = 0; i < players.size; i++ )
 				{
@@ -1381,11 +1544,6 @@ vd_cls_banker_tax_watch()
 	for ( ;; )
 	{
 		self waittill( "player_downed" );
-		if ( is_true( self.vd_taxed ) )
-		{
-			continue;
-		}
-		self.vd_taxed = true;
 		tax = int( self.score / 100 ) * 10;
 		if ( tax > 0 )
 		{
@@ -1394,7 +1552,6 @@ vd_cls_banker_tax_watch()
 			self iPrintLn( "^3BANKER^7 tax -" + tax );
 		}
 		self waittill_any( "player_revived", "spawned_player" );
-		self.vd_taxed = false;
 	}
 }
 
@@ -1402,553 +1559,510 @@ vd_cls_banker_tax_watch()
 //  Gunner
 // ---------------------------------------------------------------------------
 
-// Every 15 s: refill 4% per rank of the held weapon's max reserve ammo.
+// Every 10 s: 3% (+4% per BANDOLIER tier) of the held gun's max reserve.
 vd_cls_bandolier_watch()
 {
 	self endon( "disconnect" );
 	for ( ;; )
 	{
-		wait 15;
-		rank = self vd_cls_rank( "bandolier" );
-		if ( rank <= 0 || !self vd_cls_playing() )
+		wait 10;
+		if ( !self vd_cls_playing() )
 		{
 			continue;
 		}
-		self vd_cls_refill_reserve( 0.04 * rank );
-	}
-}
-
-// Adds frac of the held weapon's max reserve (not wonder / limited weapons).
-vd_cls_refill_reserve( frac )
-{
-	weapon = self GetCurrentWeapon();
-	if ( !IsDefined( weapon ) || weapon == "none" || !self vd_cls_bandolier_ok( weapon ) )
-	{
-		return;
-	}
-	max = WeaponMaxAmmo( weapon );
-	if ( max <= 0 )
-	{
-		return;
-	}
-	stock = self GetWeaponAmmoStock( weapon );
-	add = int( max * frac );
-	if ( add < 1 )
-	{
-		add = 1;
-	}
-	if ( stock < max )
-	{
-		stock += add;
-		if ( stock > max )
-		{
-			stock = max;
-		}
-		self SetWeaponAmmoStock( weapon, stock );
-	}
-}
-
-// Wonder weapons and box-limited weapons are left alone.
-vd_cls_bandolier_ok( weapon )
-{
-	if ( IsDefined( level.limited_weapons ) )
-	{
-		keys = GetArrayKeys( level.limited_weapons );
-		for ( i = 0; i < keys.size; i++ )
-		{
-			if ( IsSubStr( weapon, keys[i] ) )
-			{
-				return false;
-			}
-		}
-	}
-	if ( IsSubStr( weapon, "ray_gun" ) || IsSubStr( weapon, "thundergun" ) || IsSubStr( weapon, "tesla" ) || IsSubStr( weapon, "freezegun" ) )
-	{
-		return false;
-	}
-	return true;
-}
-
-// ---------------------------------------------------------------------------
-//  Berserker
-// ---------------------------------------------------------------------------
-
-vd_cls_rampage_watch()
-{
-	self endon( "disconnect" );
-	for ( ;; )
-	{
-		self waittill( "vd_melee_kill" );
-		rank = self vd_cls_rank( "rampage" );
-		if ( rank <= 0 )
+		w = self GetCurrentWeapon();
+		type = vd_cls_gun_type( w );
+		if ( type == "none" || type == "wonder" || type == "melee" )
 		{
 			continue;
 		}
-		self vd_cls_give_points( 40 * rank );
-		self vd_cls_burst( 1.2, 2 + rank );
+		self vd_cls_add_reserve( w, 0.03 + 0.04 * self vd_cls_rank( "bandolier" ) );
 	}
 }
 
 // ---------------------------------------------------------------------------
-//  Duo synergy
+//  Menu text helpers (centre of the screen)
 // ---------------------------------------------------------------------------
 
-// Another playing player with kit `id` within range of self, or undefined.
-vd_cls_partner( id )
+vd_cls_text( y, scale, color )
 {
-	if ( !vd_cls_synergy_on() || !self vd_cls_playing() )
-	{
-		return undefined;
-	}
-	range = GetDvarInt( "vd_synergy_range" );
-	if ( range < 100 )
-	{
-		range = 100;
-	}
-	players = get_players();
-	for ( i = 0; i < players.size; i++ )
-	{
-		p = players[i];
-		if ( p != self && p vd_cls_is( id ) && p vd_cls_playing() && DistanceSquared( p.origin, self.origin ) < range * range )
-		{
-			return p;
-		}
-	}
-	return undefined;
+	hud = NewClientHudElem( self );
+	hud.alignX = "center";
+	hud.alignY = "middle";
+	hud.horzAlign = "center";
+	hud.vertAlign = "middle";
+	hud.x = 0;
+	hud.y = y;
+	hud.font = "default";
+	hud.fontScale = scale;
+	hud.color = color;
+	hud.alpha = 1;
+	hud.foreground = true;
+	hud.hidewheninmenu = false;
+	hud.sort = 20;
+	return hud;
 }
 
-// SPEEDY + BERSERKER: a knife kill by either gives both a 2 s speed burst.
-vd_cls_syn_knife_watch()
+vd_cls_box( y, w, h )
 {
-	self endon( "disconnect" );
-	for ( ;; )
-	{
-		self waittill( "vd_melee_kill" );
-		other = undefined;
-		if ( self vd_cls_is( "speedy" ) )
-		{
-			other = self vd_cls_partner( "berserker" );
-		}
-		else if ( self vd_cls_is( "berserker" ) )
-		{
-			other = self vd_cls_partner( "speedy" );
-		}
-		if ( IsDefined( other ) )
-		{
-			self vd_cls_burst( 1.2, 2 );
-			other vd_cls_burst( 1.2, 2 );
-		}
-	}
+	bg = NewClientHudElem( self );
+	bg.alignX = "center";
+	bg.alignY = "middle";
+	bg.horzAlign = "center";
+	bg.vertAlign = "middle";
+	bg.x = 0;
+	bg.y = y;
+	bg SetShader( "black", w, h );
+	bg.alpha = 0.8;
+	bg.sort = 10;
+	bg.foreground = true;
+	return bg;
 }
 
-// Tell both players once per game which synergy their kits have.
-vd_cls_syn_announce()
+vd_cls_destroy_all( huds )
 {
-	wait 1;
-	vd_cls_syn_pair( "tank", "medic", "TANK + MEDIC: the Medic's aura heals the Tank 50% more" );
-	vd_cls_syn_pair( "speedy", "berserker", "SPEEDY + BERSERKER: knife kills give you both a speed burst" );
-	vd_cls_syn_pair( "gunner", "banker", "GUNNER + BANKER: Payday also restocks the Gunner's ammo" );
-	vd_cls_syn_pair( "tank", "gunner", "TANK + GUNNER: the Gunner does 5% more damage near the Tank" );
-}
-
-vd_cls_syn_pair( a, b, text )
-{
-	key = a + b;
-	if ( is_true( level.vd_syn_announced[ key ] ) )
+	keys = GetArrayKeys( huds );
+	for ( i = 0; i < keys.size; i++ )
 	{
-		return;
-	}
-	has_a = false;
-	has_b = false;
-	players = get_players();
-	for ( i = 0; i < players.size; i++ )
-	{
-		if ( players[i] vd_cls_is( a ) )
+		if ( IsDefined( huds[ keys[i] ] ) )
 		{
-			has_a = true;
-		}
-		if ( players[i] vd_cls_is( b ) )
-		{
-			has_b = true;
-		}
-	}
-	if ( has_a && has_b )
-	{
-		level.vd_syn_announced[ key ] = true;
-		iprintln( "^2DUO SYNERGY^7 " + text + " (stay close)" );
-	}
-}
-
-// ---------------------------------------------------------------------------
-//  Kit menu: upgrades, then the shop. self = player.  [MELEE] next   [USE] buy
-// ---------------------------------------------------------------------------
-
-// [MELEE] + [USE] together opens the menu.
-vd_cls_menu_hotkey()
-{
-	self endon( "disconnect" );
-	for ( ;; )
-	{
-		wait 0.1;
-		if ( self MeleeButtonPressed() && self UseButtonPressed() && self vd_cls_playing() )
-		{
-			if ( self vd_cls_total_points() > 0 || vd_cls_shop_on() )
-			{
-				self thread vd_cls_upgrade_menu();
-			}
-			else if ( self vd_cls_xp_to_next() > 0 )
-			{
-				self iPrintLn( "^3KIT^7 " + self vd_cls_xp_to_next() + " kills to next level" );
-			}
-			while ( self MeleeButtonPressed() || self UseButtonPressed() )
-			{
-				wait 0.1;
-			}
+			huds[ keys[i] ] Destroy();
 		}
 	}
 }
 
-// Shop items (pool "cash"), same struct shape as the kit upgrades.
-vd_cls_shop_build()
+// Rising-edge button reads. Call vd_cls_input_reset first.
+vd_cls_input_reset()
 {
-	list = [];
-	list[ list.size ] = vd_cls_shop_item( "ammo", "AMMO", "Refill the gun in your hands" );
-	list[ list.size ] = vd_cls_shop_item( "training", "TRAINING", "Kit XP: 10 + the round number" );
-	list[ list.size ] = vd_cls_shop_item( "perk", "MYSTERY PERK", "A random perk you don't have (power on)" );
-	list[ list.size ] = vd_cls_shop_item( "insurance", "INSURANCE", "Your next bleed-out costs no kit XP" );
-	return list;
+	self.vd_in = [];
+	self.vd_in["fire"] = self AttackButtonPressed();
+	self.vd_in["ads"] = self AdsButtonPressed();
+	self.vd_in["use"] = self UseButtonPressed();
+	self.vd_in["melee"] = self MeleeButtonPressed();
 }
 
-vd_cls_shop_item( id, name, desc )
+vd_cls_pressed( key )
 {
-	s = SpawnStruct();
-	s.id = id;
-	s.name = name;
-	s.desc = desc;
-	s.max = 0;
-	s.pool = "cash";
-	return s;
+	now = false;
+	switch ( key )
+	{
+		case "fire":
+			now = self AttackButtonPressed();
+			break;
+		case "ads":
+			now = self AdsButtonPressed();
+			break;
+		case "use":
+			now = self UseButtonPressed();
+			break;
+		case "melee":
+			now = self MeleeButtonPressed();
+			break;
+	}
+	was = self.vd_in[ key ];
+	self.vd_in[ key ] = now;
+	return now && !was;
 }
 
-// What this player sees: kit upgrades, Mastery from P1, then the shop.
-vd_cls_menu_stats()
+vd_cls_menu_enter()
 {
-	list = [];
-	stats = self.vd_kit.stats;
-	for ( i = 0; i < stats.size; i++ )
-	{
-		if ( stats[i].pool == "kit" || ( vd_cls_prestige_on() && self.vd_prestige >= 1 ) )
-		{
-			list[ list.size ] = stats[i];
-		}
-	}
-	if ( vd_cls_shop_on() )
-	{
-		for ( i = 0; i < level.vd_shop_items.size; i++ )
-		{
-			list[ list.size ] = level.vd_shop_items[i];
-		}
-	}
-	return list;
-}
-
-vd_cls_points_for( s )
-{
-	if ( s.pool == "pres" )
-	{
-		return self.vd_pres_points;
-	}
-	return self.vd_kit_points;
-}
-
-vd_cls_shop_bought( id )
-{
-	if ( !IsDefined( self.vd_shop_buys[ id ] ) )
-	{
-		return 0;
-	}
-	return self.vd_shop_buys[ id ];
-}
-
-// Prices rise with the round, and with every one you bought this game.
-vd_cls_shop_price( id )
-{
-	r = level.round_number;
-	n = self vd_cls_shop_bought( id );
-	switch ( id )
-	{
-		case "ammo":
-			return 1000 + 50 * r + 250 * n;
-		case "training":
-			return 1000 + 50 * r + 500 * n;
-		case "perk":
-			return 2500 + 50 * r + 1500 * n;
-		case "insurance":
-			return 1500 + 50 * r;
-	}
-	return 0;
-}
-
-vd_cls_upgrade_menu()
-{
-	self endon( "disconnect" );
-	if ( is_true( self.vd_menu_open ) )
-	{
-		return;
-	}
-	stats = self vd_cls_menu_stats();
-	if ( stats.size == 0 )
-	{
-		return;
-	}
 	self.vd_menu_open = true;
+	self.ignoreme = true;
+	self DisableWeapons();
+	self vd_cls_input_reset();
+}
 
-	timeout = GetDvarFloat( "vd_kit_menu_time" );
-	if ( timeout < 3 )
+vd_cls_menu_leave( huds )
+{
+	vd_cls_destroy_all( huds );
+	self.vd_menu_open = false;
+	self EnableWeapons();
+	if ( !self maps\_laststand::player_is_in_laststand() )
 	{
-		timeout = 3;
+		self.ignoreme = false;
 	}
+	self notify( "vd_kit_hud" );
+}
 
-	// Start on the first upgrade you can buy, else on the shop.
-	index = 0;
-	for ( i = 0; i < stats.size; i++ )
-	{
-		if ( stats[i].pool != "cash" && self vd_cls_rank( stats[i].id ) < stats[i].max && self vd_cls_points_for( stats[i] ) > 0 )
-		{
-			index = i;
-			break;
-		}
-		if ( stats[i].pool == "cash" )
-		{
-			index = i;
-			break;
-		}
-	}
+// ---------------------------------------------------------------------------
+//  Class picker. Returns an index into level.vd_classes.
+// ---------------------------------------------------------------------------
 
-	huds = self vd_cls_upgrade_create();
+vd_cls_picker()
+{
+	self endon( "disconnect" );
+	timeout = vd_cls_clamp( GetDvarFloat( "vd_class_time" ), 5, 300 );
+	count = level.vd_classes.size;
+	index = self GetEntityNumber() % count;
+	huds = self vd_cls_picker_create();
+	self vd_cls_menu_enter();
 
-	// Buttons held when the menu opens do not count as presses.
-	melee_was = true;
-	use_was = true;
 	shown = -1;
-	shown_pool = "";
 	elapsed = 0;
-
-	while ( elapsed < timeout && self vd_cls_playing() )
+	while ( elapsed < timeout )
 	{
-		s = stats[ index ];
 		if ( index != shown )
 		{
-			huds["name"] SetText( s.name );
-			huds["desc"] SetText( s.desc );
+			self vd_cls_picker_show( huds, level.vd_classes[ index ], index );
 			shown = index;
-			if ( s.pool != shown_pool )
-			{
-				shown_pool = s.pool;
-				self vd_cls_menu_pool_labels( huds, s.pool );
-			}
 		}
-		if ( s.pool == "cash" )
-		{
-			huds["pts"] SetValue( self vd_cls_shop_price( s.id ) );
-			huds["rank"] SetValue( self.score );
-		}
-		else
-		{
-			huds["pts"] SetValue( self vd_cls_points_for( s ) );
-			huds["rank"] SetValue( self vd_cls_rank( s.id ) );
-		}
+		huds["time"] SetValue( int( timeout - elapsed + 0.99 ) );
 
-		melee_now = self MeleeButtonPressed();
-		if ( melee_now && !melee_was )
+		if ( self vd_cls_pressed( "use" ) )
 		{
-			index = ( index + 1 ) % stats.size;
-			elapsed = 0;
+			break;
 		}
-		melee_was = melee_now;
-
-		use_now = self UseButtonPressed();
-		if ( use_now && !use_was )
+		if ( self vd_cls_pressed( "fire" ) )
 		{
-			if ( s.pool == "cash" )
-			{
-				self vd_cls_shop_buy( s );
-			}
-			else
-			{
-				self vd_cls_buy( s );
-			}
-			elapsed = 0;
+			index = ( index + 1 ) % count;
 		}
-		use_was = use_now;
-
+		if ( self vd_cls_pressed( "ads" ) )
+		{
+			index = ( index + count - 1 ) % count;
+		}
 		wait 0.05;
 		elapsed += 0.05;
 	}
 
-	vd_cls_menu_destroy( huds );
-	self.vd_menu_open = false;
-	self notify( "vd_kit_hud" );
+	self vd_cls_menu_leave( huds );
+	return index;
 }
 
-// Only these fixed strings go through SetText.
-vd_cls_menu_pool_labels( huds, pool )
+vd_cls_picker_create()
 {
-	if ( pool == "cash" )
+	huds = [];
+	huds["bg"] = self vd_cls_box( 40, 640, 300 );
+	huds["title"] = self vd_cls_text( -100, 1.5, ( 0.7, 0.7, 0.7 ) );
+	huds["title"].alignX = "right";
+	huds["title"].x = -8;
+	huds["title"] SetText( level.vd_ui["pick_title"] );
+	huds["num"] = self vd_cls_text( -100, 1.5, ( 1, 1, 1 ) );
+	huds["num"].alignX = "left";
+	huds["num"].x = 8;
+	huds["num"].label = level.vd_ui["pick_num"];
+	huds["name"] = self vd_cls_text( -74, 2.6, ( 1, 0.8, 0.2 ) );
+	huds["good"] = self vd_cls_text( -44, 1.5, ( 0.4, 1, 0.4 ) );
+	huds["bad"] = self vd_cls_text( -22, 1.5, ( 1, 0.45, 0.45 ) );
+	huds["ups"] = self vd_cls_text( 6, 1.3, ( 0.6, 0.6, 0.6 ) );
+	huds["ups"] SetText( level.vd_ui["pick_ups"] );
+	huds["t0"] = self vd_cls_text( 28, 1.4, ( 0.5, 0.8, 1 ) );
+	huds["t1"] = self vd_cls_text( 48, 1.4, ( 0.5, 0.8, 1 ) );
+	huds["t2"] = self vd_cls_text( 68, 1.4, ( 0.5, 0.8, 1 ) );
+	huds["cap"] = self vd_cls_text( 92, 1.4, ( 1, 0.6, 1 ) );
+	huds["help"] = self vd_cls_text( 130, 1.5, ( 1, 1, 1 ) );
+	huds["help"] SetText( level.vd_ui["pick_help"] );
+	huds["time"] = self vd_cls_text( 160, 1.3, ( 1, 0.8, 0.2 ) );
+	huds["time"].label = level.vd_ui["pick_time"];
+	return huds;
+}
+
+vd_cls_picker_show( huds, c, index )
+{
+	huds["num"] SetValue( index + 1 );
+	huds["name"] SetText( c.name );
+	huds["good"] SetText( c.good );
+	huds["bad"] SetText( c.bad );
+	huds["t0"] SetText( c.tracks[0].text );
+	huds["t1"] SetText( c.tracks[1].text );
+	huds["t2"] SetText( c.tracks[2].text );
+	huds["cap"] SetText( c.cap.text );
+	self vd_cls_feed( "^3Class " + ( index + 1 ) + ": " + c.plain );
+}
+
+// ---------------------------------------------------------------------------
+//  Upgrade shop: opens for every player at each round break
+// ---------------------------------------------------------------------------
+
+vd_cls_shop_watch()
+{
+	level endon( "end_game" );
+	for ( ;; )
 	{
-		huds["title"] SetText( "SHOP - price:" );
-		huds["ranklbl"] SetText( "your points:" );
-		huds["name"].color = ( 0.4, 1, 0.4 );
-	}
-	else if ( pool == "pres" )
-	{
-		huds["title"] SetText( "MASTERY - points:" );
-		huds["ranklbl"] SetText( "rank (max 5):" );
-		huds["name"].color = ( 0.5, 0.8, 1 );
-	}
-	else
-	{
-		huds["title"] SetText( "KIT UPGRADE - points:" );
-		huds["ranklbl"] SetText( "rank (max 3):" );
-		huds["name"].color = ( 1, 0.8, 0.2 );
+		level waittill( "end_of_round" );
+		players = get_players();
+		for ( i = 0; i < players.size; i++ )
+		{
+			p = players[i];
+			if ( IsDefined( p.vd_kit ) && p vd_cls_playing() && !is_true( p.vd_menu_open ) )
+			{
+				p thread vd_cls_shop();
+			}
+		}
 	}
 }
 
-vd_cls_buy( s )
+// Everything this player can buy, in menu order.
+vd_cls_shop_items()
 {
-	rank = self vd_cls_rank( s.id );
-	if ( rank >= s.max )
+	items = [];
+	c = self.vd_kit;
+	for ( i = 0; i < c.tracks.size; i++ )
 	{
-		self iPrintLn( "^3" + s.name + "^7 is maxed" );
-		return false;
+		items[ items.size ] = vd_cls_item( "track", c.tracks[i] );
 	}
-	if ( self vd_cls_points_for( s ) <= 0 )
+	items[ items.size ] = vd_cls_item( "cap", c.cap );
+	for ( i = 0; i < level.vd_general.size; i++ )
 	{
-		self playlocalsound( "zmb_no_cha_ching" );
-		return false;
+		items[ items.size ] = vd_cls_item( level.vd_general[i].id, level.vd_general[i] );
 	}
-	if ( s.pool == "pres" )
-	{
-		self.vd_pres_points--;
-	}
-	else
-	{
-		self.vd_kit_points--;
-	}
-	self.vd_rank[ s.id ] = rank + 1;
-	self playlocalsound( "zmb_cha_ching" );
-
-	if ( s.id == "secondwind" && rank == 0 )
-	{
-		self.vd_sw_charges = 1;
-		self.vd_sw_rounds = 0;
-	}
-	self notify( "vd_kit_hud" );
-	return true;
+	return items;
 }
 
-vd_cls_shop_buy( s )
+vd_cls_item( kind, ref )
 {
-	price = self vd_cls_shop_price( s.id );
-	if ( self.score < price )
-	{
-		self playlocalsound( "zmb_no_cha_ching" );
-		return false;
-	}
+	it = SpawnStruct();
+	it.kind = kind;
+	it.ref = ref;
+	return it;
+}
 
-	// Check first, so nothing is charged for an item that can't be used.
-	weapon = undefined;
-	perk = undefined;
-	switch ( s.id )
+vd_cls_cost_scale()
+{
+	return vd_cls_clamp( GetDvarFloat( "vd_up_cost" ), 0.1, 10 );
+}
+
+// Fills it.cost, it.round (unlock round), it.state:
+// "ok", "max", "owned", "locked", "wonder", "noperk"
+vd_cls_item_status( it )
+{
+	it.cost = 0;
+	it.round = 0;
+	it.state = "ok";
+	switch ( it.kind )
 	{
+		case "track":
+			rank = self vd_cls_rank( it.ref.id );
+			if ( rank >= 3 )
+			{
+				it.state = "max";
+				return;
+			}
+			it.cost = int( level.vd_tier_costs[ rank ] * vd_cls_cost_scale() / 10 ) * 10;
+			it.round = level.vd_tier_rounds[ rank ];
+			break;
+		case "cap":
+			if ( self vd_cls_has_cap() )
+			{
+				it.state = "owned";
+				return;
+			}
+			it.cost = int( level.vd_cap_cost * vd_cls_cost_scale() / 10 ) * 10;
+			it.round = level.vd_cap_round;
+			break;
 		case "ammo":
-			weapon = self GetCurrentWeapon();
-			if ( !IsDefined( weapon ) || weapon == "none" || !self vd_cls_bandolier_ok( weapon ) )
+			it.cost = 750 + 50 * level.round_number;
+			type = vd_cls_gun_type( self GetCurrentWeapon() );
+			if ( type == "wonder" || type == "none" || type == "melee" )
 			{
-				self iPrintLn( "^3AMMO^7 - not for this weapon" );
-				return false;
-			}
-			if ( self GetWeaponAmmoStock( weapon ) >= WeaponMaxAmmo( weapon ) )
-			{
-				self iPrintLn( "^3AMMO^7 - already full" );
-				return false;
+				it.state = "wonder";
 			}
 			break;
-
-		case "training":
-			if ( self vd_cls_xp_to_next() <= 0 )
-			{
-				self iPrintLn( "^3TRAINING^7 - kit is maxed" );
-				return false;
-			}
-			if ( self vd_cls_training_left() <= 0 )
-			{
-				self iPrintLn( "^3TRAINING^7 - 2 per round, wait for the next round" );
-				return false;
-			}
-			break;
-
 		case "perk":
-			if ( IsDefined( level.flag["power_on"] ) && !flag( "power_on" ) )
+			it.cost = 4000 + 1500 * self.vd_perk_buys;
+			it.round = 10;
+			if ( !IsDefined( self vd_cls_pick_perk() ) )
 			{
-				self iPrintLn( "^3PERK^7 - turn the power on first" );
-				return false;
-			}
-			if ( self is_drinking() )
-			{
-				return false;
-			}
-			perk = self vd_cls_pick_perk();
-			if ( !IsDefined( perk ) )
-			{
-				self iPrintLn( "^3PERK^7 - you have every perk here" );
-				return false;
+				it.state = "noperk";
 			}
 			break;
-
-		case "insurance":
-			if ( is_true( self.vd_insured ) )
+		case "slot":
+			if ( is_true( self.vd_third_slot ) )
 			{
-				self iPrintLn( "^3INSURANCE^7 - already insured" );
-				return false;
+				it.state = "owned";
+				return;
 			}
+			it.cost = 8000;
+			it.round = 15;
 			break;
 	}
+	if ( it.state == "ok" && level.round_number < it.round )
+	{
+		it.state = "locked";
+	}
+}
 
-	self maps\_zombiemode_score::minus_to_player_score( price );
+vd_cls_shop()
+{
+	self endon( "disconnect" );
+	timeout = vd_cls_clamp( GetDvarFloat( "vd_shop_time" ), 5, 120 );
+	items = self vd_cls_shop_items();
+	huds = self vd_cls_shop_create();
+	self vd_cls_menu_enter();
+
+	index = 0;
+	dirty = true;
+	flash = undefined;
+	elapsed = 0;
+	while ( elapsed < timeout && self vd_cls_playing() )
+	{
+		if ( dirty )
+		{
+			self vd_cls_item_status( items[ index ] );
+			self vd_cls_shop_show( huds, items[ index ], index, flash );
+			dirty = false;
+			flash = undefined;
+		}
+		huds["time"] SetValue( int( timeout - elapsed + 0.99 ) );
+
+		if ( self vd_cls_pressed( "melee" ) )
+		{
+			break;
+		}
+		if ( self vd_cls_pressed( "fire" ) )
+		{
+			index = ( index + 1 ) % items.size;
+			dirty = true;
+		}
+		if ( self vd_cls_pressed( "ads" ) )
+		{
+			index = ( index + items.size - 1 ) % items.size;
+			dirty = true;
+		}
+		if ( self vd_cls_pressed( "use" ) )
+		{
+			flash = self vd_cls_shop_buy( items[ index ] );
+			dirty = true;
+		}
+		wait 0.05;
+		elapsed += 0.05;
+	}
+	self vd_cls_menu_leave( huds );
+}
+
+vd_cls_shop_create()
+{
+	huds = [];
+	huds["bg"] = self vd_cls_box( 60, 620, 230 );
+	huds["title"] = self vd_cls_text( -38, 1.5, ( 0.7, 0.7, 0.7 ) );
+	huds["title"] SetText( level.vd_ui["shop_title"] );
+	huds["num"] = self vd_cls_text( -16, 1.3, ( 1, 1, 1 ) );
+	huds["num"].label = level.vd_ui["shop_num"];
+	huds["item"] = self vd_cls_text( 10, 1.7, ( 1, 0.8, 0.2 ) );
+	huds["tier"] = self vd_cls_text( 38, 1.4, ( 0.5, 0.8, 1 ) );
+	huds["tier"].label = level.vd_ui["shop_tier"];
+	huds["cost"] = self vd_cls_text( 62, 1.6, ( 1, 1, 1 ) );
+	huds["cost"].label = level.vd_ui["shop_cost"];
+	huds["lock"] = self vd_cls_text( 62, 1.6, ( 1, 0.45, 0.45 ) );
+	huds["lock"].label = level.vd_ui["shop_lock"];
+	huds["state"] = self vd_cls_text( 88, 1.5, ( 0.4, 1, 0.4 ) );
+	huds["help"] = self vd_cls_text( 122, 1.4, ( 1, 1, 1 ) );
+	huds["help"] SetText( level.vd_ui["shop_help"] );
+	huds["time"] = self vd_cls_text( 150, 1.3, ( 1, 0.8, 0.2 ) );
+	huds["time"].label = level.vd_ui["shop_time"];
+	return huds;
+}
+
+vd_cls_shop_show( huds, it, index, flash )
+{
+	huds["num"] SetValue( index + 1 );
+	huds["item"] SetText( it.ref.text );
+
+	huds["tier"].alpha = 0;
+	if ( it.kind == "track" )
+	{
+		huds["tier"].alpha = 1;
+		huds["tier"] SetValue( self vd_cls_rank( it.ref.id ) );
+	}
+
+	huds["cost"].alpha = 0;
+	huds["lock"].alpha = 0;
+	state = undefined;
+	switch ( it.state )
+	{
+		case "ok":
+			huds["cost"].alpha = 1;
+			huds["cost"] SetValue( it.cost );
+			break;
+		case "locked":
+			huds["lock"].alpha = 1;
+			huds["lock"] SetValue( it.round );
+			break;
+		case "max":
+			state = level.vd_ui["st_max"];
+			break;
+		case "owned":
+			state = level.vd_ui["st_owned"];
+			break;
+		case "wonder":
+			state = level.vd_ui["st_wonder"];
+			break;
+		case "noperk":
+			state = level.vd_ui["st_noperk"];
+			break;
+	}
+	if ( IsDefined( flash ) )
+	{
+		state = flash;
+	}
+	huds["state"].alpha = 0;
+	if ( IsDefined( state ) )
+	{
+		huds["state"].alpha = 1;
+		huds["state"] SetText( state );
+	}
+
+	if ( it.state == "ok" )
+	{
+		self vd_cls_feed( "^3" + it.ref.plain + "^7 - " + it.cost + " points" );
+	}
+	else
+	{
+		self vd_cls_feed( "^3" + it.ref.plain + "^7 - " + it.state );
+	}
+}
+
+// Returns a status string to flash, or undefined.
+vd_cls_shop_buy( it )
+{
+	self vd_cls_item_status( it );
+	if ( it.state == "locked" )
+	{
+		return level.vd_ui["st_locked"];
+	}
+	if ( it.state != "ok" )
+	{
+		return undefined;
+	}
+	if ( self.score < it.cost )
+	{
+		self playlocalsound( "zmb_no_cha_ching" );
+		return level.vd_ui["st_poor"];
+	}
+
+	self maps\_zombiemode_score::minus_to_player_score( it.cost );
 	self.vd_score_last = self.score;
-	self.vd_shop_buys[ s.id ] = self vd_cls_shop_bought( s.id ) + 1;
 	self playlocalsound( "zmb_cha_ching" );
 
-	switch ( s.id )
+	switch ( it.kind )
 	{
-		case "ammo":
-			self SetWeaponAmmoStock( weapon, WeaponMaxAmmo( weapon ) );
+		case "track":
+			self.vd_rank[ it.ref.id ] = self.vd_rank[ it.ref.id ] + 1;
+			self iPrintLnBold( "^3" + it.ref.plain + "^7 tier " + self.vd_rank[ it.ref.id ] );
 			break;
-		case "training":
-			self vd_cls_training_left();
-			self.vd_train_count++;
-			self vd_cls_add_xp( 10 + level.round_number );
+		case "cap":
+			self.vd_cap_owned = true;
+			self iPrintLnBold( "^5CAPSTONE^7 " + it.ref.plain );
+			break;
+		case "ammo":
+			w = self GetCurrentWeapon();
+			self GiveMaxAmmo( w );
+			self SetWeaponAmmoClip( w, WeaponClipSize( w ) );
 			break;
 		case "perk":
-			self maps\_zombiemode_perks::give_perk( perk );
+			perk = self vd_cls_pick_perk();
+			self.vd_perk_buys++;
+			if ( IsDefined( perk ) )
+			{
+				self maps\_zombiemode_perks::give_perk( perk, false );
+			}
 			break;
-		case "insurance":
-			self.vd_insured = true;
+		case "slot":
+			self.vd_third_slot = true;	// vd_guns.gsc gives the slot
 			break;
 	}
-	return true;
-}
-
-// TRAINING buys left this round (2 per round).
-vd_cls_training_left()
-{
-	if ( !IsDefined( self.vd_train_round ) || self.vd_train_round != level.round_number )
-	{
-		self.vd_train_round = level.round_number;
-		self.vd_train_count = 0;
-	}
-	return 2 - self.vd_train_count;
+	vd_cls_update_avg();
+	self notify( "vd_kit_hud" );
+	return level.vd_ui["st_bought"];
 }
 
 // A perk from this map's machines that this player does not have.
@@ -1963,10 +2077,6 @@ vd_cls_pick_perk()
 		{
 			continue;
 		}
-		if ( IsDefined( self.perk_purchased ) && self.perk_purchased == perk )
-		{
-			continue;
-		}
 		perks[ perks.size ] = perk;
 	}
 	if ( perks.size == 0 )
@@ -1976,43 +2086,8 @@ vd_cls_pick_perk()
 	return perks[ RandomInt( perks.size ) ];
 }
 
-vd_cls_upgrade_create()
-{
-	huds = [];
-	huds["bg"] = NewClientHudElem( self );
-	huds["bg"].alignX = "center";
-	huds["bg"].alignY = "middle";
-	huds["bg"].horzAlign = "center";
-	huds["bg"].vertAlign = "middle";
-	huds["bg"].x = 0;
-	huds["bg"].y = 100;
-	huds["bg"] SetShader( "black", 500, 160 );
-	huds["bg"].alpha = 0.75;
-	huds["bg"].sort = 10;
-	huds["bg"].foreground = true;
-
-	// Label right-aligned just left of centre, number left-aligned just right.
-	huds["title"] = self vd_cls_text( 38, 1.5, ( 0.7, 0.7, 0.7 ) );
-	huds["title"].alignX = "right";
-	huds["title"].x = -4;
-	huds["pts"] = self vd_cls_text( 38, 1.5, ( 1, 0.8, 0.2 ) );
-	huds["pts"].alignX = "left";
-	huds["pts"].x = 4;
-	huds["name"] = self vd_cls_text( 66, 2.2, ( 1, 0.8, 0.2 ) );
-	huds["desc"] = self vd_cls_text( 96, 1.5, ( 0.9, 0.9, 0.9 ) );
-	huds["ranklbl"] = self vd_cls_text( 122, 1.5, ( 0.7, 0.7, 0.7 ) );
-	huds["ranklbl"].alignX = "right";
-	huds["ranklbl"].x = -4;
-	huds["rank"] = self vd_cls_text( 122, 1.5, ( 0.4, 1, 0.4 ) );
-	huds["rank"].alignX = "left";
-	huds["rank"].x = 4;
-	huds["help"] = self vd_cls_text( 152, 1.4, ( 1, 1, 1 ) );
-	huds["help"] SetText( "[MELEE] next   [USE] buy" );
-	return huds;
-}
-
 // ---------------------------------------------------------------------------
-//  Kit HUD (top right): kit name + level, prestige, kills to next, upgrade ready
+//  Class HUD (top right): class name, the 3 tracks with their tier, capstone
 // ---------------------------------------------------------------------------
 
 vd_cls_hud_text( x, y, scale, color )
@@ -2041,219 +2116,48 @@ vd_cls_hud()
 	{
 		return;
 	}
+	c = self.vd_kit;
 	self.vd_hud = [];
-
-	self.vd_hud["name"] = self vd_cls_hud_text( -44, 12, 1.7, ( 1, 0.8, 0.2 ) );
-	if ( !vd_cls_levels_on() )
+	self.vd_hud["name"] = self vd_cls_hud_text( -12, 10, 1.6, ( 1, 0.8, 0.2 ) );
+	self.vd_hud["name"] SetText( c.name );
+	for ( i = 0; i < c.tracks.size; i++ )
 	{
-		self.vd_hud["name"].x = -12;
-		self.vd_hud["name"] SetText( self.vd_kit.name );
-		return;
+		y = 32 + 16 * i;
+		self.vd_hud[ "t" + i ] = self vd_cls_hud_text( -64, y, 1.15, ( 0.85, 0.85, 0.85 ) );
+		self.vd_hud[ "t" + i ] SetText( c.tracks[i].text );
+		self.vd_hud[ "v" + i ] = self vd_cls_hud_text( -12, y, 1.15, ( 0.5, 0.8, 1 ) );
+		self.vd_hud[ "v" + i ].label = level.vd_ui["hud_tier"];
 	}
+	self.vd_hud["cap"] = self vd_cls_hud_text( -12, 82, 1.15, ( 1, 0.6, 1 ) );
+	self.vd_hud["cap"] SetText( level.vd_ui["hud_cap"] );
+	self.vd_hud["shop"] = self vd_cls_hud_text( -12, 82, 1.1, ( 0.6, 0.6, 0.6 ) );
+	self.vd_hud["shop"] SetText( level.vd_ui["hud_shop"] );
 
-	self.vd_hud["name"] SetText( self.vd_kit.name + "  LV" );
-	self.vd_hud["lv"] = self vd_cls_hud_text( -12, 12, 1.7, ( 1, 1, 1 ) );
-	self.vd_hud["nextlbl"] = self vd_cls_hud_text( -50, 34, 1.3, ( 0.7, 0.7, 0.7 ) );
-	self.vd_hud["nextlbl"] SetText( "next level" );
-	self.vd_hud["next"] = self vd_cls_hud_text( -12, 34, 1.3, ( 1, 1, 1 ) );
-	self.vd_hud["pres"] = self vd_cls_hud_text( -12, 52, 1.3, ( 0.5, 0.8, 1 ) );
-	self.vd_hud["presname"] = self vd_cls_hud_text( -34, 52, 1.3, ( 0.5, 0.8, 1 ) );
-	self.vd_hud["presname"] SetText( "PRESTIGE" );
-	self.vd_hud["ready"] = self vd_cls_hud_text( -12, 70, 1.3, ( 0.4, 1, 0.4 ) );
-	self.vd_hud["ready"] SetText( "UPGRADE READY  [MELEE]+[USE]" );
-
-	label_prestige = false;
 	for ( ;; )
 	{
-		self.vd_hud["lv"] SetValue( self.vd_level );
-
-		left = self vd_cls_xp_to_next();
-		if ( left <= 0 )
+		for ( i = 0; i < c.tracks.size; i++ )
 		{
-			self.vd_hud["nextlbl"].alpha = 0;
-			self.vd_hud["next"].alpha = 0;
-		}
-		else
-		{
-			if ( self.vd_level >= level.vd_kit_max_level && !label_prestige )
+			rank = self vd_cls_rank( c.tracks[i].id );
+			self.vd_hud[ "v" + i ] SetValue( rank );
+			alpha = 1;
+			if ( rank <= 0 )
 			{
-				label_prestige = true;
-				self.vd_hud["nextlbl"] SetText( "next prestige" );
+				alpha = 0.45;
 			}
-			self.vd_hud["nextlbl"].alpha = 1;
-			self.vd_hud["next"].alpha = 1;
-			self.vd_hud["next"] SetValue( left );
+			self.vd_hud[ "t" + i ].alpha = alpha;
+			self.vd_hud[ "v" + i ].alpha = alpha;
 		}
-
-		if ( self.vd_prestige > 0 )
+		if ( self vd_cls_has_cap() )
 		{
-			self.vd_hud["presname"].alpha = 1;
-			self.vd_hud["pres"].alpha = 1;
-			self.vd_hud["pres"] SetValue( self.vd_prestige );
+			self.vd_hud["cap"].alpha = 1;
+			self.vd_hud["shop"].alpha = 0;
 		}
 		else
 		{
-			self.vd_hud["presname"].alpha = 0;
-			self.vd_hud["pres"].alpha = 0;
-		}
-
-		if ( self vd_cls_total_points() > 0 && !is_true( self.vd_menu_open ) )
-		{
-			self.vd_hud["ready"].alpha = 1;
-		}
-		else
-		{
-			self.vd_hud["ready"].alpha = 0;
+			self.vd_hud["cap"].alpha = 0;
+			self.vd_hud["shop"].alpha = 1;
 		}
 		self waittill( "vd_kit_hud" );
-	}
-}
-
-// ---------------------------------------------------------------------------
-//  Kit picker. self = player. Returns an index into level.vd_classes.
-//  One kit on screen: name, what's good, what's bad, what it upgrades.
-// ---------------------------------------------------------------------------
-
-vd_cls_menu()
-{
-	timeout = GetDvarFloat( "vd_class_time" );
-	if ( timeout < 5 )
-	{
-		timeout = 5;
-	}
-
-	count = level.vd_classes.size;
-	index = self GetEntityNumber() % count;
-	huds = self vd_cls_menu_create( count );
-
-	// Zombies leave you alone while you read.
-	self.ignoreme = true;
-
-	fire_was = self AttackButtonPressed();
-	ads_was = self AdsButtonPressed();
-	use_was = self UseButtonPressed();
-	shown = -1;
-	elapsed = 0;
-
-	while ( elapsed < timeout )
-	{
-		if ( index != shown )
-		{
-			c = level.vd_classes[ index ];
-			huds["name"] SetText( c.name );
-			huds["good"] SetText( "+ " + c.good );
-			huds["bad"] SetText( "- " + c.bad );
-			huds["gun"] SetText( c.gun );
-			huds["ups"] SetText( c.ups );
-			huds["num"] SetValue( index + 1 );
-			shown = index;
-		}
-		huds["time"] SetValue( int( timeout - elapsed + 0.99 ) );
-
-		use_now = self UseButtonPressed();
-		if ( use_now && !use_was )
-		{
-			break;
-		}
-		use_was = use_now;
-
-		fire_now = self AttackButtonPressed();
-		if ( fire_now && !fire_was )
-		{
-			index = ( index + 1 ) % count;
-		}
-		fire_was = fire_now;
-
-		ads_now = self AdsButtonPressed();
-		if ( ads_now && !ads_was )
-		{
-			index = ( index + count - 1 ) % count;
-		}
-		ads_was = ads_now;
-
-		wait 0.05;
-		elapsed += 0.05;
-	}
-
-	vd_cls_menu_destroy( huds );
-	if ( !self maps\_laststand::player_is_in_laststand() )
-	{
-		self.ignoreme = false;
-	}
-	return index;
-}
-
-vd_cls_text( y, scale, color )
-{
-	hud = NewClientHudElem( self );
-	hud.alignX = "center";
-	hud.alignY = "middle";
-	hud.horzAlign = "center";
-	hud.vertAlign = "middle";
-	hud.x = 0;
-	hud.y = y;
-	hud.font = "default";
-	hud.fontScale = scale;
-	hud.color = color;
-	hud.alpha = 1;
-	hud.foreground = true;
-	hud.hidewheninmenu = false;
-	hud.sort = 20;
-	return hud;
-}
-
-vd_cls_menu_create( count )
-{
-	huds = [];
-	huds["bg"] = NewClientHudElem( self );
-	huds["bg"].alignX = "center";
-	huds["bg"].alignY = "middle";
-	huds["bg"].horzAlign = "center";
-	huds["bg"].vertAlign = "middle";
-	huds["bg"].x = 0;
-	huds["bg"].y = 60;
-	huds["bg"] SetShader( "black", 600, 230 );
-	huds["bg"].alpha = 0.75;
-	huds["bg"].sort = 10;
-	huds["bg"].foreground = true;
-
-	huds["title"] = self vd_cls_text( -38, 1.5, ( 0.7, 0.7, 0.7 ) );
-	huds["title"].alignX = "right";
-	huds["title"].x = 4;
-	huds["title"] SetText( "PICK YOUR KIT" );
-	huds["num"] = self vd_cls_text( -38, 1.5, ( 1, 1, 1 ) );
-	huds["num"].alignX = "left";
-	huds["num"].x = 14;
-	huds["of"] = self vd_cls_text( -38, 1.5, ( 0.7, 0.7, 0.7 ) );
-	huds["of"].alignX = "left";
-	huds["of"].x = 34;
-	huds["of"] SetText( "/ " + count );
-	huds["name"] = self vd_cls_text( -8, 2.6, ( 1, 0.8, 0.2 ) );
-	huds["good"] = self vd_cls_text( 26, 1.6, ( 0.4, 1, 0.4 ) );
-	huds["bad"] = self vd_cls_text( 50, 1.6, ( 1, 0.45, 0.45 ) );
-	huds["gun"] = self vd_cls_text( 74, 1.4, ( 0.5, 0.8, 1 ) );
-	huds["ups"] = self vd_cls_text( 98, 1.4, ( 0.9, 0.9, 0.9 ) );
-	huds["help"] = self vd_cls_text( 128, 1.5, ( 1, 1, 1 ) );
-	huds["help"] SetText( "[FIRE] next   [AIM] back   [USE] pick this kit" );
-	huds["timelbl"] = self vd_cls_text( 154, 1.3, ( 0.7, 0.7, 0.7 ) );
-	huds["timelbl"].alignX = "right";
-	huds["timelbl"].x = -2;
-	huds["timelbl"] SetText( "zombies ignore you - seconds left:" );
-	huds["time"] = self vd_cls_text( 154, 1.3, ( 1, 0.8, 0.2 ) );
-	huds["time"].alignX = "left";
-	huds["time"].x = 4;
-	return huds;
-}
-
-vd_cls_menu_destroy( huds )
-{
-	keys = GetArrayKeys( huds );
-	for ( i = 0; i < keys.size; i++ )
-	{
-		if ( IsDefined( huds[ keys[i] ] ) )
-		{
-			huds[ keys[i] ] Destroy();
-		}
 	}
 }
 
@@ -2267,39 +2171,46 @@ vd_cls_shortcut_watch()
 	for ( ;; )
 	{
 		wait 0.5;
-
-		if ( GetDvar( "vd_kit_xp" ) != "" )
+		if ( GetDvar( "vd_kit_pts" ) != "" )
 		{
-			xp = GetDvarInt( "vd_kit_xp" );
-			SetDvar( "vd_kit_xp", "" );
+			pts = GetDvarInt( "vd_kit_pts" );
+			SetDvar( "vd_kit_pts", "" );
 			players = get_players();
 			for ( i = 0; i < players.size; i++ )
 			{
-				players[i] vd_cls_add_xp( xp );
+				players[i] vd_cls_give_points( pts );
 			}
-			iprintln( "^3VD kit^7 +" + xp + " XP each" );
+			iprintln( "^3VD^7 +" + pts + " points each" );
 		}
-
 		if ( GetDvar( "vd_kit_status" ) != "" )
 		{
 			SetDvar( "vd_kit_status", "" );
-			players = get_players();
-			for ( i = 0; i < players.size; i++ )
-			{
-				p = players[i];
-				if ( !IsDefined( p.vd_kit ) )
-				{
-					iprintln( "^3VD kit^7 " + p.playername + ": no kit yet" );
-					continue;
-				}
-				line = p.playername + ": " + p.vd_kit.name + " lv " + p.vd_level + " P" + p.vd_prestige + " xp " + p.vd_xp + " pts " + p.vd_kit_points + "/" + p.vd_pres_points + " |";
-				for ( j = 0; j < p.vd_kit.stats.size; j++ )
-				{
-					line = line + " " + p.vd_kit.stats[j].name + " " + p vd_cls_rank( p.vd_kit.stats[j].id );
-				}
-				iprintln( "^3VD kit^7 " + line );
-			}
-			iprintln( "^3VD kit^7 avg level " + level.vd_kit_avg_level + "  avg prestige " + level.vd_kit_avg_prestige + "  zombie hp " + level.zombie_health + "  hard " + vd_cls_hard() );
+			vd_cls_print_status();
 		}
 	}
+}
+
+vd_cls_print_status()
+{
+	players = get_players();
+	for ( i = 0; i < players.size; i++ )
+	{
+		p = players[i];
+		if ( !IsDefined( p.vd_kit ) )
+		{
+			iprintln( "^3VD class^7 " + p.playername + ": no class yet" );
+			continue;
+		}
+		line = p.playername + ": " + p.vd_kit.plain + " |";
+		for ( j = 0; j < p.vd_kit.tracks.size; j++ )
+		{
+			line = line + " " + p.vd_kit.tracks[j].plain + " " + p vd_cls_rank( p.vd_kit.tracks[j].id );
+		}
+		if ( p vd_cls_has_cap() )
+		{
+			line = line + " + " + p.vd_kit.cap.plain;
+		}
+		iprintln( "^3VD class^7 " + line );
+	}
+	iprintln( "^3VD class^7 avg level " + level.vd_kit_avg_level + "  zombie hp " + level.zombie_health );
 }

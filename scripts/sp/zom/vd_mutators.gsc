@@ -29,12 +29,38 @@
 
 main()
 {
+	vd_mu_precache();
 	level thread vd_mu_boot();
 }
 
 init()
 {
+	vd_mu_precache();
 	level thread vd_mu_boot();
+}
+
+// HUD text must be precached &"..." strings or BO1 draws nothing.
+vd_mu_precache()
+{
+	if ( is_true( level.vd_mu_precached ) )
+	{
+		return;
+	}
+	level.vd_mu_precached = true;
+	ui = [];
+	ui["lowgrav"] = &"MUTATOR: LOW GRAVITY - jump higher, fall slower";
+	ui["sprint"] = &"MUTATOR: SPRINTERS - every zombie runs, kills +10 points";
+	ui["headhunter"] = &"MUTATOR: HEADHUNTER - headshot kills +50 points";
+	ui["overcharged"] = &"MUTATOR: OVERCHARGED - your guns do 1.5x damage";
+	ui["vampire"] = &"MUTATOR: VAMPIRE - every kill heals you";
+	ui["chain"] = &"MUTATOR: CHAIN REACTION - zombies can explode when they die";
+	ui["tough"] = &"MUTATOR: TOUGH CROWD - zombies take less damage, kills +30 points";
+	level.vd_mu_ui = ui;
+	keys = GetArrayKeys( ui );
+	for ( i = 0; i < keys.size; i++ )
+	{
+		PrecacheString( ui[ keys[i] ] );
+	}
 }
 
 vd_mu_boot()
@@ -414,7 +440,7 @@ vd_mu_hud()
 		hud.foreground = true;
 		hud.hidewheninmenu = true;
 		hud.sort = 5;
-		hud SetText( "MUTATOR: " + vd_mu_name( id ) );
+		hud SetText( level.vd_mu_ui[ id ] );
 		lines[ id ] = hud;
 	}
 	for ( ;; )

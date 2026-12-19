@@ -10,7 +10,7 @@
 //      * armored: bullets and explosives to the body do vd_elite_body (50%)
 //        damage; headshots and the knife do full damage. Insta-Kill only
 //        works with a headshot or the knife.
-//      * kill one: +vd_elite_points (100) points and +vd_elite_xp (5) kit XP
+//      * kill one: +vd_elite_points (100) points and +vd_elite_xp (5) x10 points
 //        for the killer
 //    Chance per zombie: vd_elite_chance (4%) at the start round, then +1% every
 //    5 rounds, up to vd_elite_max (15%). Never in dog rounds, never the boss
@@ -19,8 +19,8 @@
 //  DIFFICULTY DIAL  vd_hard 0-3 (default 0)
 //    One switch for the whole mod. Per step:
 //      * zombies +15% health        * boss and bounty +25% health
-//      * elite chance +2%           * kit XP from kills +20% (vd_classes)
-//    0 = the mod as tuned. 3 = +45% zombie health, +75% boss health, +60% XP.
+//      * elite chance +2%
+//    0 = the mod as tuned. 3 = +45% zombie health, +75% boss health.
 //
 //  Dvars:
 //    vd_elites 1|0         elite zombies on / off (read at map start)
@@ -30,7 +30,7 @@
 //    vd_elite_zhp 3        health multiplier
 //    vd_elite_body 0.5     share of body damage that gets through the armor
 //    vd_elite_points 100   points for the killer
-//    vd_elite_xp 5         kit XP for the killer
+//    vd_elite_xp 5         bonus for the killer (x10 points, vd_classes)
 //    vd_hard 0             difficulty dial 0-3 (works with vd_elites 0 too)
 //  Test shortcuts (host console):
 //    vd_elite_spawn 1      turn the next zombie that spawns into an elite
@@ -147,7 +147,7 @@ vd_el_hard_watch()
 		if ( !announced )
 		{
 			announced = true;
-			iprintln( "^1HARD MODE " + hard + "^7 - tougher zombies, more kit XP" );
+			iprintln( "^1HARD MODE " + hard + "^7 - tougher zombies" );
 		}
 	}
 }

@@ -1,5 +1,8 @@
 # Vanilla+ Duo v0.8 - stats sheet
 
+> **v1.1:** the kit, kit XP, prestige and points-shop sections below are replaced by the 8 classes
+> and round-break upgrade shop. Current numbers: README, "Classes and the upgrade shop (v1.1)".
+
 Updated after the v0.8.1 full balance check (ultimates cut, points shop, elite fixes). Every number below is read from the v0.8 scripts (defaults; each has a dvar). "Stock" numbers come
 from the T5 `_zombiemode.gsc`. Untested in game: pacing estimates come from a simple model (duo,
 kills split 50/50, start round 5, no dog rounds removed), so treat them as rough.

@@ -34,8 +34,9 @@ stock.
 | 20 | Map Remix on any stock map: rift pads, hot zone, supply drops | `vd_remix.gsc` | v1.0, untested in game |
 | 21 | Round mutators (7 one-round twists) from round 6 | `vd_mutators.gsc` | v1.0, untested in game |
 | 22 | Kill streaks (30/60/100 kills untouched) + golden zombie from round 8 | `vd_fun.gsc` | v1.0, untested in game |
+| 23 | Rebuild: 8 playstyle classes, round-break upgrade shop, all HUD text precached (menus finally show words), single-button controls | `vd_classes.gsc` + every HUD file | v1.1, untested in game |
 
-**v0.8 was played to round 28 (2026-12-18): bosses felt hard but fair; menu text was invisible, fixed in v0.9.**
+**v0.8 was played to round 28 (2026-12-18): bosses felt hard but fair; menu text was invisible. The v0.9 font change did not fix it; v1.1 precaches every HUD string (the real cause).**
 
 **Not tested in game yet (v0.8):** everything in goals 11-15, plus the new kit picker. It passes the
 static checker (`tools/check_gsc.py`, 0 errors, now also checking argument counts) against the
@@ -72,112 +73,60 @@ Download: https://github.com/LowLuke99/bo1-vanilla-duo/releases/latest/download/
 To remove: `Uninstall Vanilla+ Duo.bat`. To also bring OVERDRIVE back, run
 `powershell -ExecutionPolicy Bypass -File uninstall.ps1 -RestoreOverdrive`.
 
-## Kits
+## Classes and the upgrade shop (v1.1)
 
-`vd_classes.gsc`. Each player picks a kit when they first spawn. The picker shows one kit at a time
-("2 / 12"): its name, a green line for what's good, a red line for what's bad, a blue line with the
-guns it likes, and what it upgrades. [FIRE] next, [AIM] back, [USE] pick. Zombies ignore you while
-the picker is open. After `vd_class_time` seconds (default 45, countdown on screen) the kit on screen
-is used.
+`vd_classes.gsc`. v1.1 replaces the old kits, kit XP, prestige and gun kits with **8 playstyle
+classes**. Each one has a strength, a drawback, 3 upgrade tracks (3 tiers each) and a late
+**capstone**. You buy upgrades with normal points.
 
-| Kit | Strength | Drawback | Upgrades (3 ranks each) |
-|-----|----------|----------|-------------------------|
-| Tank | 150 max health (Juggernog adds +50 on top) | 10% slower | Plating +15 health, Iron Hide -5% damage taken, Brawler +50% knife damage |
-| Speedy | 15% faster | Takes 10% more damage | Sprinter +4% speed, Dodge 8% chance to ignore a zombie hit, Adrenaline speed burst when hit (1.5/2.5/3.5 s) |
-| Medic | Quick Revive + 500 points (no QR machine: +1000 points) | Deals 10% less damage | Healing Aura (teammates within 350 units +4 hp/s per rank, Medic +2), Rescuer (+150 pts per rank on a revive, zombies ignore both players 1.5 s per rank), Second Wind (self-revive 4 s after going down, refills every 9/6/3 rounds) |
-| Banker | +1000 points, +20% on every point earned | Loses 10% of points when downed | Interest +10% points, Payday +10 x round number at each round start, Share teammates get 10% of what the Banker earns |
-| Gunner | +10% bullet damage | 80 max health | Firepower +8% bullet damage, Deadeye +15% headshot damage, Bandolier every 15 s refills 4% of the held gun's reserve (not wonder/limited weapons) |
-| Berserker | +50% knife damage, every kill heals 5 hp | 75 max health | Bloodlust kills heal +6, Rage +15% damage while under half health, Rampage knife kills give +40 pts and a speed burst |
-| Marksman | Semi-auto rifles and snipers +40% | Full-auto guns -15% | Steady +15%, Headhunter semi-auto headshot kills +30 pts, Concussion headshot kills blast nearby zombies (140 units, 25% of round health per rank) |
-| Breacher | Shotguns +40% | Other guns -10% | Buckshot +15%, Shell Saver kills put 1 shell per rank back, Knockdown kills blast nearby zombies (110 units, 20% per rank) |
-| Heavy | Machine guns +35%, -10% damage taken holding one | 5% slower | Suppression +12%, Belt Fed held MG refills 5% reserve per rank every 10 s, Stand Firm -6% damage taken per rank holding an MG |
-| Operator | SMGs +30%, 8% faster holding one | 90 max health | Rapid +10%, Scavenge SMG kills 8% per rank to refill the clip, Hustle +3% speed per rank holding an SMG |
-| Demolition | Explosives +40%, your own blasts never hurt you | Bullets -10% | Blast +15%, Supply round start refills grenades and +10% launcher ammo per rank, Chain Reaction explosive kills 10% per rank to explode again |
-| Gunslinger | Pistols +60% | Other guns -10% | Quickdraw +20%, Trick Shot pistol headshot kills hit the nearest zombie (30% of round health per rank), Last Stand +40% damage per rank while downed |
+**Controls: single buttons only, nothing held together.**
 
-Gun-kit bonuses and abilities live in `vd_guns.gsc`. Ability blasts never hurt players. Mastery (P1-P5):
-Deadly +8%, Point Blank +8%, Hailstorm +6%, Tempo +6%, Shockwave +8%, High Noon +10%.
+| Menu | When | Buttons |
+|---|---|---|
+| Class picker | first spawn, 45 s | [FIRE] next, [AIM] back, [USE] pick |
+| Upgrade shop | opens by itself at **every round break**, 20 s | [FIRE] next, [AIM] back, [USE] buy, [MELEE] close |
 
-**Kit levels.** Kills give kit XP (1 per kill, +25 for everyone when the boss dies, 8 per round
-skipped by `vd_rounds`). Levels 2 to 10 need 20, 50, 100, 170, 260, 380, 530, 720, 950 XP in total
-(about round 25-28 in a duo game). Each level gives one upgrade point; 9 points max a kit. The
-menu opens by itself in the round break when you have points, or press [MELEE] and [USE]
-together: [MELEE] next, [USE] buy. Top right shows your kit, level, kills to the next level,
-prestige, and "UPGRADE READY".
+While a menu is open your weapons are put away (no accidental shots) and zombies ignore you. The
+top right shows your class, each track with its tier (dim = not bought) and the capstone once owned.
+`vd_text_feed 1` (default) also prints the menu text in the kill feed as a backup.
 
-**Balance.** Stronger kits make the game harder: at each round start, zombie health goes up
-`vd_kit_zhp`% (1.5) per average kit level above 1 (+13.5% at level 10), and the boss gets
-`vd_boss_lvl_hp` (0.5) extra health multiplier per average level (10x becomes 14.5x at level 10).
+| Class | Strength | Drawback | Tracks (3 tiers each) | Capstone (round 20) |
+|---|---|---|---|---|
+| VANGUARD | 175 HP; each zombie within ~5 m cuts damage taken 6% (max 30%) | 0.9x speed, guns 0.75x past 25 m | PLATING +25 HP; BRUISER +1x knife, knife kills heal 10; RETALIATE hits blast nearby zombies (20% of zombie HP per tier) | UNBREAKABLE: once a round a killing hit leaves you at 1 HP |
+| MARKSMAN | headshots 1.5x, headshot kills +20 points | body shots 0.75x | DEADEYE +0.25x headshots; BOUNTY +20 points; COLLATERAL headshot kills blast neighbours | EXECUTIONER: 15% headshot one-hit kill (normal zombies only) |
+| BERSERKER | knife kills a normal zombie in 5 hits on any round, knife kills heal 15 | guns 0.8x | BUTCHER 4/3/2 hits; BLOODLUST +10 heal + speed burst; FRENZY +30 points | CLEAVE: knife hits strike every zombie next to you |
+| GUNNER | automatic guns 1.3x, 3% reserve back every 10 s | pistols, shotguns, snipers, semi-autos 0.75x | FIREPOWER +0.15x; BANDOLIER +4% reserve per tier; PIERCING +0.2x vs bosses/elites | BOTTOMLESS: every 15th kill refills the magazine |
+| DEMOLITION | explosives 1.5x, no self damage, +1 grenade a round | bullets 0.8x | BLAST +0.25x; SUPPLY +1 grenade (max 4) + 15% launcher ammo a round; CHAIN 15% per tier explosive kills explode again | OVERPRESSURE: explosives +0.03x per round (max +0.9x) |
+| MEDIC | free Quick Revive (+500; +1000 if the map has none), heal aura for your partner | guns 0.85x | AURA stronger + wider; RESCUER revive = points + safe time for both; SECOND WIND self-revive every 9/6/3 rounds | LAZARUS: once a round your downed partner gets up after 6 s |
+| BANKER | +1000 start, earn 1.2x points | going down costs 10% of your points, guns 0.9x | INTEREST +0.1x; PAYDAY 15 x round per tier at round start; SALVAGE kills can drop power-ups (2 a round) | DIVIDENDS: partner gets 0.2x of what you earn |
+| SKIRMISHER | 1.15x speed | 90 HP, takes 1.15x damage | STRIDE +0.05x speed; DODGE 8% per tier; ADRENALINE speed burst when hit | AFTERIMAGE: under 30% HP zombies lose you for 3 s (45 s cooldown) |
 
-| Dvar | Default | Meaning |
-|------|---------|---------|
-| `vd_classes` | 1 | Kits on/off, read at map start |
-| `vd_class_time` | 15 | Seconds to pick |
-| `vd_kit_levels` | 1 | Kit XP + upgrades on/off |
-| `vd_kit_xp_scale` | 1 | XP needed per level x this |
-| `vd_kit_menu_time` | 8 | Upgrade menu closes after this many idle seconds |
-| `vd_kit_zhp` | 1.5 | Zombie health % per average kit level above 1 |
-| `vd_tank_speed` | 0.90 | Tank move speed scale |
-| `vd_speedy_speed` | 1.15 | Speedy move speed scale |
-| `vd_prestige` | 1 | Prestige after level 10 on/off |
-| `vd_prestige_xp` | 200 | XP for P1 |
-| `vd_prestige_step` | 75 | Each next prestige needs this much more |
-| `vd_prestige_zhp` | 2 | Extra % zombie health per average prestige |
-| `vd_prestige_dmg` | 3 | % more damage zombies do to you per prestige |
-| `vd_bleed_penalty` | 50 | % of progress lost on bleed-out (0 = off) |
-| `vd_shop` | 1 | Shop in the kit menu on/off |
-| `vd_synergy` | 1 | Duo synergy on/off |
-| `vd_synergy_range` | 600 | Units between players for synergy |
-| `vd_kit_xp` | | Shortcut: give every player N kit XP (1200 = P1) |
-| `vd_kit_status` | | Shortcut: print kits, levels, prestige and upgrades |
+**Prices.** Tier 1 / 2 / 3 cost 1000 / 2500 / 5000 and open at round 1 / 8 / 15. Capstone 9000 at
+round 20. `vd_up_cost` scales every upgrade price. The shop also sells:
 
-**Prestige (after level 10).** Kill XP keeps going: P1 needs `vd_prestige_xp` (200) more XP, each
-next prestige 75 more (200, 275, 350, 425, 500; 1750 XP for P5, about round 36-42 in a duo game).
-Each prestige gives one point for the kit's **Mastery** upgrade (blue in the menu, 5 ranks):
+| Item | Price | Opens |
+|---|---|---|
+| AMMO (gun in your hands, not wonder weapons) | 750 + 50 x round | any round |
+| PERK (random perk you don't have) | 4000, +1500 per one bought | round 10 |
+| 3RD GUN SLOT (rest of the game) | 8000 | round 15 |
 
-| Kit | Mastery (per rank) |
-|-----|--------------------|
-| Tank | Bulwark +10 max health |
-| Speedy | Slipstream +2% move speed |
-| Medic | Triage aura +50 range; +1 hp/s at ranks 2 and 4 |
-| Banker | Compound +5% points |
-| Gunner | Overkill +4% bullet damage |
-| Berserker | Frenzy +10% knife damage, kills heal +2 |
+**Balance.** Every tier you own counts: zombie health goes up `vd_kit_zhp`% (1.5) per average
+upgrade level above 1 at each round start, and the boss and bounty scale the same way. Challenge and
+elite rewards now pay points (10 per old XP point).
 
-There are no ultimates (cut in v0.8: they made the late game too easy).
+| Dvar | Default | What |
+|---|---|---|
+| `vd_classes` | 1 | Classes on/off, read at map start |
+| `vd_class_time` | 45 | Picker seconds |
+| `vd_shop_time` | 20 | Shop seconds |
+| `vd_up_cost` | 1 | Upgrade price scale |
+| `vd_kit_zhp` | 1.5 | Zombie health % per average upgrade level above 1 |
+| `vd_text_feed` | 1 | Also print menu text in the kill feed |
+| `vd_kit_pts` | | Shortcut: give every player N points |
+| `vd_kit_status` | | Shortcut: print every class and its tiers |
 
-**Shop.** The same menu ([MELEE]+[USE], any time) lists the shop after your upgrades:
-
-| Item | What you get | Price |
-|------|--------------|-------|
-| AMMO | refills the held gun's reserve (not wonder / box-limited guns) | 1000 + 50 x round, +250 per one bought |
-| TRAINING | 10 + round number kit XP (2 per round, not when fully maxed) | 1000 + 50 x round, +500 per one bought |
-| MYSTERY PERK | a random perk from this map's machines you don't have (power on) | 2500 + 50 x round, +1500 per one bought |
-| INSURANCE | your next bleed-out costs no kit XP (one at a time) | 1500 + 50 x round |
-
-Nothing is charged if the item can't be used (full ammo, every perk owned, and so on).
-
-**Prestige costs.** Prestige levels count as kit levels for every balance rule (P3 at level 10
-counts as 13), so zombies, the boss and the bounty keep scaling. On top of that, zombie health
-gets `vd_prestige_zhp` (2%) per average prestige, and every prestige you have makes zombie hits
-on **you** `vd_prestige_dmg` (3%) harder (P5 = +15%).
-
-**Bleed-out penalty.** Bleeding out (not revived) loses `vd_bleed_penalty` (50%) of the XP you have
-toward your next level or prestige, and ends the challenge streak. You never lose a level.
-INSURANCE from the shop skips the XP loss once.
-
-**Duo synergy** (both players within `vd_synergy_range`, 600 units; announced once when both pick):
-
-| Pair | Bonus |
-|------|-------|
-| Tank + Medic | the Medic's aura heals the Tank 50% more |
-| Speedy + Berserker | a knife kill by either gives both a 2 s speed burst |
-| Gunner + Banker | each Payday also refills 10% of the Gunner's held gun reserve |
-| Tank + Gunner | the Gunner does 5% more bullet damage near the Tank |
-
-Damage hooks: the kit damage bonus wraps `level.overrideActorDamage`; damage taken uses each
-player's `overridePlayerDamage` in front of the stock `player_damage_override` (a zombie hit is
-scaled through that zombie's `meleeDamage` for the one call).
+**Why the menus were empty before:** BO1 Zombies only draws HUD text that was precached as a
+localized string. Every HUD string in the mod is now a precached `&"..."` string.
 
 ## Faster games
 
@@ -221,9 +170,8 @@ plus ABOVE / BELOW on another floor). It clears when the zombie dies or the roun
 
 ## Bounty board
 
-`vd_bounty.gsc`. From round `vd_bounty_round` (25), stand next to the Mystery Box, **crouch and hold
-[AIM] + [MELEE]** for 1.5 s to pay `vd_bounty_cost` (3000) for one bounty zombie. [USE] is not used
-(it would spin the box) and neither is [MELEE] + [USE] (kit upgrade menu). A hint with the price shows
+`vd_bounty.gsc`. From round `vd_bounty_round` (25), stand next to the Mystery Box, **hold [MELEE]** for
+1.5 s to pay `vd_bounty_cost` (3000) for one bounty zombie. [USE] is not used (it would spin the box). A hint with the price shows
 while you stand at the box and the board is open. Only during a round: not in the round break, not
 in dog rounds, not while the boss is alive. One bounty alive at a time, `vd_bounty_per_round` (1)
 per round. If no zombie spawn point works, the points are refunded.
@@ -384,7 +332,7 @@ Kills in a row without getting hit: 30 ON FIRE +250, 60 UNSTOPPABLE +500, 100 UN
 its killer gets 250 + 25 x round points, and half the time it drops Double Points or Insta-Kill.
 Dvars: `vd_fun`, `vd_gold_round`. Delete `vd_fun.gsc` to remove both.
 
-## Guns (v0.9)
+## Guns (v0.9, class bonuses moved to vd_classes in v1.1)
 
 `vd_guns.gsc`.
 
@@ -394,10 +342,20 @@ Dvars: `vd_fun`, `vd_gold_round`. Delete `vd_fun.gsc` to remove both.
   tier belongs to that gun: swap or lose the gun and the tier is gone.
 - **Late-game gun buff.** From round 15 every normal gun (not wonder weapons) does +2% damage per
   round, up to +50% at round 40.
-- **3rd gun slot.** When your kit reaches level 10 you carry 3 guns for the rest of the game (the
-  Mule Kick flag, no machine needed). Going down keeps the 3rd gun: it comes back on revive.
+- **3rd gun slot.** Bought in the round-break shop (8000, round 15+): you carry 3 guns for the rest
+  of the game (the Mule Kick flag, no machine needed). Going down keeps the 3rd gun: it comes back on revive.
   Bleeding out loses it like every gun.
 - Bosses, the bounty and elites still cap or halve damage after these bonuses.
+
+## Testing v1.1 (host, solo is fine)
+
+1. Top-left: **Vanilla+ Duo v1.1 loaded**. Picker shows **words**: class name, green strength, red
+   drawback, 3 blue tracks, pink capstone, countdown. [FIRE]/[AIM] flip classes, [USE] picks.
+   If the box is still empty, read the kill feed (bottom left): it prints the same text. Tell Claude.
+2. Top right: your class name and 3 track lines ending in TIER 0 (dim).
+3. `set vd_kit_pts 20000`, finish round 1: the UPGRADE SHOP opens by itself. Buy tier 1 of a track:
+   BOUGHT!, top right goes TIER 1 (bright). Tier 2 says UNLOCKS AT ROUND 8. [MELEE] closes it.
+4. `set vd_kit_status 1` prints your class and tiers.
 
 ## Testing v1.0 (host, solo is fine)
 

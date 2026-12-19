@@ -40,12 +40,48 @@
 
 main()
 {
+	vd_rx_precache();
 	level thread vd_rx_boot();
 }
 
 init()
 {
+	vd_rx_precache();
 	level thread vd_rx_boot();
+}
+
+// HUD text must be precached &"..." strings or BO1 draws nothing.
+vd_rx_precache()
+{
+	if ( is_true( level.vd_rx_precached ) )
+	{
+		return;
+	}
+	level.vd_rx_precached = true;
+	ui = [];
+	ui["inzone"] = &"IN THE HOT ZONE - kills pay extra";
+	ui["rift"] = &"RIFT PAD - stand on the glow to warp";
+	ui["rift_wait"] = &"RIFT PAD recharging";
+	ui["drop"] = &"SUPPLY DROP (metres)";
+	ui["hot"] = &"HOT ZONE (metres)";
+	ui["AHEAD"] = &"AHEAD";
+	ui["AHEAD ABOVE"] = &"AHEAD ABOVE";
+	ui["AHEAD BELOW"] = &"AHEAD BELOW";
+	ui["LEFT"] = &"LEFT";
+	ui["LEFT ABOVE"] = &"LEFT ABOVE";
+	ui["LEFT BELOW"] = &"LEFT BELOW";
+	ui["RIGHT"] = &"RIGHT";
+	ui["RIGHT ABOVE"] = &"RIGHT ABOVE";
+	ui["RIGHT BELOW"] = &"RIGHT BELOW";
+	ui["BEHIND"] = &"BEHIND";
+	ui["BEHIND ABOVE"] = &"BEHIND ABOVE";
+	ui["BEHIND BELOW"] = &"BEHIND BELOW";
+	level.vd_rx_ui = ui;
+	keys = GetArrayKeys( ui );
+	for ( i = 0; i < keys.size; i++ )
+	{
+		PrecacheString( ui[ keys[i] ] );
+	}
 }
 
 vd_rx_boot()
@@ -600,7 +636,7 @@ vd_rx_drop_pick()
 }
 
 // ---------------------------------------------------------------------------
-//  HUD (bottom centre). Fixed strings only: SetText / SetValue.
+//  HUD (bottom centre). Precached &"..." strings only: SetText / SetValue.
 // ---------------------------------------------------------------------------
 
 vd_rx_hud_watch()
@@ -649,7 +685,7 @@ vd_rx_player_hud()
 	dist = self vd_rx_text( -100, 1.4, ( 1, 1, 1 ) );
 	dir = self vd_rx_text( -84, 1.3, ( 0.9, 0.9, 0.9 ) );
 	inzone = self vd_rx_text( -136, 1.5, ( 1, 0.4, 0.3 ) );
-	inzone SetText( "IN THE HOT ZONE - kills pay extra" );
+	inzone SetText( level.vd_rx_ui["inzone"] );
 	rift = self vd_rx_text( -136, 1.4, ( 0.4, 1, 0.5 ) );
 	riftnum = self vd_rx_text( -120, 1.4, ( 0.4, 1, 0.5 ) );
 
@@ -667,14 +703,14 @@ vd_rx_player_hud()
 		if ( is_true( self.vd_rx_near_pad ) )
 		{
 			w = vd_rx_rift_wait( self );
-			r = "RIFT PAD - stand on the glow to warp";
+			r = "rift";
 			if ( w > 0 )
 			{
-				r = "RIFT PAD recharging";
+				r = "rift_wait";
 			}
 			if ( r != last_rift )
 			{
-				rift SetText( r );
+				rift SetText( level.vd_rx_ui[ r ] );
 				last_rift = r;
 			}
 			rift.alpha = 1;
@@ -714,12 +750,12 @@ vd_rx_player_hud()
 		if ( IsDefined( level.vd_rx_drop ) )
 		{
 			target = level.vd_rx_drop;
-			l = "SUPPLY DROP (metres)";
+			l = "drop";
 		}
 		else if ( IsDefined( level.vd_rx_hot ) && !vd_rx_in_hot( self ) )
 		{
 			target = level.vd_rx_hot;
-			l = "HOT ZONE (metres)";
+			l = "hot";
 		}
 		if ( !IsDefined( target ) || !vd_rx_valid( self ) )
 		{
@@ -731,7 +767,7 @@ vd_rx_player_hud()
 
 		if ( l != last_label )
 		{
-			label SetText( l );
+			label SetText( level.vd_rx_ui[ l ] );
 			last_label = l;
 		}
 		m = int( Distance( self.origin, target ) / 39.37 );
@@ -743,7 +779,7 @@ vd_rx_player_hud()
 		d = self vd_rx_direction( target );
 		if ( d != last_dir )
 		{
-			dir SetText( d );
+			dir SetText( level.vd_rx_ui[ d ] );
 			last_dir = d;
 		}
 		label.alpha = 1;

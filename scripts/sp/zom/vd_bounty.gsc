@@ -4,15 +4,14 @@
 //
 //  From round vd_bounty_round (25) a player standing at the Mystery Box can
 //  pay vd_bounty_cost (3000) points for one bounty zombie:
-//    * CROUCH and hold [AIM] + [MELEE] for vd_bounty_hold (1.5) seconds next
-//      to the active box. No [USE] (that buys a box spin) and no [MELEE]+[USE]
-//      (kit upgrade menu in vd_classes.gsc).
+//    * hold [MELEE] for vd_bounty_hold (1.5) seconds next to the active box.
+//      One button, no combos. Not [USE]: that buys a box spin.
 //    * during a round only. Not in the round break, not in dog rounds, not
 //      while the vd_boss boss is alive. One bounty alive at a time, at most
 //      vd_bounty_per_round (1) bought per round.
 //    * stock zombie, sprinting, red powerup glow (green if the map has no red)
 //    * health = vd_bounty_hp (20) x a normal zombie's health for that round,
-//      + vd_bounty_lvl_hp (1) x per average kit level above 1. The boss is 10x
+//      + vd_bounty_lvl_hp (1) x per average upgrade level above 1. The boss is 10x
 //      + 0.5x per level, so the bounty is about twice a fresh boss (a late
 //      Brute on a 5-kill streak can match it).
 //    * nothing one-shots it: one player hit does at most vd_bounty_hitcap
@@ -56,7 +55,7 @@
 //    vd_bounty_status 1       print the current state once
 //
 //  HUD: 2 client elements per player (hint text + cost via SetValue). Only 2
-//  fixed SetText strings. Announcements use fixed iprintlnbold strings.
+//  SetText strings, both precached &"..." (plain strings draw nothing). Announcements use fixed iprintlnbold strings.
 //
 //  Hooks: none. Protection uses the stock per-zombie fields: overrideActorDamage
 //  (runs in front of the normal damage override for every hit, traps
@@ -72,12 +71,28 @@
 
 main()
 {
+	vd_bty_precache();
 	level thread vd_bty_boot();
 }
 
 init()
 {
+	vd_bty_precache();
 	level thread vd_bty_boot();
+}
+
+vd_bty_precache()
+{
+	if ( is_true( level.vd_bty_precached ) )
+	{
+		return;
+	}
+	level.vd_bty_precached = true;
+	level.vd_bty_ui = [];
+	level.vd_bty_ui["hold"] = &"HOLD... BOUNTY  cost";
+	level.vd_bty_ui["hint"] = &"BOUNTY: hold [MELEE] here  cost";
+	PrecacheString( level.vd_bty_ui["hold"] );
+	PrecacheString( level.vd_bty_ui["hint"] );
 }
 
 vd_bty_boot()
@@ -165,7 +180,7 @@ vd_bty_round_watch()
 		if ( !level.vd_bty_announced && level.round_number >= GetDvarInt( "vd_bounty_round" ) && !vd_bty_dog_round() )
 		{
 			level.vd_bty_announced = true;
-			iprintlnbold( "^1BOUNTY BOARD^7 open - crouch + hold [AIM] + [MELEE] at the Mystery Box" );
+			iprintlnbold( "^1BOUNTY BOARD^7 open - hold [MELEE] at the Mystery Box" );
 		}
 	}
 }
@@ -295,7 +310,7 @@ vd_bty_input_loop( hint, cost )
 		hint.alpha = 1;
 		cost.alpha = 1;
 
-		pressing = self GetStance() == "crouch" && self AdsButtonPressed() && self MeleeButtonPressed();
+		pressing = self MeleeButtonPressed();
 		if ( !pressing )
 		{
 			need_release = false;
@@ -319,7 +334,7 @@ vd_bty_input_loop( hint, cost )
 	}
 }
 
-// Only two fixed strings ever go through SetText.
+// Only the two precached strings ever go through SetText.
 vd_bty_hint_state( hint, state, want )
 {
 	if ( state == want )
@@ -328,11 +343,11 @@ vd_bty_hint_state( hint, state, want )
 	}
 	if ( want == "hold" )
 	{
-		hint SetText( "HOLD... BOUNTY  cost" );
+		hint SetText( level.vd_bty_ui["hold"] );
 	}
 	else
 	{
-		hint SetText( "BOUNTY: crouch + hold [AIM] + [MELEE]  cost" );
+		hint SetText( level.vd_bty_ui["hint"] );
 	}
 	return want;
 }
