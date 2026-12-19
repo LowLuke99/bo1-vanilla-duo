@@ -96,6 +96,7 @@ vd_cls_precache()
 	for ( i = 0; i < level.vd_general.size; i++ )
 	{
 		PrecacheString( level.vd_general[i].text );
+		PrecacheString( level.vd_general[i].short );
 	}
 }
 
@@ -105,14 +106,16 @@ vd_cls_ui_strings()
 	ui["pick_num"] = &"PICK YOUR CLASS  -  class ";
 	ui["pick_help"] = &"[FIRE] next   [AIM] back   [USE] pick  -  upgrades are bought every round break";
 	ui["pick_time"] = &"zombies ignore you - seconds left: ";
-	ui["shop_num"] = &"UPGRADE SHOP  -  item ";
-	ui["shop_tier"] = &"YOU OWN TIER ";
-	ui["shop_cost"] = &"COST ";
-	ui["shop_lock"] = &"UNLOCKS AT ROUND ";
-	ui["shop_help"] = &"[FIRE] next   [AIM] back   [USE] buy   [MELEE] close";
-	ui["shop_time"] = &"closes in ";
-	ui["st_max"] = &"MAXED OUT";
-	ui["st_owned"] = &"OWNED";
+	ui["shop_head"] = &"UPGRADE SHOP   -   your points: ";
+	ui["shop_sec1"] = &"- YOUR CLASS UPGRADES -";
+	ui["shop_sec2"] = &"- SUPPLIES -";
+	ui["shop_cap"] = &"CAPSTONE";
+	ui["shop_next"] = &"NEXT TIER COSTS ";
+	ui["shop_cost"] = &"COSTS ";
+	ui["shop_lock"] = &"LOCKED UNTIL ROUND ";
+	ui["shop_help"] = &"[FIRE] down   [AIM] up   [USE] buy   [MELEE] close   -   closes in ";
+	ui["st_max"] = &"MAXED OUT - all 3 tiers owned";
+	ui["st_owned"] = &"ALREADY OWNED";
 	ui["st_poor"] = &"NOT ENOUGH POINTS";
 	ui["st_bought"] = &"BOUGHT!";
 	ui["st_locked"] = &"LOCKED";
@@ -244,14 +247,17 @@ vd_cls_general_build()
 	g[0].id = "ammo";
 	g[0].plain = "AMMO REFILL";
 	g[0].text = &"AMMO: refill the gun in your hands";
+	g[0].short = &"AMMO REFILL";
 	g[1] = SpawnStruct();
 	g[1].id = "perk";
 	g[1].plain = "RANDOM PERK";
 	g[1].text = &"PERK: a random perk you do not have yet";
+	g[1].short = &"RANDOM PERK";
 	g[2] = SpawnStruct();
 	g[2].id = "slot";
 	g[2].plain = "3RD GUN SLOT";
 	g[2].text = &"3RD GUN SLOT: carry 3 guns for the rest of the game";
+	g[2].short = &"3RD GUN SLOT";
 	return g;
 }
 
@@ -1871,28 +1877,37 @@ vd_cls_item_status( it )
 	}
 }
 
+// The round-break shop: one screen listing everything, the selected row in
+// big yellow, white = you can buy it now, red = not enough points,
+// grey = locked or done. Details of the selected row show underneath.
 vd_cls_shop()
 {
 	self endon( "disconnect" );
 	timeout = vd_cls_clamp( GetDvarFloat( "vd_shop_time" ), 5, 120 );
 	items = self vd_cls_shop_items();
-	huds = self vd_cls_shop_create();
+	huds = self vd_cls_shop_create( items );
 	self vd_cls_menu_enter();
 
-	index = 0;
+	index = self vd_cls_shop_first( items );
 	dirty = true;
 	flash = undefined;
 	elapsed = 0;
+	shown_score = -1;
 	while ( elapsed < timeout && self vd_cls_playing() )
 	{
+		if ( self.score != shown_score )
+		{
+			shown_score = self.score;
+			huds["head"] SetValue( self.score );
+			dirty = true;
+		}
 		if ( dirty )
 		{
-			self vd_cls_item_status( items[ index ] );
-			self vd_cls_shop_show( huds, items[ index ], index, flash );
+			self vd_cls_shop_show( huds, items, index, flash );
 			dirty = false;
 			flash = undefined;
 		}
-		huds["time"] SetValue( int( timeout - elapsed + 0.99 ) );
+		huds["help"] SetValue( int( timeout - elapsed + 0.99 ) );
 
 		if ( self vd_cls_pressed( "melee" ) )
 		{
@@ -1919,52 +1934,126 @@ vd_cls_shop()
 	self vd_cls_menu_leave( huds );
 }
 
-vd_cls_shop_create()
+// Start the cursor on the first thing the player can buy right now.
+vd_cls_shop_first( items )
+{
+	for ( i = 0; i < items.size; i++ )
+	{
+		self vd_cls_item_status( items[i] );
+		if ( items[i].state == "ok" && self.score >= items[i].cost )
+		{
+			return i;
+		}
+	}
+	return 0;
+}
+
+// 15 elements. BO1 shows about 31 HUD elements per player in total.
+vd_cls_shop_create( items )
 {
 	huds = [];
-	// 8 elements. BO1 shows about 31 HUD elements per player in total.
-	huds["bg"] = self vd_cls_box( 60, 620, 230 );
-	huds["num"] = self vd_cls_text( -20, 1.5, ( 0.8, 0.8, 0.8 ) );
-	huds["num"].label = level.vd_ui["shop_num"];
-	huds["item"] = self vd_cls_text( 10, 1.7, ( 1, 0.8, 0.2 ) );
-	huds["tier"] = self vd_cls_text( 38, 1.4, ( 0.5, 0.8, 1 ) );
-	huds["tier"].label = level.vd_ui["shop_tier"];
-	huds["cost"] = self vd_cls_text( 62, 1.6, ( 1, 1, 1 ) );
-	huds["state"] = self vd_cls_text( 88, 1.5, ( 0.4, 1, 0.4 ) );
-	huds["help"] = self vd_cls_text( 122, 1.4, ( 1, 1, 1 ) );
-	huds["help"] SetText( level.vd_ui["shop_help"] );
-	huds["time"] = self vd_cls_text( 150, 1.3, ( 1, 0.8, 0.2 ) );
-	huds["time"].label = level.vd_ui["shop_time"];
+	huds["bg"] = self vd_cls_box( -10, 560, 350 );
+	huds["head"] = self vd_cls_text( -165, 1.6, ( 1, 0.85, 0.2 ) );
+	huds["head"].label = level.vd_ui["shop_head"];
+	huds["sec1"] = self vd_cls_text( -138, 1.2, ( 0.6, 0.6, 0.6 ) );
+	huds["sec1"] SetText( level.vd_ui["shop_sec1"] );
+	huds["sec2"] = self vd_cls_text( -30, 1.2, ( 0.6, 0.6, 0.6 ) );
+	huds["sec2"] SetText( level.vd_ui["shop_sec2"] );
+
+	// Rows: class tracks + capstone under section 1, supplies under section 2.
+	y = -116;
+	for ( i = 0; i < items.size; i++ )
+	{
+		it = items[i];
+		if ( it.kind != "track" && it.kind != "cap" && y < -8 )
+		{
+			y = -8;
+		}
+		row = self vd_cls_text( y, 1.4, ( 1, 1, 1 ) );
+		if ( it.kind == "track" )
+		{
+			row.label = it.ref.short;	// "PLATING  TIER " + owned tier
+		}
+		else if ( it.kind == "cap" )
+		{
+			row SetText( level.vd_ui["shop_cap"] );
+		}
+		else
+		{
+			row SetText( it.ref.short );
+		}
+		huds[ "row" + i ] = row;
+		y += 20;
+	}
+
+	huds["desc"] = self vd_cls_text( 62, 1.3, ( 0.5, 0.8, 1 ) );
+	huds["price"] = self vd_cls_text( 86, 1.5, ( 1, 1, 1 ) );
+	huds["status"] = self vd_cls_text( 108, 1.5, ( 0.4, 1, 0.4 ) );
+	huds["help"] = self vd_cls_text( 145, 1.25, ( 1, 1, 1 ) );
+	huds["help"].label = level.vd_ui["shop_help"];
 	return huds;
 }
 
-vd_cls_shop_show( huds, it, index, flash )
+vd_cls_shop_show( huds, items, index, flash )
 {
-	huds["num"] SetValue( index + 1 );
-	huds["item"] SetText( it.ref.text );
-
-	huds["tier"].alpha = 0;
-	if ( it.kind == "track" )
+	for ( i = 0; i < items.size; i++ )
 	{
-		huds["tier"].alpha = 1;
-		huds["tier"] SetValue( self vd_cls_rank( it.ref.id ) );
+		it = items[i];
+		self vd_cls_item_status( it );
+		row = huds[ "row" + i ];
+		if ( it.kind == "track" )
+		{
+			row SetValue( self vd_cls_rank( it.ref.id ) );
+		}
+		if ( i == index )
+		{
+			row.color = ( 1, 0.85, 0.2 );
+			row.fontScale = 1.65;
+		}
+		else
+		{
+			row.fontScale = 1.4;
+			if ( it.state != "ok" )
+			{
+				row.color = ( 0.5, 0.5, 0.5 );
+			}
+			else if ( self.score < it.cost )
+			{
+				row.color = ( 1, 0.45, 0.45 );
+			}
+			else
+			{
+				row.color = ( 1, 1, 1 );
+			}
+		}
 	}
 
-	huds["cost"].alpha = 0;
+	it = items[ index ];
+	huds["desc"] SetText( it.ref.text );
+
+	huds["price"].alpha = 0;
 	state = undefined;
 	switch ( it.state )
 	{
 		case "ok":
-			huds["cost"].alpha = 1;
-			huds["cost"].color = ( 1, 1, 1 );
-			huds["cost"].label = level.vd_ui["shop_cost"];
-			huds["cost"] SetValue( it.cost );
+			huds["price"].alpha = 1;
+			huds["price"].label = level.vd_ui["shop_cost"];
+			if ( it.kind == "track" )
+			{
+				huds["price"].label = level.vd_ui["shop_next"];
+			}
+			huds["price"].color = ( 1, 1, 1 );
+			if ( self.score < it.cost )
+			{
+				huds["price"].color = ( 1, 0.45, 0.45 );
+			}
+			huds["price"] SetValue( it.cost );
 			break;
 		case "locked":
-			huds["cost"].alpha = 1;
-			huds["cost"].color = ( 1, 0.45, 0.45 );
-			huds["cost"].label = level.vd_ui["shop_lock"];
-			huds["cost"] SetValue( it.round );
+			huds["price"].alpha = 1;
+			huds["price"].color = ( 1, 0.45, 0.45 );
+			huds["price"].label = level.vd_ui["shop_lock"];
+			huds["price"] SetValue( it.round );
 			break;
 		case "max":
 			state = level.vd_ui["st_max"];
@@ -1983,11 +2072,11 @@ vd_cls_shop_show( huds, it, index, flash )
 	{
 		state = flash;
 	}
-	huds["state"].alpha = 0;
+	huds["status"].alpha = 0;
 	if ( IsDefined( state ) )
 	{
-		huds["state"].alpha = 1;
-		huds["state"] SetText( state );
+		huds["status"].alpha = 1;
+		huds["status"] SetText( state );
 	}
 
 	if ( it.state == "ok" )

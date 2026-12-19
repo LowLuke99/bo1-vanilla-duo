@@ -84,7 +84,12 @@ classes**. Each one has a strength, a drawback, 3 upgrade tracks (3 tiers each) 
 | Menu | When | Buttons |
 |---|---|---|
 | Class picker | first spawn, 45 s | [FIRE] next, [AIM] back, [USE] pick |
-| Upgrade shop | opens by itself at **every round break**, 20 s | [FIRE] next, [AIM] back, [USE] buy, [MELEE] close |
+| Upgrade shop | opens by itself at **every round break**, 20 s | [FIRE] down, [AIM] up, [USE] buy, [MELEE] close |
+
+The shop is one screen: your points at the top, your 3 class tracks (with the tier you own) and
+the capstone, then supplies. The selected row is big and yellow; white rows you can buy now, red
+rows cost more than you have, grey rows are locked or done. Under the list: what the selected item
+does and its price (or the round it unlocks).
 
 While a menu is open your weapons are put away (no accidental shots) and zombies ignore you. The
 top right shows your class, each track with its tier (dim = not bought) and the capstone once owned.
