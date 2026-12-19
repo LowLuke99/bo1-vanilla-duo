@@ -104,7 +104,7 @@ top right shows your class, each track with its tier (dim = not bought) and the 
 | DEMOLITION | explosives 1.5x, no self damage, +1 grenade a round | bullets 0.8x | BLAST +0.25x; SUPPLY +1 grenade (max 4) + 15% launcher ammo a round; CHAIN 15% per tier explosive kills explode again | OVERPRESSURE: explosives +0.03x per round (max +0.9x) |
 | MEDIC | free Quick Revive (+500; +1000 if the map has none), heal aura for your partner | guns 0.85x | AURA stronger + wider; RESCUER revive = points + safe time for both; SECOND WIND self-revive every 9/6/3 rounds | LAZARUS: once a round your downed partner gets up after 6 s |
 | BANKER | +1000 start, earn 1.2x points | going down costs 10% of your points, guns 0.9x | INTEREST +0.1x; PAYDAY 15 x round per tier at round start; SALVAGE kills can drop power-ups (2 a round) | DIVIDENDS: partner gets 0.2x of what you earn |
-| SKIRMISHER | 1.15x speed | 90 HP, takes 1.15x damage | STRIDE +0.05x speed; DODGE 8% per tier; ADRENALINE speed burst when hit | AFTERIMAGE: under 30% HP zombies lose you for 3 s (45 s cooldown) |
+| SKIRMISHER | 1.15x speed | 90 HP, takes 1.15x damage | STRIDE +0.05x speed; DODGE 8% per tier; ADRENALINE 1.3x speed for 2/3/4 s when hit | AFTERIMAGE: under 30% HP zombies lose you for 3 s (45 s cooldown) |
 
 **Prices.** Tier 1 / 2 / 3 cost 1000 / 2500 / 5000 and open at round 1 / 8 / 15. Capstone 9000 at
 round 20. `vd_up_cost` scales every upgrade price. The shop also sells:
