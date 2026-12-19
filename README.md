@@ -33,6 +33,7 @@ stock.
 | 19 | 3rd gun slot when your kit reaches level 10 | `vd_guns.gsc` | v0.9, untested in game |
 | 20 | Map Remix on any stock map: rift pads, hot zone, supply drops | `vd_remix.gsc` | v1.0, untested in game |
 | 21 | Round mutators (7 one-round twists) from round 6 | `vd_mutators.gsc` | v1.0, untested in game |
+| 22 | Kill streaks (30/60/100 kills untouched) + golden zombie from round 8 | `vd_fun.gsc` | v1.0, untested in game |
 
 **v0.8 was played to round 28 (2026-12-18): bosses felt hard but fair; menu text was invisible, fixed in v0.9.**
 
@@ -375,6 +376,13 @@ From round 6, every 2nd round (not dog rounds, never the same twice in a row), s
 | TOUGH CROWD | zombies take 30% less damage; kills +30 points |
 
 Dvars: `vd_mutators`, `vd_mut_start`, `vd_mut_every`; `vd_mut_next sprint` forces the next round.
+
+## Kill streaks and golden zombie (v1.0)
+
+Kills in a row without getting hit: 30 ON FIRE +250, 60 UNSTOPPABLE +500, 100 UNTOUCHABLE +1000 (every 100 more:
++1000). Any hit or going down resets it. From round 8, once per round, one plain zombie glows gold and sprints:
+its killer gets 250 + 25 x round points, and half the time it drops Double Points or Insta-Kill.
+Dvars: `vd_fun`, `vd_gold_round`. Delete `vd_fun.gsc` to remove both.
 
 ## Guns (v0.9)
 
