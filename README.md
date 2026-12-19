@@ -106,6 +106,24 @@ top right shows your class, each track with its tier (dim = not bought) and the 
 | BANKER | +1000 start, earn 1.2x points | going down costs 10% of your points, guns 0.9x | INTEREST +0.1x; PAYDAY 15 x round per tier at round start; SALVAGE kills can drop power-ups (2 a round) | DIVIDENDS: partner gets 0.2x of what you earn |
 | SKIRMISHER | 1.15x speed | 90 HP, takes 1.15x damage | STRIDE +0.05x speed; DODGE 8% per tier; ADRENALINE 1.3x speed for 2/3/4 s when hit | AFTERIMAGE: under 30% HP zombies lose you for 3 s (45 s cooldown) |
 
+**Abilities (v1.1.1).** Every class has one active ability: **double-tap [JUMP]** (two presses
+within 0.35 s). Free, but on a long cooldown; the class HUD shows it green when ready and counts
+the seconds down when not. `vd_ab_cd` scales every cooldown, `set vd_ab_ready 1` recharges them.
+
+| Class | Ability | Cooldown |
+|---|---|---|
+| VANGUARD | BULWARK: take only 0.3x damage for 10 s | 90 s |
+| MARKSMAN | DEAD SHOT: every bullet counts as a headshot for 10 s | 90 s |
+| BERSERKER | RAMPAGE: knife one-hits normal zombies + 1.3x speed for 10 s | 90 s |
+| GUNNER | LOCKDOWN: endless magazine + 1.25x damage for 12 s | 90 s |
+| DEMOLITION | BARRAGE: 6 explosions (1.5x zombie health each) where you aim | 100 s |
+| MEDIC | SANCTUARY: revive your partner anywhere, full heal, 3 s ignored | 150 s |
+| BANKER | BUYOUT: a random power-up drops in front of you | 120 s |
+| SKIRMISHER | VANISH: zombies lose you + 1.5x speed for 5 s | 75 s |
+
+Buffs in v1.1.1: DODGE 10/20/30 in 100, CHAIN 20/40/60 in 100, EXECUTIONER 20 in 100, SALVAGE
+1.5/3/4.5 in 100 (max 3 a round), RETALIATE every 1 s, ADRENALINE 2/3/4 s.
+
 **Prices.** Tier 1 / 2 / 3 cost 1000 / 2500 / 5000 and open at round 1 / 8 / 15. Capstone 9000 at
 round 20. `vd_up_cost` scales every upgrade price. The shop also sells:
 

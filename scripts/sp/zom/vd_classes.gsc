@@ -93,6 +93,8 @@ vd_cls_precache()
 			PrecacheString( c.tracks[j].short );
 		}
 		PrecacheString( c.cap.text );
+		PrecacheString( c.ab.hud );
+		PrecacheString( c.ab.text );
 	}
 	for ( i = 0; i < level.vd_general.size; i++ )
 	{
@@ -124,6 +126,7 @@ vd_cls_ui_strings()
 	ui["st_wonder"] = &"Not for wonder weapons";
 	ui["st_noperk"] = &"No perks left on this map";
 	ui["hud_cap"] = &"+ CAPSTONE ACTIVE";
+	ui["ab_cd"] = &"recharging - seconds: ";
 	return ui;
 }
 
@@ -155,6 +158,18 @@ vd_cls_track( c, id, plain, text, short )
 	c.tracks[ c.tracks.size ] = t;
 }
 
+// Active ability: double-tap [JUMP], then cd seconds of cooldown.
+vd_cls_set_ab( c, id, plain, cd, hud, text )
+{
+	a = SpawnStruct();
+	a.id = id;
+	a.plain = plain;
+	a.cd = cd;
+	a.hud = hud;
+	a.text = text;
+	c.ab = a;
+}
+
 vd_cls_set_cap( c, id, plain, text )
 {
 	t = SpawnStruct();
@@ -177,6 +192,7 @@ vd_cls_build()
 	vd_cls_track( c, "bruiser", "BRUISER", &"BRUISER: knife does 2x / 3x / 4x damage, knife kills heal 10 / 20 / 30 HP", &"BRUISER  TIER " );
 	vd_cls_track( c, "retaliate", "RETALIATE", &"RETALIATE: when a zombie hits you, a shockwave hurts every zombie within 4 m", &"RETALIATE  TIER " );
 	vd_cls_set_cap( c, "unbreakable", "UNBREAKABLE", &"CAPSTONE - UNBREAKABLE: once a round, a hit that would down you leaves you at 1 HP" );
+	vd_cls_set_ab( c, "bulwark", "BULWARK", 90, &"BULWARK - double-tap [JUMP]", &"ABILITY [JUMP x2] BULWARK: take only 0.3x damage for 10 s (every 90 s)" );
 
 	list = vd_cls_new( list, "marksman", &"MARKSMAN", "MARKSMAN - aim for the head",
 		&"HOW TO PLAY: aim for heads with any gun - every headshot kill pays extra points",
@@ -186,7 +202,8 @@ vd_cls_build()
 	vd_cls_track( c, "deadeye", "DEADEYE", &"DEADEYE: headshots do 1.75x / 2x / 2.25x damage", &"DEADEYE  TIER " );
 	vd_cls_track( c, "bounty", "BOUNTY", &"BOUNTY: headshot kills pay +40 / +60 / +80 points", &"BOUNTY  TIER " );
 	vd_cls_track( c, "collateral", "COLLATERAL", &"COLLATERAL: headshot kills explode and hurt zombies within 3.5 m", &"COLLATERAL  TIER " );
-	vd_cls_set_cap( c, "executioner", "EXECUTIONER", &"CAPSTONE - EXECUTIONER: headshots can one-shot a normal zombie (15 out of 100)" );
+	vd_cls_set_cap( c, "executioner", "EXECUTIONER", &"CAPSTONE - EXECUTIONER: headshots can one-shot a normal zombie (20 out of 100)" );
+	vd_cls_set_ab( c, "deadshot", "DEAD SHOT", 90, &"DEAD SHOT - double-tap [JUMP]", &"ABILITY [JUMP x2] DEAD SHOT: every bullet counts as a headshot for 10 s (every 90 s)" );
 
 	list = vd_cls_new( list, "berserker", &"BERSERKER", "BERSERKER - live on the knife",
 		&"HOW TO PLAY: use your knife - it never gets weaker, even on high rounds",
@@ -197,6 +214,7 @@ vd_cls_build()
 	vd_cls_track( c, "bloodlust", "BLOODLUST", &"BLOODLUST: knife kills heal 25 / 35 / 45 HP and give 1.2x speed for 2 / 3 / 4 s", &"BLOODLUST  TIER " );
 	vd_cls_track( c, "frenzy", "FRENZY", &"FRENZY: knife kills pay +30 / +60 / +90 extra points", &"FRENZY  TIER " );
 	vd_cls_set_cap( c, "cleave", "CLEAVE", &"CAPSTONE - CLEAVE: every knife hit also hits all zombies right next to you" );
+	vd_cls_set_ab( c, "rampage", "RAMPAGE", 90, &"RAMPAGE - double-tap [JUMP]", &"ABILITY [JUMP x2] RAMPAGE: knife one-hits zombies + 1.3x speed for 10 s (every 90 s)" );
 
 	list = vd_cls_new( list, "gunner", &"GUNNER", "GUNNER - hold the trigger",
 		&"HOW TO PLAY: use automatic guns (SMGs, assault rifles, LMGs) and keep firing",
@@ -207,6 +225,7 @@ vd_cls_build()
 	vd_cls_track( c, "bandolier", "BANDOLIER", &"BANDOLIER: every 10 s get back 7 / 11 / 15 out of 100 of your max reserve ammo", &"BANDOLIER  TIER " );
 	vd_cls_track( c, "piercing", "PIERCING", &"PIERCING: 1.2x / 1.4x / 1.6x damage to bosses, elites and bounties", &"PIERCING  TIER " );
 	vd_cls_set_cap( c, "bottomless", "BOTTOMLESS", &"CAPSTONE - BOTTOMLESS: every 15th kill instantly refills your magazine" );
+	vd_cls_set_ab( c, "lockdown", "LOCKDOWN", 90, &"LOCKDOWN - double-tap [JUMP]", &"ABILITY [JUMP x2] LOCKDOWN: endless magazine + 1.25x damage for 12 s (every 90 s)" );
 
 	list = vd_cls_new( list, "demolition", &"DEMOLITION", "DEMOLITION - blow it all up",
 		&"HOW TO PLAY: use grenades and launchers on big groups - you can't hurt yourself",
@@ -215,8 +234,9 @@ vd_cls_build()
 	c = list[ list.size - 1 ];
 	vd_cls_track( c, "blast", "BLAST", &"BLAST: explosives do 1.75x / 2x / 2.25x damage", &"BLAST  TIER " );
 	vd_cls_track( c, "supply", "SUPPLY", &"SUPPLY: +2 / +3 / +4 grenades a round (max 4) and launchers refill a bit", &"SUPPLY  TIER " );
-	vd_cls_track( c, "chain", "CHAIN", &"CHAIN: explosive kills explode again 15 / 30 / 45 out of 100 times", &"CHAIN  TIER " );
+	vd_cls_track( c, "chain", "CHAIN", &"CHAIN: explosive kills explode again 20 / 40 / 60 out of 100 times", &"CHAIN  TIER " );
 	vd_cls_set_cap( c, "overpressure", "OVERPRESSURE", &"CAPSTONE - OVERPRESSURE: explosives get +0.03x stronger every round (max +0.9x)" );
+	vd_cls_set_ab( c, "barrage", "BARRAGE", 100, &"BARRAGE - double-tap [JUMP]", &"ABILITY [JUMP x2] BARRAGE: 6 big explosions rain down where you aim (every 100 s)" );
 
 	list = vd_cls_new( list, "medic", &"MEDIC", "MEDIC - keep your partner up",
 		&"HOW TO PLAY: stay near your partner - your aura heals them and you revive fast",
@@ -227,6 +247,7 @@ vd_cls_build()
 	vd_cls_track( c, "rescuer", "RESCUER", &"RESCUER: reviving pays +150 / +300 / +450 and zombies ignore you both 2 / 4 / 6 s", &"RESCUER  TIER " );
 	vd_cls_track( c, "secondwind", "SECOND WIND", &"SECOND WIND: get up by yourself once, recharges every 9 / 6 / 3 rounds", &"SECOND WIND  TIER " );
 	vd_cls_set_cap( c, "lazarus", "LAZARUS", &"CAPSTONE - LAZARUS: once a round, your downed partner gets back up after 6 s" );
+	vd_cls_set_ab( c, "sanctuary", "SANCTUARY", 150, &"SANCTUARY - double-tap [JUMP]", &"ABILITY [JUMP x2] SANCTUARY: revive your partner anywhere, full heal both (every 150 s)" );
 
 	list = vd_cls_new( list, "banker", &"BANKER", "BANKER - farm the points",
 		&"HOW TO PLAY: earn more points than anyone and buy the big upgrades first",
@@ -235,8 +256,9 @@ vd_cls_build()
 	c = list[ list.size - 1 ];
 	vd_cls_track( c, "interest", "INTEREST", &"INTEREST: earn 1.3x / 1.4x / 1.5x points", &"INTEREST  TIER " );
 	vd_cls_track( c, "payday", "PAYDAY", &"PAYDAY: each round start, get 15 / 30 / 45 x the round number in points", &"PAYDAY  TIER " );
-	vd_cls_track( c, "salvage", "SALVAGE", &"SALVAGE: your kills can drop power-ups (rare, max 2 a round)", &"SALVAGE  TIER " );
+	vd_cls_track( c, "salvage", "SALVAGE", &"SALVAGE: kills drop power-ups 1.5 / 3 / 4.5 out of 100 times (max 3 a round)", &"SALVAGE  TIER " );
 	vd_cls_set_cap( c, "dividends", "DIVIDENDS", &"CAPSTONE - DIVIDENDS: your partner also gets 0.2x of every point you earn" );
+	vd_cls_set_ab( c, "buyout", "BUYOUT", 120, &"BUYOUT - double-tap [JUMP]", &"ABILITY [JUMP x2] BUYOUT: a random power-up drops in front of you (every 120 s)" );
 
 	list = vd_cls_new( list, "skirmisher", &"SKIRMISHER", "SKIRMISHER - never stop moving",
 		&"HOW TO PLAY: keep running and train them - you are fast but you can't take hits",
@@ -244,9 +266,10 @@ vd_cls_build()
 		&"- only 90 max HP, and you take 1.15x damage" );
 	c = list[ list.size - 1 ];
 	vd_cls_track( c, "stride", "STRIDE", &"STRIDE: move 1.2x / 1.25x / 1.3x faster", &"STRIDE  TIER " );
-	vd_cls_track( c, "dodge", "DODGE", &"DODGE: a zombie hit does nothing 8 / 16 / 24 out of 100 times", &"DODGE  TIER " );
+	vd_cls_track( c, "dodge", "DODGE", &"DODGE: a zombie hit does nothing 10 / 20 / 30 out of 100 times", &"DODGE  TIER " );
 	vd_cls_track( c, "adrenaline", "ADRENALINE", &"ADRENALINE: when a zombie hits you, run 1.3x faster for 2 / 3 / 4 seconds", &"ADRENALINE  TIER " );
 	vd_cls_set_cap( c, "afterimage", "AFTERIMAGE", &"CAPSTONE - AFTERIMAGE: when nearly dead, zombies lose you for 3 s (every 45 s)" );
+	vd_cls_set_ab( c, "vanish", "VANISH", 75, &"VANISH - double-tap [JUMP]", &"ABILITY [JUMP x2] VANISH: zombies lose you + 1.5x speed for 5 s (every 75 s)" );
 
 	return list;
 }
@@ -292,6 +315,8 @@ vd_cls_boot()
 	vd_cls_dvar_default( "vd_classes", "1" );
 	vd_cls_dvar_default( "vd_class_time", "45" );
 	vd_cls_dvar_default( "vd_shop_time", "20" );
+	vd_cls_dvar_default( "vd_ab_cd", "1" );
+	vd_cls_dvar_default( "vd_ab_ready", "0" );
 	vd_cls_dvar_default( "vd_up_cost", "1" );
 	vd_cls_dvar_default( "vd_kit_zhp", "1.5" );
 	vd_cls_dvar_default( "vd_text_feed", "1" );
@@ -647,6 +672,8 @@ vd_cls_apply( c )
 	self.vd_sw_rounds = 0;
 	self.vd_kills = 0;
 	self.vd_perk_buys = 0;
+	self.vd_ab_ready_at = 0;
+	self.vd_ab_until = 0;
 	self.vd_score_last = self.score;
 
 	switch ( c.id )
@@ -680,6 +707,8 @@ vd_cls_apply( c )
 	self thread vd_cls_lazarus_watch();
 	self thread vd_cls_bonus_watch();
 	self thread vd_cls_hud();
+	self thread vd_cls_ability_watch();
+	self thread vd_cls_ability_hud();
 	vd_cls_update_avg();
 
 	self iPrintLnBold( "^3" + c.plain );
@@ -907,8 +936,16 @@ vd_cls_actor_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, v
 	}
 
 	head = IsDefined( sHitLoc ) && ( sHitLoc == "head" || sHitLoc == "helmet" );
+	if ( attacker vd_cls_ab_on( "marksman" ) && vd_cls_bullet_mod( meansofdeath ) )
+	{
+		head = true;	// DEAD SHOT
+	}
 	special = vd_cls_special( self );
 	mult = attacker vd_cls_out_mult( self, meansofdeath, weapon, head, special );
+	if ( attacker vd_cls_ab_on( "gunner" ) && meansofdeath != "MOD_MELEE" )
+	{
+		mult *= 1.25;	// LOCKDOWN
+	}
 	if ( mult != 1 )
 	{
 		damage = int( damage * mult );
@@ -926,6 +963,10 @@ vd_cls_actor_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, v
 		{
 			damage = floor;
 		}
+		if ( attacker vd_cls_ab_on( "berserker" ) && !special )
+		{
+			damage = self.health + 10;	// RAMPAGE
+		}
 		if ( attacker vd_cls_has_cap() )
 		{
 			attacker thread vd_cls_cleave( self, damage );
@@ -933,7 +974,7 @@ vd_cls_actor_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, v
 	}
 
 	// Marksman capstone.
-	if ( head && !special && vd_cls_bullet_mod( meansofdeath ) && attacker vd_cls_is( "marksman" ) && attacker vd_cls_has_cap() && RandomInt( 100 ) < 15 )
+	if ( head && !special && vd_cls_bullet_mod( meansofdeath ) && attacker vd_cls_is( "marksman" ) && attacker vd_cls_has_cap() && RandomInt( 100 ) < 20 )
 	{
 		damage = self.health + 10;
 	}
@@ -1102,7 +1143,7 @@ vd_cls_on_kill( origin, mod, weapon, head )
 
 		case "demolition":
 			rank = self vd_cls_rank( "chain" );
-			if ( rank > 0 && vd_cls_explosive_mod( mod ) && RandomInt( 100 ) < 15 * rank )
+			if ( rank > 0 && vd_cls_explosive_mod( mod ) && RandomInt( 100 ) < 20 * rank )
 			{
 				wait 0.15;
 				PlayFX( level._effect["def_explosion"], origin );
@@ -1150,7 +1191,7 @@ vd_cls_salvage( origin )
 		level.vd_salvage_round = level.round_number;
 		level.vd_salvage_count = 0;
 	}
-	if ( level.vd_salvage_count >= 2 || RandomInt( 1000 ) >= 5 * rank )
+	if ( level.vd_salvage_count >= 3 || RandomInt( 1000 ) >= 15 * rank )
 	{
 		return;
 	}
@@ -1181,7 +1222,7 @@ vd_cls_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sW
 	}
 
 	mult = self vd_cls_in_mult();
-	if ( zombie_hit && self vd_cls_is( "skirmisher" ) && RandomInt( 100 ) < 8 * self vd_cls_rank( "dodge" ) )
+	if ( zombie_hit && self vd_cls_is( "skirmisher" ) && RandomInt( 100 ) < 10 * self vd_cls_rank( "dodge" ) )
 	{
 		return 0;
 	}
@@ -1225,6 +1266,16 @@ vd_cls_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sW
 }
 
 vd_cls_in_mult()
+{
+	mult = self vd_cls_in_mult_base();
+	if ( self vd_cls_ab_on( "vanguard" ) )
+	{
+		mult *= 0.3;
+	}
+	return mult;
+}
+
+vd_cls_in_mult_base()
 {
 	switch ( self.vd_class )
 	{
@@ -1281,7 +1332,7 @@ vd_cls_on_hit()
 			rank = self vd_cls_rank( "retaliate" );
 			if ( rank > 0 && ( !IsDefined( self.vd_retal_next ) || GetTime() >= self.vd_retal_next ) )
 			{
-				self.vd_retal_next = GetTime() + 1500;
+				self.vd_retal_next = GetTime() + 1000;
 				self vd_cls_blast( self.origin, 170, level.zombie_health * 0.2 * rank );
 			}
 			break;
@@ -1595,6 +1646,203 @@ vd_cls_bandolier_watch()
 }
 
 // ---------------------------------------------------------------------------
+//  Active ability: double-tap [JUMP] (two presses within 0.35 s)
+// ---------------------------------------------------------------------------
+
+vd_cls_ab_on( id )
+{
+	return IsDefined( self.vd_class ) && self.vd_class == id && IsDefined( self.vd_ab_until ) && GetTime() < self.vd_ab_until;
+}
+
+vd_cls_ability_watch()
+{
+	self endon( "disconnect" );
+	last_press = -10000;
+	was = false;
+	for ( ;; )
+	{
+		wait 0.05;
+		if ( GetDvarInt( "vd_ab_ready" ) == 1 )
+		{
+			SetDvar( "vd_ab_ready", "0" );
+			players = get_players();
+			for ( i = 0; i < players.size; i++ )
+			{
+				players[i].vd_ab_ready_at = 0;
+			}
+		}
+		now = self JumpButtonPressed();
+		if ( now && !was && !is_true( self.vd_menu_open ) && self vd_cls_playing() )
+		{
+			if ( GetTime() - last_press < 350 )
+			{
+				last_press = -10000;
+				self vd_cls_ability_try();
+			}
+			else
+			{
+				last_press = GetTime();
+			}
+		}
+		was = now;
+	}
+}
+
+vd_cls_ability_try()
+{
+	a = self.vd_kit.ab;
+	if ( GetTime() < self.vd_ab_ready_at )
+	{
+		left = int( ( self.vd_ab_ready_at - GetTime() ) / 1000 ) + 1;
+		self iPrintLn( "^1" + a.plain + "^7 recharging: " + left + " s" );
+		return;
+	}
+	scale = vd_cls_clamp( GetDvarFloat( "vd_ab_cd" ), 0.1, 10 );
+	self.vd_ab_ready_at = GetTime() + int( a.cd * scale * 1000 );
+	self playlocalsound( "zmb_cha_ching" );
+	self iPrintLnBold( "^3" + a.plain + "!" );
+	self thread vd_cls_ability_fire();
+}
+
+vd_cls_ability_fire()
+{
+	self endon( "disconnect" );
+	switch ( self.vd_class )
+	{
+		case "vanguard":
+		case "marksman":
+			self.vd_ab_until = GetTime() + 10000;
+			break;
+		case "berserker":
+			self.vd_ab_until = GetTime() + 10000;
+			self vd_cls_burst( 1.3, 10 );
+			break;
+		case "gunner":
+			self.vd_ab_until = GetTime() + 12000;
+			while ( GetTime() < self.vd_ab_until )
+			{
+				w = self GetCurrentWeapon();
+				type = vd_cls_gun_type( w );
+				if ( type != "none" && type != "wonder" && type != "melee" )
+				{
+					self SetWeaponAmmoClip( w, WeaponClipSize( w ) );
+				}
+				wait 0.1;
+			}
+			break;
+		case "demolition":
+			self vd_cls_barrage();
+			break;
+		case "medic":
+			self vd_cls_sanctuary();
+			break;
+		case "banker":
+			self vd_cls_buyout();
+			break;
+		case "skirmisher":
+			self.vd_ab_until = GetTime() + 5000;
+			self vd_cls_burst( 1.5, 5 );
+			self thread vd_cls_ignore_for( 5 );
+			break;
+	}
+}
+
+// Demolition: 6 explosions around the spot you aim at. Never hurts players.
+vd_cls_barrage()
+{
+	self endon( "disconnect" );
+	eye = self GetEye();
+	fwd = AnglesToForward( self GetPlayerAngles() );
+	trace = BulletTrace( eye, eye + fwd * 3000, false, self );
+	spot = trace["position"];
+	for ( i = 0; i < 6; i++ )
+	{
+		p = spot + ( RandomIntRange( -150, 150 ), RandomIntRange( -150, 150 ), 0 );
+		PlayFX( level._effect["def_explosion"], p );
+		self vd_cls_blast( p, 220, level.zombie_health * 1.5 );
+		wait 0.3;
+	}
+}
+
+// Medic: revive the downed partner wherever they are, full heal everyone.
+vd_cls_sanctuary()
+{
+	players = get_players();
+	for ( i = 0; i < players.size; i++ )
+	{
+		p = players[i];
+		if ( p.sessionstate != "playing" )
+		{
+			continue;
+		}
+		if ( p maps\_laststand::player_is_in_laststand() )
+		{
+			p maps\_laststand::auto_revive( self );
+		}
+		else
+		{
+			p.health = p.maxhealth;
+		}
+		p thread vd_cls_ignore_for( 3 );
+	}
+}
+
+// Banker: a random power-up in front of you.
+vd_cls_buyout()
+{
+	if ( !IsDefined( level.zombie_include_powerups ) || level.zombie_include_powerups.size == 0 )
+	{
+		self.vd_ab_ready_at = 0;
+		self iPrintLn( "No power-ups on this map" );
+		return;
+	}
+	fwd = AnglesToForward( self GetPlayerAngles() );
+	spot = self.origin + ( fwd[0] * 80, fwd[1] * 80, 0 );
+	name = maps\_zombiemode_powerups::get_valid_powerup();
+	level thread maps\_zombiemode_powerups::specific_powerup_drop( name, spot );
+}
+
+// 2 elements under the class HUD: ability name (green = ready) + cooldown.
+vd_cls_ability_hud()
+{
+	self endon( "disconnect" );
+	while ( !IsDefined( self.vd_hud ) )
+	{
+		wait 0.5;
+	}
+	name = self vd_cls_hud_text( -12, 104, 1.3, ( 0.4, 1, 0.4 ) );
+	name SetText( self.vd_kit.ab.hud );
+	cd = self vd_cls_hud_text( -12, 122, 1.2, ( 0.7, 0.7, 0.7 ) );
+	cd.label = level.vd_ui["ab_cd"];
+	cd.alpha = 0;
+	shown = -1;
+	for ( ;; )
+	{
+		left = 0;
+		if ( GetTime() < self.vd_ab_ready_at )
+		{
+			left = int( ( self.vd_ab_ready_at - GetTime() ) / 1000 ) + 1;
+		}
+		if ( left != shown )
+		{
+			shown = left;
+			if ( left > 0 )
+			{
+				name.color = ( 0.6, 0.6, 0.6 );
+				cd SetValue( left );
+				cd.alpha = 1;
+			}
+			else
+			{
+				name.color = ( 0.4, 1, 0.4 );
+				cd.alpha = 0;
+			}
+		}
+		wait 0.25;
+	}
+}
+
+// ---------------------------------------------------------------------------
 //  Menu text helpers (centre of the screen)
 // ---------------------------------------------------------------------------
 
@@ -1745,8 +1993,8 @@ vd_cls_picker()
 vd_cls_picker_create()
 {
 	huds = [];
-	// 13 elements. BO1 shows about 31 HUD elements per player in total.
-	huds["bg"] = self vd_cls_box( 10, 700, 320 );
+	// 14 elements. BO1 shows about 31 HUD elements per player in total.
+	huds["bg"] = self vd_cls_box( 12, 720, 336 );
 	huds["num"] = self vd_cls_text( -132, 1.4, ( 0.8, 0.8, 0.8 ) );
 	huds["num"].label = level.vd_ui["pick_num"];
 	huds["name"] = self vd_cls_text( -106, 2.4, ( 1, 0.8, 0.2 ) );
@@ -1759,9 +2007,10 @@ vd_cls_picker_create()
 	huds["t1"] = self vd_cls_text( 32, 1.3, ( 0.5, 0.8, 1 ) );
 	huds["t2"] = self vd_cls_text( 50, 1.3, ( 0.5, 0.8, 1 ) );
 	huds["cap"] = self vd_cls_text( 72, 1.3, ( 1, 0.6, 1 ) );
-	huds["help"] = self vd_cls_text( 112, 1.4, ( 1, 1, 1 ) );
+	huds["ab"] = self vd_cls_text( 96, 1.3, ( 1, 0.6, 0.2 ) );
+	huds["help"] = self vd_cls_text( 124, 1.4, ( 1, 1, 1 ) );
 	huds["help"] SetText( level.vd_ui["pick_help"] );
-	huds["time"] = self vd_cls_text( 138, 1.3, ( 1, 0.8, 0.2 ) );
+	huds["time"] = self vd_cls_text( 148, 1.3, ( 1, 0.8, 0.2 ) );
 	huds["time"].label = level.vd_ui["pick_time"];
 	return huds;
 }
@@ -1777,6 +2026,7 @@ vd_cls_picker_show( huds, c, index )
 	huds["t1"] SetText( c.tracks[1].text );
 	huds["t2"] SetText( c.tracks[2].text );
 	huds["cap"] SetText( c.cap.text );
+	huds["ab"] SetText( c.ab.text );
 	self vd_cls_feed( "^3Class " + ( index + 1 ) + ": " + c.plain );
 }
 
