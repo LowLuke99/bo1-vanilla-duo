@@ -31,6 +31,8 @@ stock.
 | 17 | 6 gun kits (Marksman, Breacher, Heavy, Operator, Demolition, Gunslinger), 45 s picker with countdown, zombies ignore you while picking | `vd_classes.gsc`, `vd_guns.gsc` | v0.9, untested in game |
 | 18 | Repack at Pack-a-Punch (PaP II-V), late-round buff for normal guns | `vd_guns.gsc` | v0.9, untested in game |
 | 19 | 3rd gun slot when your kit reaches level 10 | `vd_guns.gsc` | v0.9, untested in game |
+| 20 | Map Remix on any stock map: rift pads, hot zone, supply drops | `vd_remix.gsc` | v1.0, untested in game |
+| 21 | Round mutators (7 one-round twists) from round 6 | `vd_mutators.gsc` | v1.0, untested in game |
 
 **v0.8 was played to round 28 (2026-12-18): bosses felt hard but fair; menu text was invisible, fixed in v0.9.**
 
@@ -342,6 +344,38 @@ Never in dog rounds.
 | `vd_chal_next` | | Shortcut: next round gets a challenge |
 | `vd_chal_status` | | Shortcut: print state |
 
+## Map Remix (v1.0)
+
+A brand-new map needs the BO1 Mod Tools (not installed). Instead `vd_remix.gsc` remixes whatever stock map
+you load, script only, so it is light on the PC. While you play it remembers spots where a player stood on
+the ground (450+ units apart) and builds on those, so everything sits on floor you can reach.
+
+| Thing | When | What it does |
+|---|---|---|
+| Rift pads | from round 6, move every 4 rounds | two green glows far apart; stand on one for half a second to warp to the other; 25 s recharge per player |
+| Hot zone | from round 8, new spot every round | red glow; kills you make standing in it pay 20 + round points (40 kills per player per round) |
+| Supply drop | from round 10, every 3 rounds | a beacon far from the team; reach it in 60 s for Double Points / Insta-Kill / Carpenter / Nuke (never Max Ammo) |
+
+The bottom of the screen shows the drop or hot zone: metres and AHEAD / LEFT / RIGHT / BEHIND.
+Dvars: `vd_remix`, `vd_rift_round`, `vd_rift_move`, `vd_rift_cd`, `vd_hot_round`, `vd_hot_pts`, `vd_hot_cap`,
+`vd_drop_round`, `vd_drop_every`; `vd_remix_status 1` prints what it learned.
+
+## Round mutators (v1.0)
+
+From round 6, every 2nd round (not dog rounds, never the same twice in a row), shown at the top in orange.
+
+| Mutator | Effect |
+|---|---|
+| LOW GRAVITY | jump higher, fall slower (skipped on Moon) |
+| SPRINTERS | every zombie runs; kills +10 points |
+| HEADHUNTER | bullet headshot kills +50 points |
+| OVERCHARGED | your guns +50% damage |
+| VAMPIRE | every kill heals 10 health |
+| CHAIN REACTION | 20% of deaths explode (hurts zombies only) |
+| TOUGH CROWD | zombies take 30% less damage; kills +30 points |
+
+Dvars: `vd_mutators`, `vd_mut_start`, `vd_mut_every`; `vd_mut_next sprint` forces the next round.
+
 ## Guns (v0.9)
 
 `vd_guns.gsc`.
@@ -356,6 +390,14 @@ Never in dog rounds.
   Mule Kick flag, no machine needed). Going down keeps the 3rd gun: it comes back on revive.
   Bleeding out loses it like every gun.
 - Bosses, the bounty and elites still cap or halve damage after these bonuses.
+
+## Testing v1.0 (host, solo is fine)
+
+1. Top-left: **Vanilla+ Duo v1.0 loaded**.
+2. Walk around the map in round 5. `set vd_remix_status 1`: spots learned should climb.
+3. Round 6: "RIFT PADS opened" and two green glows. Stand on one: you warp, then "RIFT PAD recharging".
+4. `set vd_mut_next lowgrav`: next round shows the orange MUTATOR line and you jump high.
+5. `set vd_hot_round 1; set vd_drop_round 1`: next round a red hot zone and a SUPPLY DROP compass at the bottom.
 
 ## Testing v0.9 (host, solo is fine, Kino der Toten)
 

@@ -210,3 +210,14 @@ Wonder weapons can't be repacked. Full PaP V on one gun costs 28000 points.
 **Balance flag:** a Gunslinger with a PaP V Python at round 40 stacks x2.7 x3.0 x1.5 = x12 damage.
 That is the point (normal guns should compete with the Ray Gun late), but watch it. Bosses still
 cap each hit at 20% of their health, the bounty at 10%, and elites halve body shots.
+
+## v1.0 additions (`vd_remix.gsc`, `vd_mutators.gsc`, untested in game)
+
+| Source | Points per player per round, round 30 |
+|---|---|
+| Hot zone | up to 40 kills x (20 + 30) = 2000, only while standing on one spot |
+| SPRINTERS / TOUGH CROWD | +10 / +30 per kill, one round in two at most |
+| HEADHUNTER | +50 per bullet headshot kill |
+
+Balance flag: the hot zone cap is the biggest new income. If money comes too fast, lower `vd_hot_cap` or `vd_hot_pts`.
+OVERCHARGED stacks with gun kits and Repack (x1.5 on top), but only for one round.
