@@ -25,11 +25,10 @@
 //  Weapons are put away while a menu is open, so nothing fires by accident,
 //  and zombies ignore you.
 //
-//  HUD TEXT: BO1 Zombies only draws HUD text that was precached as a
-//  localized string (&"..."). Plain "..." strings in SetText draw nothing,
-//  which is why the old menus were an empty black box. Every HUD string in
-//  this file is a &"..." literal precached in main(). Numbers use SetValue
-//  with a precached .label in front.
+//  HUD TEXT: use plain "..." strings in SetText and .label. The game draws
+//  nothing for custom &"..." text, precached or not, which is why the v1.1
+//  menus were an empty black box. Numbers use SetValue with a .label in
+//  front. tools/check_gsc.py rejects custom &"..." text.
 //
 //  Dvars:
 //    vd_classes 1|0       on / off (read at map start)
@@ -49,84 +48,55 @@
 
 main()
 {
-	vd_cls_precache();
+	vd_cls_strings();
 	level thread vd_cls_boot();
 }
 
 init()
 {
-	vd_cls_precache();
+	vd_cls_strings();
 	level thread vd_cls_boot();
 }
 
 // ---------------------------------------------------------------------------
-//  Strings. Must run before the first wait of the level.
+//  Menu text and class data
 // ---------------------------------------------------------------------------
 
-vd_cls_precache()
+vd_cls_strings()
 {
-	if ( is_true( level.vd_cls_precached ) )
+	if ( is_true( level.vd_cls_strings_ready ) )
 	{
 		return;
 	}
-	level.vd_cls_precached = true;
+	level.vd_cls_strings_ready = true;
 
 	level.vd_ui = vd_cls_ui_strings();
 	level.vd_classes = vd_cls_build();
 	level.vd_general = vd_cls_general_build();
-
-	keys = GetArrayKeys( level.vd_ui );
-	for ( i = 0; i < keys.size; i++ )
-	{
-		PrecacheString( level.vd_ui[ keys[i] ] );
-	}
-	for ( i = 0; i < level.vd_classes.size; i++ )
-	{
-		c = level.vd_classes[i];
-		PrecacheString( c.name );
-		PrecacheString( c.role );
-		PrecacheString( c.good );
-		PrecacheString( c.bad );
-		for ( j = 0; j < c.tracks.size; j++ )
-		{
-			PrecacheString( c.tracks[j].text );
-			PrecacheString( c.tracks[j].short );
-		}
-		PrecacheString( c.cap.text );
-		PrecacheString( c.ab.hud );
-		PrecacheString( c.ab.text );
-	}
-	for ( i = 0; i < level.vd_general.size; i++ )
-	{
-		PrecacheString( level.vd_general[i].text );
-		PrecacheString( level.vd_general[i].short );
-	}
 }
 
 vd_cls_ui_strings()
 {
 	ui = [];
-	ui["pick_num"] = &"PICK YOUR CLASS  -  class ";
-	ui["pick_help"] = &"[FIRE] next class   [AIM] back   [USE] pick this class";
-	ui["pick_ups"] = &"UPGRADES - buy them with points in the shop at every round break:";
-	ui["pick_time"] = &"zombies ignore you - seconds left: ";
-	ui["shop_head"] = &"UPGRADE SHOP   -   your points: ";
-	ui["shop_sec1"] = &"- YOUR CLASS UPGRADES -";
-	ui["shop_sec2"] = &"- SUPPLIES -";
-	ui["shop_cap"] = &"CAPSTONE";
-	ui["shop_next"] = &"NEXT TIER COSTS ";
-	ui["shop_cost"] = &"COSTS ";
-	ui["shop_lock"] = &"LOCKED UNTIL ROUND ";
-	ui["shop_help"] = &"[FIRE] down   [AIM] up   [USE] buy   [MELEE] close   -   closes in ";
-	ui["st_max"] = &"MAXED OUT - all 3 tiers owned";
-	ui["st_owned"] = &"ALREADY OWNED";
-	ui["st_poor"] = &"NOT ENOUGH POINTS";
-	ui["st_bought"] = &"BOUGHT!";
-	ui["st_locked"] = &"LOCKED";
-	ui["st_wonder"] = &"Not for wonder weapons";
-	ui["st_noperk"] = &"No perks left on this map";
-	ui["hud_cap"] = &"+ CAPSTONE ACTIVE";
-	ui["ab_cd"] = &"recharging - seconds: ";
+	ui["pick_num"] = "PICK YOUR CLASS  -  class ";
+	ui["pick_help"] = "[FIRE] next class   [AIM] back   [USE] pick this class";
+	ui["pick_ups"] = "UPGRADES - buy them with points in the shop at every round break:";
+	ui["pick_time"] = "zombies ignore you - seconds left: ";
+	ui["shop_head"] = "UPGRADE SHOP   -   your points: ";
+	ui["shop_cap"] = "CAPSTONE";
+	ui["shop_next"] = "NEXT TIER COSTS ";
+	ui["shop_cost"] = "COSTS ";
+	ui["shop_lock"] = "LOCKED UNTIL ROUND ";
+	ui["shop_help"] = "[FIRE] down   [AIM] up   [USE] buy   [MELEE] close   -   closes in ";
+	ui["st_max"] = "MAXED OUT - all 3 tiers owned";
+	ui["st_owned"] = "ALREADY OWNED";
+	ui["st_poor"] = "NOT ENOUGH POINTS";
+	ui["st_bought"] = "BOUGHT!";
+	ui["st_locked"] = "LOCKED";
+	ui["st_wonder"] = "Not for wonder weapons";
+	ui["st_noperk"] = "No perks left on this map";
+	ui["hud_cap"] = "+ CAPSTONE ACTIVE";
+	ui["ab_cd"] = "recharging - seconds: ";
 	return ui;
 }
 
@@ -183,93 +153,93 @@ vd_cls_build()
 {
 	list = [];
 
-	list = vd_cls_new( list, "vanguard", &"VANGUARD", "VANGUARD - tank, fight up close",
-		&"HOW TO PLAY: stand in the horde - the more zombies close to you, the less they hurt",
-		&"+ 175 HP, and each zombie within 5 m cuts the damage you take (down to 0.7x)",
-		&"- you move at 0.9x speed, and guns do 0.75x damage past 25 metres" );
+	list = vd_cls_new( list, "vanguard", "VANGUARD", "VANGUARD - tank, fight up close",
+		"HOW TO PLAY: stand in the horde - the more zombies close to you, the less they hurt",
+		"+ 175 HP, and each zombie within 5 m cuts the damage you take (down to 0.7x)",
+		"- you move at 0.9x speed, and guns do 0.75x damage past 25 metres" );
 	c = list[ list.size - 1 ];
-	vd_cls_track( c, "plating", "PLATING", &"PLATING: more max HP - 200 / 225 / 250 HP", &"PLATING  TIER " );
-	vd_cls_track( c, "bruiser", "BRUISER", &"BRUISER: knife does 2x / 3x / 4x damage, knife kills heal 10 / 20 / 30 HP", &"BRUISER  TIER " );
-	vd_cls_track( c, "retaliate", "RETALIATE", &"RETALIATE: when a zombie hits you, a shockwave hurts every zombie within 4 m", &"RETALIATE  TIER " );
-	vd_cls_set_cap( c, "unbreakable", "UNBREAKABLE", &"CAPSTONE - UNBREAKABLE: once a round, a hit that would down you leaves you at 1 HP" );
-	vd_cls_set_ab( c, "bulwark", "BULWARK", 90, &"BULWARK - double-tap [JUMP]", &"ABILITY [JUMP x2] BULWARK: take only 0.3x damage for 10 s (every 90 s)" );
+	vd_cls_track( c, "plating", "PLATING", "PLATING: more max HP - 200 / 225 / 250 HP", "PLATING  TIER " );
+	vd_cls_track( c, "bruiser", "BRUISER", "BRUISER: knife does 2x / 3x / 4x damage, knife kills heal 10 / 20 / 30 HP", "BRUISER  TIER " );
+	vd_cls_track( c, "retaliate", "RETALIATE", "RETALIATE: when a zombie hits you, a shockwave hurts every zombie within 4 m", "RETALIATE  TIER " );
+	vd_cls_set_cap( c, "unbreakable", "UNBREAKABLE", "CAPSTONE - UNBREAKABLE: once a round, a hit that would down you leaves you at 1 HP" );
+	vd_cls_set_ab( c, "bulwark", "BULWARK", 90, "BULWARK - double-tap [JUMP]", "ABILITY [JUMP x2] BULWARK: take only 0.3x damage for 10 s (every 90 s)" );
 
-	list = vd_cls_new( list, "marksman", &"MARKSMAN", "MARKSMAN - aim for the head",
-		&"HOW TO PLAY: aim for heads with any gun - every headshot kill pays extra points",
-		&"+ headshots do 1.5x damage, and headshot kills pay +20 points",
-		&"- body and leg shots only do 0.75x damage" );
+	list = vd_cls_new( list, "marksman", "MARKSMAN", "MARKSMAN - aim for the head",
+		"HOW TO PLAY: aim for heads with any gun - every headshot kill pays extra points",
+		"+ headshots do 1.5x damage, and headshot kills pay +20 points",
+		"- body and leg shots only do 0.75x damage" );
 	c = list[ list.size - 1 ];
-	vd_cls_track( c, "deadeye", "DEADEYE", &"DEADEYE: headshots do 1.75x / 2x / 2.25x damage", &"DEADEYE  TIER " );
-	vd_cls_track( c, "bounty", "BOUNTY", &"BOUNTY: headshot kills pay +40 / +60 / +80 points", &"BOUNTY  TIER " );
-	vd_cls_track( c, "collateral", "COLLATERAL", &"COLLATERAL: headshot kills explode and hurt zombies within 3.5 m", &"COLLATERAL  TIER " );
-	vd_cls_set_cap( c, "executioner", "EXECUTIONER", &"CAPSTONE - EXECUTIONER: headshots can one-shot a normal zombie (20 out of 100)" );
-	vd_cls_set_ab( c, "deadshot", "DEAD SHOT", 90, &"DEAD SHOT - double-tap [JUMP]", &"ABILITY [JUMP x2] DEAD SHOT: every bullet counts as a headshot for 10 s (every 90 s)" );
+	vd_cls_track( c, "deadeye", "DEADEYE", "DEADEYE: headshots do 1.75x / 2x / 2.25x damage", "DEADEYE  TIER " );
+	vd_cls_track( c, "bounty", "BOUNTY", "BOUNTY: headshot kills pay +40 / +60 / +80 points", "BOUNTY  TIER " );
+	vd_cls_track( c, "collateral", "COLLATERAL", "COLLATERAL: headshot kills explode and hurt zombies within 3.5 m", "COLLATERAL  TIER " );
+	vd_cls_set_cap( c, "executioner", "EXECUTIONER", "CAPSTONE - EXECUTIONER: headshots can one-shot a normal zombie (20 out of 100)" );
+	vd_cls_set_ab( c, "deadshot", "DEAD SHOT", 90, "DEAD SHOT - double-tap [JUMP]", "ABILITY [JUMP x2] DEAD SHOT: every bullet counts as a headshot for 10 s (every 90 s)" );
 
-	list = vd_cls_new( list, "berserker", &"BERSERKER", "BERSERKER - live on the knife",
-		&"HOW TO PLAY: use your knife - it never gets weaker, even on high rounds",
-		&"+ knife kills a normal zombie in 5 hits on any round, knife kills heal 15 HP",
-		&"- guns do 0.8x damage" );
+	list = vd_cls_new( list, "berserker", "BERSERKER", "BERSERKER - live on the knife",
+		"HOW TO PLAY: use your knife - it never gets weaker, even on high rounds",
+		"+ knife kills a normal zombie in 5 hits on any round, knife kills heal 15 HP",
+		"- guns do 0.8x damage" );
 	c = list[ list.size - 1 ];
-	vd_cls_track( c, "butcher", "BUTCHER", &"BUTCHER: knife kills in 4 / 3 / 2 hits instead of 5", &"BUTCHER  TIER " );
-	vd_cls_track( c, "bloodlust", "BLOODLUST", &"BLOODLUST: knife kills heal 25 / 35 / 45 HP and give 1.2x speed for 2 / 3 / 4 s", &"BLOODLUST  TIER " );
-	vd_cls_track( c, "frenzy", "FRENZY", &"FRENZY: knife kills pay +30 / +60 / +90 extra points", &"FRENZY  TIER " );
-	vd_cls_set_cap( c, "cleave", "CLEAVE", &"CAPSTONE - CLEAVE: every knife hit also hits all zombies right next to you" );
-	vd_cls_set_ab( c, "rampage", "RAMPAGE", 90, &"RAMPAGE - double-tap [JUMP]", &"ABILITY [JUMP x2] RAMPAGE: knife one-hits zombies + 1.3x speed for 10 s (every 90 s)" );
+	vd_cls_track( c, "butcher", "BUTCHER", "BUTCHER: knife kills in 4 / 3 / 2 hits instead of 5", "BUTCHER  TIER " );
+	vd_cls_track( c, "bloodlust", "BLOODLUST", "BLOODLUST: knife kills heal 25 / 35 / 45 HP and give 1.2x speed for 2 / 3 / 4 s", "BLOODLUST  TIER " );
+	vd_cls_track( c, "frenzy", "FRENZY", "FRENZY: knife kills pay +30 / +60 / +90 extra points", "FRENZY  TIER " );
+	vd_cls_set_cap( c, "cleave", "CLEAVE", "CAPSTONE - CLEAVE: every knife hit also hits all zombies right next to you" );
+	vd_cls_set_ab( c, "rampage", "RAMPAGE", 90, "RAMPAGE - double-tap [JUMP]", "ABILITY [JUMP x2] RAMPAGE: knife one-hits zombies + 1.3x speed for 10 s (every 90 s)" );
 
-	list = vd_cls_new( list, "gunner", &"GUNNER", "GUNNER - hold the trigger",
-		&"HOW TO PLAY: use automatic guns (SMGs, assault rifles, LMGs) and keep firing",
-		&"+ automatic guns do 1.3x damage, and you get reserve ammo back every 10 s",
-		&"- pistols, shotguns, snipers and semi-auto guns do 0.75x damage" );
+	list = vd_cls_new( list, "gunner", "GUNNER", "GUNNER - hold the trigger",
+		"HOW TO PLAY: use automatic guns (SMGs, assault rifles, LMGs) and keep firing",
+		"+ automatic guns do 1.3x damage, and you get reserve ammo back every 10 s",
+		"- pistols, shotguns, snipers and semi-auto guns do 0.75x damage" );
 	c = list[ list.size - 1 ];
-	vd_cls_track( c, "firepower", "FIREPOWER", &"FIREPOWER: automatic guns do 1.45x / 1.6x / 1.75x damage", &"FIREPOWER  TIER " );
-	vd_cls_track( c, "bandolier", "BANDOLIER", &"BANDOLIER: every 10 s get back 7 / 11 / 15 out of 100 of your max reserve ammo", &"BANDOLIER  TIER " );
-	vd_cls_track( c, "piercing", "PIERCING", &"PIERCING: 1.2x / 1.4x / 1.6x damage to bosses, elites and bounties", &"PIERCING  TIER " );
-	vd_cls_set_cap( c, "bottomless", "BOTTOMLESS", &"CAPSTONE - BOTTOMLESS: every 15th kill instantly refills your magazine" );
-	vd_cls_set_ab( c, "lockdown", "LOCKDOWN", 90, &"LOCKDOWN - double-tap [JUMP]", &"ABILITY [JUMP x2] LOCKDOWN: endless magazine + 1.25x damage for 12 s (every 90 s)" );
+	vd_cls_track( c, "firepower", "FIREPOWER", "FIREPOWER: automatic guns do 1.45x / 1.6x / 1.75x damage", "FIREPOWER  TIER " );
+	vd_cls_track( c, "bandolier", "BANDOLIER", "BANDOLIER: every 10 s get back 7 / 11 / 15 out of 100 of your max reserve ammo", "BANDOLIER  TIER " );
+	vd_cls_track( c, "piercing", "PIERCING", "PIERCING: 1.2x / 1.4x / 1.6x damage to bosses, elites and bounties", "PIERCING  TIER " );
+	vd_cls_set_cap( c, "bottomless", "BOTTOMLESS", "CAPSTONE - BOTTOMLESS: every 15th kill instantly refills your magazine" );
+	vd_cls_set_ab( c, "lockdown", "LOCKDOWN", 90, "LOCKDOWN - double-tap [JUMP]", "ABILITY [JUMP x2] LOCKDOWN: endless magazine + 1.25x damage for 12 s (every 90 s)" );
 
-	list = vd_cls_new( list, "demolition", &"DEMOLITION", "DEMOLITION - blow it all up",
-		&"HOW TO PLAY: use grenades and launchers on big groups - you can't hurt yourself",
-		&"+ explosives do 1.5x damage, never hurt you, and you get +1 grenade every round",
-		&"- bullets do 0.8x damage" );
+	list = vd_cls_new( list, "demolition", "DEMOLITION", "DEMOLITION - blow it all up",
+		"HOW TO PLAY: use grenades and launchers on big groups - you can't hurt yourself",
+		"+ explosives do 1.5x damage, never hurt you, and you get +1 grenade every round",
+		"- bullets do 0.8x damage" );
 	c = list[ list.size - 1 ];
-	vd_cls_track( c, "blast", "BLAST", &"BLAST: explosives do 1.75x / 2x / 2.25x damage", &"BLAST  TIER " );
-	vd_cls_track( c, "supply", "SUPPLY", &"SUPPLY: +2 / +3 / +4 grenades a round (max 4) and launchers refill a bit", &"SUPPLY  TIER " );
-	vd_cls_track( c, "chain", "CHAIN", &"CHAIN: explosive kills explode again 20 / 40 / 60 out of 100 times", &"CHAIN  TIER " );
-	vd_cls_set_cap( c, "overpressure", "OVERPRESSURE", &"CAPSTONE - OVERPRESSURE: explosives get +0.03x stronger every round (max +0.9x)" );
-	vd_cls_set_ab( c, "barrage", "BARRAGE", 100, &"BARRAGE - double-tap [JUMP]", &"ABILITY [JUMP x2] BARRAGE: 6 big explosions rain down where you aim (every 100 s)" );
+	vd_cls_track( c, "blast", "BLAST", "BLAST: explosives do 1.75x / 2x / 2.25x damage", "BLAST  TIER " );
+	vd_cls_track( c, "supply", "SUPPLY", "SUPPLY: +2 / +3 / +4 grenades a round (max 4) and launchers refill a bit", "SUPPLY  TIER " );
+	vd_cls_track( c, "chain", "CHAIN", "CHAIN: explosive kills explode again 20 / 40 / 60 out of 100 times", "CHAIN  TIER " );
+	vd_cls_set_cap( c, "overpressure", "OVERPRESSURE", "CAPSTONE - OVERPRESSURE: explosives get +0.03x stronger every round (max +0.9x)" );
+	vd_cls_set_ab( c, "barrage", "BARRAGE", 100, "BARRAGE - double-tap [JUMP]", "ABILITY [JUMP x2] BARRAGE: 6 big explosions rain down where you aim (every 100 s)" );
 
-	list = vd_cls_new( list, "medic", &"MEDIC", "MEDIC - keep your partner up",
-		&"HOW TO PLAY: stay near your partner - your aura heals them and you revive fast",
-		&"+ free Quick Revive (+1000 points if the map has none), your partner heals near you",
-		&"- your guns do 0.85x damage" );
+	list = vd_cls_new( list, "medic", "MEDIC", "MEDIC - keep your partner up",
+		"HOW TO PLAY: stay near your partner - your aura heals them and you revive fast",
+		"+ free Quick Revive (+1000 points if the map has none), your partner heals near you",
+		"- your guns do 0.85x damage" );
 	c = list[ list.size - 1 ];
-	vd_cls_track( c, "aura", "AURA", &"AURA: partner heals 5 / 8 / 11 HP a second within 11 / 13 / 15 m of you", &"AURA  TIER " );
-	vd_cls_track( c, "rescuer", "RESCUER", &"RESCUER: reviving pays +150 / +300 / +450 and zombies ignore you both 2 / 4 / 6 s", &"RESCUER  TIER " );
-	vd_cls_track( c, "secondwind", "SECOND WIND", &"SECOND WIND: get up by yourself once, recharges every 9 / 6 / 3 rounds", &"SECOND WIND  TIER " );
-	vd_cls_set_cap( c, "lazarus", "LAZARUS", &"CAPSTONE - LAZARUS: once a round, your downed partner gets back up after 6 s" );
-	vd_cls_set_ab( c, "sanctuary", "SANCTUARY", 150, &"SANCTUARY - double-tap [JUMP]", &"ABILITY [JUMP x2] SANCTUARY: revive your partner anywhere, full heal both (every 150 s)" );
+	vd_cls_track( c, "aura", "AURA", "AURA: partner heals 5 / 8 / 11 HP a second within 11 / 13 / 15 m of you", "AURA  TIER " );
+	vd_cls_track( c, "rescuer", "RESCUER", "RESCUER: reviving pays +150 / +300 / +450 and zombies ignore you both 2 / 4 / 6 s", "RESCUER  TIER " );
+	vd_cls_track( c, "secondwind", "SECOND WIND", "SECOND WIND: get up by yourself once, recharges every 9 / 6 / 3 rounds", "SECOND WIND  TIER " );
+	vd_cls_set_cap( c, "lazarus", "LAZARUS", "CAPSTONE - LAZARUS: once a round, your downed partner gets back up after 6 s" );
+	vd_cls_set_ab( c, "sanctuary", "SANCTUARY", 150, "SANCTUARY - double-tap [JUMP]", "ABILITY [JUMP x2] SANCTUARY: revive your partner anywhere, full heal both (every 150 s)" );
 
-	list = vd_cls_new( list, "banker", &"BANKER", "BANKER - farm the points",
-		&"HOW TO PLAY: earn more points than anyone and buy the big upgrades first",
-		&"+ start with +1000 points and earn 1.2x points from everything",
-		&"- going down loses 10 out of 100 of your points, guns do 0.9x damage" );
+	list = vd_cls_new( list, "banker", "BANKER", "BANKER - farm the points",
+		"HOW TO PLAY: earn more points than anyone and buy the big upgrades first",
+		"+ start with +1000 points and earn 1.2x points from everything",
+		"- going down loses 10 out of 100 of your points, guns do 0.9x damage" );
 	c = list[ list.size - 1 ];
-	vd_cls_track( c, "interest", "INTEREST", &"INTEREST: earn 1.3x / 1.4x / 1.5x points", &"INTEREST  TIER " );
-	vd_cls_track( c, "payday", "PAYDAY", &"PAYDAY: each round start, get 15 / 30 / 45 x the round number in points", &"PAYDAY  TIER " );
-	vd_cls_track( c, "salvage", "SALVAGE", &"SALVAGE: kills drop power-ups 1.5 / 3 / 4.5 out of 100 times (max 3 a round)", &"SALVAGE  TIER " );
-	vd_cls_set_cap( c, "dividends", "DIVIDENDS", &"CAPSTONE - DIVIDENDS: your partner also gets 0.2x of every point you earn" );
-	vd_cls_set_ab( c, "buyout", "BUYOUT", 120, &"BUYOUT - double-tap [JUMP]", &"ABILITY [JUMP x2] BUYOUT: a random power-up drops in front of you (every 120 s)" );
+	vd_cls_track( c, "interest", "INTEREST", "INTEREST: earn 1.3x / 1.4x / 1.5x points", "INTEREST  TIER " );
+	vd_cls_track( c, "payday", "PAYDAY", "PAYDAY: each round start, get 15 / 30 / 45 x the round number in points", "PAYDAY  TIER " );
+	vd_cls_track( c, "salvage", "SALVAGE", "SALVAGE: kills drop power-ups 1.5 / 3 / 4.5 out of 100 times (max 3 a round)", "SALVAGE  TIER " );
+	vd_cls_set_cap( c, "dividends", "DIVIDENDS", "CAPSTONE - DIVIDENDS: your partner also gets 0.2x of every point you earn" );
+	vd_cls_set_ab( c, "buyout", "BUYOUT", 120, "BUYOUT - double-tap [JUMP]", "ABILITY [JUMP x2] BUYOUT: a random power-up drops in front of you (every 120 s)" );
 
-	list = vd_cls_new( list, "skirmisher", &"SKIRMISHER", "SKIRMISHER - never stop moving",
-		&"HOW TO PLAY: keep running and train them - you are fast but you can't take hits",
-		&"+ you move 1.15x faster, and upgrades let you dodge hits",
-		&"- only 90 max HP, and you take 1.15x damage" );
+	list = vd_cls_new( list, "skirmisher", "SKIRMISHER", "SKIRMISHER - never stop moving",
+		"HOW TO PLAY: keep running and train them - you are fast but you can't take hits",
+		"+ you move 1.15x faster, and upgrades let you dodge hits",
+		"- only 90 max HP, and you take 1.15x damage" );
 	c = list[ list.size - 1 ];
-	vd_cls_track( c, "stride", "STRIDE", &"STRIDE: move 1.2x / 1.25x / 1.3x faster", &"STRIDE  TIER " );
-	vd_cls_track( c, "dodge", "DODGE", &"DODGE: a zombie hit does nothing 10 / 20 / 30 out of 100 times", &"DODGE  TIER " );
-	vd_cls_track( c, "adrenaline", "ADRENALINE", &"ADRENALINE: when a zombie hits you, run 1.3x faster for 2 / 3 / 4 seconds", &"ADRENALINE  TIER " );
-	vd_cls_set_cap( c, "afterimage", "AFTERIMAGE", &"CAPSTONE - AFTERIMAGE: when nearly dead, zombies lose you for 3 s (every 45 s)" );
-	vd_cls_set_ab( c, "vanish", "VANISH", 75, &"VANISH - double-tap [JUMP]", &"ABILITY [JUMP x2] VANISH: zombies lose you + 1.5x speed for 5 s (every 75 s)" );
+	vd_cls_track( c, "stride", "STRIDE", "STRIDE: move 1.2x / 1.25x / 1.3x faster", "STRIDE  TIER " );
+	vd_cls_track( c, "dodge", "DODGE", "DODGE: a zombie hit does nothing 10 / 20 / 30 out of 100 times", "DODGE  TIER " );
+	vd_cls_track( c, "adrenaline", "ADRENALINE", "ADRENALINE: when a zombie hits you, run 1.3x faster for 2 / 3 / 4 seconds", "ADRENALINE  TIER " );
+	vd_cls_set_cap( c, "afterimage", "AFTERIMAGE", "CAPSTONE - AFTERIMAGE: when nearly dead, zombies lose you for 3 s (every 45 s)" );
+	vd_cls_set_ab( c, "vanish", "VANISH", 75, "VANISH - double-tap [JUMP]", "ABILITY [JUMP x2] VANISH: zombies lose you + 1.5x speed for 5 s (every 75 s)" );
 
 	return list;
 }
@@ -280,18 +250,18 @@ vd_cls_general_build()
 	g[0] = SpawnStruct();
 	g[0].id = "ammo";
 	g[0].plain = "AMMO REFILL";
-	g[0].text = &"AMMO: refill the gun in your hands";
-	g[0].short = &"AMMO REFILL";
+	g[0].text = "AMMO: refill the gun in your hands";
+	g[0].short = "AMMO REFILL";
 	g[1] = SpawnStruct();
 	g[1].id = "perk";
 	g[1].plain = "RANDOM PERK";
-	g[1].text = &"PERK: a random perk you do not have yet";
-	g[1].short = &"RANDOM PERK";
+	g[1].text = "PERK: a random perk you do not have yet";
+	g[1].short = "RANDOM PERK";
 	g[2] = SpawnStruct();
 	g[2].id = "slot";
 	g[2].plain = "3RD GUN SLOT";
-	g[2].text = &"3RD GUN SLOT: carry 3 guns for the rest of the game";
-	g[2].short = &"3RD GUN SLOT";
+	g[2].text = "3RD GUN SLOT: carry 3 guns for the rest of the game";
+	g[2].short = "3RD GUN SLOT";
 	return g;
 }
 
@@ -558,7 +528,8 @@ vd_cls_blast( origin, radius, amount )
 
 // ---------------------------------------------------------------------------
 //  Weapon types: none, melee, wonder, sniper, shotgun, pistol, smg, lmg,
-//  explosive, rifle (same rules as vd_guns.gsc)
+//  explosive, rifle (same rules as vd_guns.gsc, which calls the starting
+//  pistol a wonder weapon)
 // ---------------------------------------------------------------------------
 
 vd_cls_gun_type( w )
@@ -628,7 +599,8 @@ vd_cls_is_wonder( w )
 		keys = GetArrayKeys( level.limited_weapons );
 		for ( i = 0; i < keys.size; i++ )
 		{
-			if ( IsSubStr( w, keys[i] ) )
+			// 0 = never in the box. Every map lists the starting pistol that way.
+			if ( level.limited_weapons[ keys[i] ] > 0 && IsSubStr( w, keys[i] ) )
 			{
 				return true;
 			}
@@ -1802,7 +1774,7 @@ vd_cls_buyout()
 	level thread maps\_zombiemode_powerups::specific_powerup_drop( name, spot );
 }
 
-// 2 elements under the class HUD: ability name (green = ready) + cooldown.
+// Under the class HUD: ability name (green = ready) + cooldown while it runs.
 vd_cls_ability_hud()
 {
 	self endon( "disconnect" );
@@ -1810,35 +1782,50 @@ vd_cls_ability_hud()
 	{
 		wait 0.5;
 	}
-	name = self vd_cls_hud_text( -12, 104, 1.3, ( 0.4, 1, 0.4 ) );
-	name SetText( self.vd_kit.ab.hud );
-	cd = self vd_cls_hud_text( -12, 122, 1.2, ( 0.7, 0.7, 0.7 ) );
-	cd.label = level.vd_ui["ab_cd"];
-	cd.alpha = 0;
-	shown = -1;
+	name = undefined;
+	cd = undefined;
 	for ( ;; )
 	{
+		wait 0.25;
 		left = 0;
 		if ( GetTime() < self.vd_ab_ready_at )
 		{
 			left = int( ( self.vd_ab_ready_at - GetTime() ) / 1000 ) + 1;
 		}
-		if ( left != shown )
+		open = is_true( self.vd_menu_open );
+
+		// Destroyed, not hidden: invisible elements use up the 31 as well.
+		if ( IsDefined( cd ) && ( open || left == 0 ) )
 		{
-			shown = left;
-			if ( left > 0 )
-			{
-				name.color = ( 0.6, 0.6, 0.6 );
-				cd SetValue( left );
-				cd.alpha = 1;
-			}
-			else
-			{
-				name.color = ( 0.4, 1, 0.4 );
-				cd.alpha = 0;
-			}
+			cd Destroy();
+			cd = undefined;
 		}
-		wait 0.25;
+		if ( open )
+		{
+			if ( IsDefined( name ) )
+			{
+				name Destroy();
+				name = undefined;
+			}
+			continue;
+		}
+		if ( !IsDefined( name ) )
+		{
+			name = self vd_cls_hud_text( -12, 104, 1.3, ( 0.4, 1, 0.4 ) );
+			name SetText( self.vd_kit.ab.hud );
+		}
+		if ( left == 0 )
+		{
+			name.color = ( 0.4, 1, 0.4 );
+			continue;
+		}
+		name.color = ( 0.6, 0.6, 0.6 );
+		if ( !IsDefined( cd ) )
+		{
+			cd = self vd_cls_hud_text( -12, 122, 1.2, ( 0.7, 0.7, 0.7 ) );
+			cd.label = level.vd_ui["ab_cd"];
+		}
+		cd SetValue( left );
 	}
 }
 
@@ -1875,7 +1862,7 @@ vd_cls_box( y, w, h )
 	bg.x = 0;
 	bg.y = y;
 	bg SetShader( "black", w, h );
-	bg.alpha = 0.8;
+	bg.alpha = 0.92;
 	bg.sort = 10;
 	bg.foreground = true;
 	return bg;
@@ -1932,6 +1919,7 @@ vd_cls_menu_enter()
 	self.ignoreme = true;
 	self DisableWeapons();
 	self vd_cls_input_reset();
+	self notify( "vd_kit_hud" );	// the class HUD makes room for the menu
 }
 
 vd_cls_menu_leave( huds )
@@ -2112,7 +2100,7 @@ vd_cls_item_status( it )
 			break;
 		case "ammo":
 			it.cost = 750 + 50 * level.round_number;
-			type = vd_cls_gun_type( self GetCurrentWeapon() );
+			type = vd_cls_gun_type( self.vd_shop_gun );
 			if ( type == "wonder" || type == "none" || type == "melee" )
 			{
 				it.state = "wonder";
@@ -2142,20 +2130,22 @@ vd_cls_item_status( it )
 	}
 }
 
-// The round-break shop: one screen listing everything, the selected row in
-// big yellow, white = you can buy it now, red = not enough points,
-// grey = locked or done. Details of the selected row show underneath.
+// The round-break shop: a scrolling list, the selected row in big yellow
+// between its neighbours. White = you can buy it now, red = not enough
+// points, grey = locked or done. Details of the selected row show underneath.
 vd_cls_shop()
 {
 	self endon( "disconnect" );
 	timeout = vd_cls_clamp( GetDvarFloat( "vd_shop_time" ), 5, 120 );
 	items = self vd_cls_shop_items();
-	huds = self vd_cls_shop_create( items );
+	self.vd_shop_gun = self vd_cls_held_gun();	// before the menu puts it away
+	huds = self vd_cls_shop_create();
 	self vd_cls_menu_enter();
 
 	index = self vd_cls_shop_first( items );
 	dirty = true;
 	flash = undefined;
+	flash_end = 0;
 	elapsed = 0;
 	shown_score = -1;
 	while ( elapsed < timeout && self vd_cls_playing() )
@@ -2166,9 +2156,18 @@ vd_cls_shop()
 			huds["head"] SetValue( self.score );
 			dirty = true;
 		}
+		if ( flash_end > 0 && elapsed >= flash_end )
+		{
+			dirty = true;	// "BOUGHT!" gives way to the next price
+		}
 		if ( dirty )
 		{
-			self vd_cls_shop_show( huds, items, index, flash );
+			flash_end = 0;
+			if ( IsDefined( flash ) )
+			{
+				flash_end = elapsed + 1.5;
+			}
+			huds = self vd_cls_shop_show( huds, items, index, flash );
 			dirty = false;
 			flash = undefined;
 		}
@@ -2199,6 +2198,19 @@ vd_cls_shop()
 	self vd_cls_menu_leave( huds );
 }
 
+// The gun in hand, or the first one carried in the middle of a weapon switch.
+// Inside a menu this would be "none", because the weapons are put away.
+vd_cls_held_gun()
+{
+	w = self GetCurrentWeapon();
+	guns = self GetWeaponsListPrimaries();
+	if ( w == "none" && guns.size > 0 )
+	{
+		return guns[0];
+	}
+	return w;
+}
+
 // Start the cursor on the first thing the player can buy right now.
 vd_cls_shop_first( items )
 {
@@ -2213,136 +2225,129 @@ vd_cls_shop_first( items )
 	return 0;
 }
 
-// 15 elements. BO1 shows about 31 HUD elements per player in total.
-vd_cls_shop_create( items )
+// 8 elements at most (4 here, 3 rows, 1 status line). BO1 shows 31 HUD
+// elements per player and silently drops the rest. The stock HUD (12), 5
+// perks, the zombie counter with a boss (3), a mutator (1) and a challenge
+// (2) leave exactly 8 while the class HUD is hidden.
+vd_cls_shop_create()
 {
 	huds = [];
-	huds["bg"] = self vd_cls_box( -10, 560, 350 );
-	huds["head"] = self vd_cls_text( -165, 1.6, ( 1, 0.85, 0.2 ) );
+	huds["bg"] = self vd_cls_box( -22, 560, 230 );
+	huds["head"] = self vd_cls_text( -115, 1.6, ( 1, 0.85, 0.2 ) );
 	huds["head"].label = level.vd_ui["shop_head"];
-	huds["sec1"] = self vd_cls_text( -138, 1.2, ( 0.6, 0.6, 0.6 ) );
-	huds["sec1"] SetText( level.vd_ui["shop_sec1"] );
-	huds["sec2"] = self vd_cls_text( -30, 1.2, ( 0.6, 0.6, 0.6 ) );
-	huds["sec2"] SetText( level.vd_ui["shop_sec2"] );
-
-	// Rows: class tracks + capstone under section 1, supplies under section 2.
-	y = -116;
-	for ( i = 0; i < items.size; i++ )
-	{
-		it = items[i];
-		if ( it.kind != "track" && it.kind != "cap" && y < -8 )
-		{
-			y = -8;
-		}
-		row = self vd_cls_text( y, 1.4, ( 1, 1, 1 ) );
-		if ( it.kind == "track" )
-		{
-			row.label = it.ref.short;	// "PLATING  TIER " + owned tier
-		}
-		else if ( it.kind == "cap" )
-		{
-			row SetText( level.vd_ui["shop_cap"] );
-		}
-		else
-		{
-			row SetText( it.ref.short );
-		}
-		huds[ "row" + i ] = row;
-		y += 20;
-	}
-
-	huds["desc"] = self vd_cls_text( 62, 1.3, ( 0.5, 0.8, 1 ) );
-	huds["price"] = self vd_cls_text( 86, 1.5, ( 1, 1, 1 ) );
-	huds["status"] = self vd_cls_text( 108, 1.5, ( 0.4, 1, 0.4 ) );
-	huds["help"] = self vd_cls_text( 145, 1.25, ( 1, 1, 1 ) );
+	huds["desc"] = self vd_cls_text( 12, 1.3, ( 0.5, 0.8, 1 ) );
+	huds["help"] = self vd_cls_text( 74, 1.25, ( 1, 1, 1 ) );
 	huds["help"].label = level.vd_ui["shop_help"];
 	return huds;
 }
 
+// One list row: name, plus the owned tier for a class track.
+vd_cls_shop_row( it, y, selected )
+{
+	scale = 1.4;
+	color = ( 1, 1, 1 );
+	if ( selected )
+	{
+		scale = 2;
+		color = ( 1, 0.85, 0.2 );
+	}
+	else if ( it.state != "ok" )
+	{
+		color = ( 0.5, 0.5, 0.5 );
+	}
+	else if ( self.score < it.cost )
+	{
+		color = ( 1, 0.45, 0.45 );
+	}
+
+	row = self vd_cls_text( y, scale, color );
+	if ( it.kind == "track" )
+	{
+		row.label = it.ref.short;	// "PLATING  TIER " + owned tier
+		row SetValue( self vd_cls_rank( it.ref.id ) );
+	}
+	else if ( it.kind == "cap" )
+	{
+		row SetText( level.vd_ui["shop_cap"] );
+	}
+	else
+	{
+		row SetText( it.ref.short );
+	}
+	return row;
+}
+
+// The line under the description: the flash text, the price, or why not.
+vd_cls_shop_status( it, flash )
+{
+	line = self vd_cls_text( 40, 1.5, ( 0.4, 1, 0.4 ) );
+	if ( IsDefined( flash ) )
+	{
+		line SetText( flash );
+		return line;
+	}
+	switch ( it.state )
+	{
+		case "ok":
+			line.label = level.vd_ui["shop_cost"];
+			if ( it.kind == "track" )
+			{
+				line.label = level.vd_ui["shop_next"];
+			}
+			line.color = ( 1, 1, 1 );
+			if ( self.score < it.cost )
+			{
+				line.color = ( 1, 0.45, 0.45 );
+			}
+			line SetValue( it.cost );
+			break;
+		case "locked":
+			line.color = ( 1, 0.45, 0.45 );
+			line.label = level.vd_ui["shop_lock"];
+			line SetValue( it.round );
+			break;
+		case "max":
+			line SetText( level.vd_ui["st_max"] );
+			break;
+		case "owned":
+			line SetText( level.vd_ui["st_owned"] );
+			break;
+		case "wonder":
+			line SetText( level.vd_ui["st_wonder"] );
+			break;
+		case "noperk":
+			line SetText( level.vd_ui["st_noperk"] );
+			break;
+	}
+	return line;
+}
+
+// Redraws rows and status line. They are made anew, because one element can
+// hold text or a label with a number, not switch between them cleanly.
 vd_cls_shop_show( huds, items, index, flash )
 {
 	for ( i = 0; i < items.size; i++ )
 	{
-		it = items[i];
-		self vd_cls_item_status( it );
-		row = huds[ "row" + i ];
-		if ( it.kind == "track" )
+		self vd_cls_item_status( items[i] );
+	}
+	old = [];
+	for ( i = 0; i < 4; i++ )
+	{
+		if ( IsDefined( huds[ "line" + i ] ) )
 		{
-			row SetValue( self vd_cls_rank( it.ref.id ) );
-		}
-		if ( i == index )
-		{
-			row.color = ( 1, 0.85, 0.2 );
-			row.fontScale = 1.65;
-		}
-		else
-		{
-			row.fontScale = 1.4;
-			if ( it.state != "ok" )
-			{
-				row.color = ( 0.5, 0.5, 0.5 );
-			}
-			else if ( self.score < it.cost )
-			{
-				row.color = ( 1, 0.45, 0.45 );
-			}
-			else
-			{
-				row.color = ( 1, 1, 1 );
-			}
+			old[ old.size ] = huds[ "line" + i ];
 		}
 	}
+	vd_cls_destroy_all( old );
 
 	it = items[ index ];
+	above = items[ ( index + items.size - 1 ) % items.size ];
+	below = items[ ( index + 1 ) % items.size ];
+	huds["line0"] = self vd_cls_shop_row( above, -82, false );
+	huds["line1"] = self vd_cls_shop_row( it, -54, true );
+	huds["line2"] = self vd_cls_shop_row( below, -26, false );
+	huds["line3"] = self vd_cls_shop_status( it, flash );
 	huds["desc"] SetText( it.ref.text );
-
-	huds["price"].alpha = 0;
-	state = undefined;
-	switch ( it.state )
-	{
-		case "ok":
-			huds["price"].alpha = 1;
-			huds["price"].label = level.vd_ui["shop_cost"];
-			if ( it.kind == "track" )
-			{
-				huds["price"].label = level.vd_ui["shop_next"];
-			}
-			huds["price"].color = ( 1, 1, 1 );
-			if ( self.score < it.cost )
-			{
-				huds["price"].color = ( 1, 0.45, 0.45 );
-			}
-			huds["price"] SetValue( it.cost );
-			break;
-		case "locked":
-			huds["price"].alpha = 1;
-			huds["price"].color = ( 1, 0.45, 0.45 );
-			huds["price"].label = level.vd_ui["shop_lock"];
-			huds["price"] SetValue( it.round );
-			break;
-		case "max":
-			state = level.vd_ui["st_max"];
-			break;
-		case "owned":
-			state = level.vd_ui["st_owned"];
-			break;
-		case "wonder":
-			state = level.vd_ui["st_wonder"];
-			break;
-		case "noperk":
-			state = level.vd_ui["st_noperk"];
-			break;
-	}
-	if ( IsDefined( flash ) )
-	{
-		state = flash;
-	}
-	huds["status"].alpha = 0;
-	if ( IsDefined( state ) )
-	{
-		huds["status"].alpha = 1;
-		huds["status"] SetText( state );
-	}
 
 	if ( it.state == "ok" )
 	{
@@ -2352,6 +2357,7 @@ vd_cls_shop_show( huds, items, index, flash )
 	{
 		self vd_cls_feed( "^3" + it.ref.plain + "^7 - " + it.state );
 	}
+	return huds;
 }
 
 // Returns a status string to flash, or undefined.
@@ -2387,7 +2393,7 @@ vd_cls_shop_buy( it )
 			self iPrintLnBold( "^5CAPSTONE^7 " + it.ref.plain );
 			break;
 		case "ammo":
-			w = self GetCurrentWeapon();
+			w = self.vd_shop_gun;
 			self GiveMaxAmmo( w );
 			self SetWeaponAmmoClip( w, WeaponClipSize( w ) );
 			break;
@@ -2453,7 +2459,8 @@ vd_cls_hud_text( x, y, scale, color )
 }
 
 // 4 elements (+1 once the capstone is owned): BO1 shows about 31 HUD
-// elements per player in total, shared with the stock HUD.
+// elements per player in total, shared with the stock HUD. Gone while a
+// menu is open, so that the menu fits.
 vd_cls_hud()
 {
 	self endon( "disconnect" );
@@ -2461,34 +2468,49 @@ vd_cls_hud()
 	{
 		return;
 	}
-	c = self.vd_kit;
 	self.vd_hud = [];
-	self.vd_hud["name"] = self vd_cls_hud_text( -12, 10, 1.6, ( 1, 0.8, 0.2 ) );
-	self.vd_hud["name"] SetText( c.name );
-	for ( i = 0; i < c.tracks.size; i++ )
-	{
-		self.vd_hud[ "t" + i ] = self vd_cls_hud_text( -12, 32 + 16 * i, 1.2, ( 0.5, 0.8, 1 ) );
-		self.vd_hud[ "t" + i ].label = c.tracks[i].short;
-	}
-
 	for ( ;; )
 	{
-		for ( i = 0; i < c.tracks.size; i++ )
+		if ( is_true( self.vd_menu_open ) )
 		{
-			rank = self vd_cls_rank( c.tracks[i].id );
-			self.vd_hud[ "t" + i ] SetValue( rank );
-			self.vd_hud[ "t" + i ].alpha = 1;
-			if ( rank <= 0 )
-			{
-				self.vd_hud[ "t" + i ].alpha = 0.45;
-			}
+			vd_cls_destroy_all( self.vd_hud );
+			self.vd_hud = [];
 		}
-		if ( self vd_cls_has_cap() && !IsDefined( self.vd_hud["cap"] ) )
+		else
 		{
-			self.vd_hud["cap"] = self vd_cls_hud_text( -12, 82, 1.2, ( 1, 0.6, 1 ) );
-			self.vd_hud["cap"] SetText( level.vd_ui["hud_cap"] );
+			self vd_cls_hud_update();
 		}
 		self waittill( "vd_kit_hud" );
+	}
+}
+
+vd_cls_hud_update()
+{
+	c = self.vd_kit;
+	if ( !IsDefined( self.vd_hud["name"] ) )
+	{
+		self.vd_hud["name"] = self vd_cls_hud_text( -12, 10, 1.6, ( 1, 0.8, 0.2 ) );
+		self.vd_hud["name"] SetText( c.name );
+		for ( i = 0; i < c.tracks.size; i++ )
+		{
+			self.vd_hud[ "t" + i ] = self vd_cls_hud_text( -12, 32 + 16 * i, 1.2, ( 0.5, 0.8, 1 ) );
+			self.vd_hud[ "t" + i ].label = c.tracks[i].short;
+		}
+	}
+	for ( i = 0; i < c.tracks.size; i++ )
+	{
+		rank = self vd_cls_rank( c.tracks[i].id );
+		self.vd_hud[ "t" + i ] SetValue( rank );
+		self.vd_hud[ "t" + i ].alpha = 1;
+		if ( rank <= 0 )
+		{
+			self.vd_hud[ "t" + i ].alpha = 0.45;
+		}
+	}
+	if ( self vd_cls_has_cap() && !IsDefined( self.vd_hud["cap"] ) )
+	{
+		self.vd_hud["cap"] = self vd_cls_hud_text( -12, 82, 1.2, ( 1, 0.6, 1 ) );
+		self.vd_hud["cap"] SetText( level.vd_ui["hud_cap"] );
 	}
 }
 

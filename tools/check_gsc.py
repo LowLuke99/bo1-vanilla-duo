@@ -1,4 +1,4 @@
-"""Static checker for the OVERDRIVE GSC scripts.
+"""Static checker for the VANILLA+ DUO GSC scripts.
 
 There is no offline T5 GSC compiler, so this catches the mistakes that would
 make Plutonium refuse to load a script:
@@ -11,13 +11,16 @@ make Plutonium refuse to load a script:
   * function pointers (::name) that do not resolve
   * calls that pass more arguments than the function takes (functions in
     the same file, and maps\\file::func calls into the stock scripts)
+  * custom &"..." text: the game draws nothing for it, precached or not.
+    HUD text must be a plain "..." string. Only references the stock
+    scripts use themselves, such as &"ZOMBIE_ROUND", are allowed
 
 Usage:
     python tools/check_gsc.py <stock_scripts_dir> [gsc files...]
 
 <stock_scripts_dir> holds the stock .gsc files flat (e.g. _zombiemode.gsc,
 _utility.gsc, cs_utility.gsc for common_scripts\\utility). They are not
-shipped with this repo; see docs/DEVELOPING.md for how to fetch them.
+shipped with this repo.
 """
 
 from __future__ import annotations
@@ -38,7 +41,7 @@ KEYWORDS = {
 # replacefunc is Plutonium's, SetTimer is used by Moon's map script on a HUD elem.
 # setplayergravity / clearplayergravity: zombie_moon_gravity.gsc;
 # setvelocity: zombie_temple_minecart.gsc (map scripts, not in the root ref).
-EXTRA_BUILTINS = {"jumpbuttonpressed", "replacefunc", "settimer", "setplayergravity", "clearplayergravity", "setvelocity"}
+EXTRA_BUILTINS = {"logprint", "enableinvulnerability", "addtestclient", "disableinvulnerability", "jumpbuttonpressed", "replacefunc", "settimer", "setplayergravity", "clearplayergravity", "setvelocity"}
 
 INCLUDE_MAP = {
     "maps\\_utility": "_utility.gsc",
@@ -49,6 +52,8 @@ INCLUDE_MAP = {
 FUNC_DEF = re.compile(r"^([A-Za-z_]\w*)\s*\(([^)]*)\)\s*$", re.M)
 CALL = re.compile(r"(?<![\w.:])([A-Za-z_]\w*)\s*\(")
 QUALIFIED = re.compile(r"([A-Za-z_]\w*(?:\\[A-Za-z_]\w*)+)::([A-Za-z_]\w*)")
+LITERAL = re.compile(r'/\*.*?\*/|//[^\n]*|(?<!&)(&?)"((?:\\.|[^"\\])*)"', re.S)
+PRECACHE = re.compile(r"\bprecachestring\s*\((?!\s*&)", re.I)
 POINTER = re.compile(r"(?<![\w\\])::([A-Za-z_]\w*)")
 
 
@@ -81,6 +86,11 @@ def strip_comments_and_strings(src: str) -> str:
             out.append(c)
             i += 1
     return "".join(out)
+
+
+def localized_refs(src: str) -> list[tuple[int, str]]:
+    """(line number, text) of every &"..." literal outside comments."""
+    return [(src.count("\n", 0, m.start()) + 1, m.group(2)) for m in LITERAL.finditer(src) if m.group(1)]
 
 
 def defined_signatures(src: str) -> dict[str, int]:
@@ -180,6 +190,8 @@ class Stock:
             self.files[p.name.lower()] = defined_functions(src)
             self.sigs[p.name.lower()] = defined_signatures(src)
             corpus.append(strip_comments_and_strings(src))
+        # Map scripts may sit in a sub folder, so look there for text too.
+        self.localized = {text for p in root.rglob("*.gsc") for _, text in localized_refs(read(p))}
         text = "\n".join(corpus)
         self.called = {m.group(1).lower() for m in CALL.finditer(text)}
         self.called |= {m.group(1).lower() for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", text)}
@@ -230,6 +242,15 @@ def check_semicolons(clean: str, errors: list[str], name: str) -> None:
         errors.append(f"{name}:{lineno}: statement may be missing ';' -> {line}")
 
 
+def check_hud_text(src: str, clean: str, stock: Stock, errors: list[str], name: str) -> None:
+    for lineno, text in localized_refs(src):
+        if text not in stock.localized:
+            errors.append(f'{name}:{lineno}: custom &"{text}" is invisible in game, use a plain "..." string')
+    for lineno, line in enumerate(clean.splitlines(), 1):
+        if PRECACHE.search(line):
+            errors.append(f"{name}:{lineno}: PrecacheString only takes a stock reference, plain text needs none")
+
+
 def check_file(path: Path, stock: Stock, errors: list[str], warnings: list[str]) -> None:
     src = read(path)
     clean = strip_comments_and_strings(src)
@@ -237,6 +258,7 @@ def check_file(path: Path, stock: Stock, errors: list[str], warnings: list[str])
     check_balance(clean, errors, name)
     check_semicolons(clean, errors, name)
     check_arity(clean, defined_signatures(src), stock, errors, name)
+    check_hud_text(src, clean, stock, errors, name)
 
     local = defined_functions(src)
     includes = [INCLUDE_MAP.get(m.group(1).strip(), None)

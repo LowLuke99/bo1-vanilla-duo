@@ -37,37 +37,32 @@
 
 main()
 {
-	vd_ch_precache();
+	vd_ch_strings();
 	level thread vd_ch_boot();
 }
 
 init()
 {
-	vd_ch_precache();
+	vd_ch_strings();
 	level thread vd_ch_boot();
 }
 
-// HUD text must be precached &"..." strings or BO1 draws nothing.
-vd_ch_precache()
+// HUD text must be plain "..." strings: the game draws nothing for custom &"..." text.
+vd_ch_strings()
 {
-	if ( is_true( level.vd_ch_precached ) )
+	if ( is_true( level.vd_ch_strings_ready ) )
 	{
 		return;
 	}
-	level.vd_ch_precached = true;
+	level.vd_ch_strings_ready = true;
 	ui = [];
-	ui["headshots"] = &"CHALLENGE: HEADSHOTS ONLY";
-	ui["knife_last"] = &"CHALLENGE: KNIFE THE LAST ZOMBIE";
-	ui["no_box"] = &"CHALLENGE: NO MYSTERY BOX";
-	ui["no_down"] = &"CHALLENGE: NOBODY GOES DOWN";
-	ui["clock"] = &"CHALLENGE: BEAT THE CLOCK";
-	ui["failed"] = &"FAILED";
+	ui["headshots"] = "CHALLENGE: HEADSHOTS ONLY";
+	ui["knife_last"] = "CHALLENGE: KNIFE THE LAST ZOMBIE";
+	ui["no_box"] = "CHALLENGE: NO MYSTERY BOX";
+	ui["no_down"] = "CHALLENGE: NOBODY GOES DOWN";
+	ui["clock"] = "CHALLENGE: BEAT THE CLOCK";
+	ui["failed"] = "FAILED";
 	level.vd_ch_ui = ui;
-	keys = GetArrayKeys( ui );
-	for ( i = 0; i < keys.size; i++ )
-	{
-		PrecacheString( ui[ keys[i] ] );
-	}
 }
 
 vd_ch_boot()

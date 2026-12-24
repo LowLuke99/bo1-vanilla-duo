@@ -40,48 +40,43 @@
 
 main()
 {
-	vd_rx_precache();
+	vd_rx_strings();
 	level thread vd_rx_boot();
 }
 
 init()
 {
-	vd_rx_precache();
+	vd_rx_strings();
 	level thread vd_rx_boot();
 }
 
-// HUD text must be precached &"..." strings or BO1 draws nothing.
-vd_rx_precache()
+// HUD text must be plain "..." strings: the game draws nothing for custom &"..." text.
+vd_rx_strings()
 {
-	if ( is_true( level.vd_rx_precached ) )
+	if ( is_true( level.vd_rx_strings_ready ) )
 	{
 		return;
 	}
-	level.vd_rx_precached = true;
+	level.vd_rx_strings_ready = true;
 	ui = [];
-	ui["inzone"] = &"IN THE HOT ZONE - kills pay extra";
-	ui["rift"] = &"RIFT PAD - stand on the glow to warp";
-	ui["rift_wait"] = &"RIFT PAD recharging - seconds: ";
-	ui["drop"] = &"SUPPLY DROP - metres: ";
-	ui["hot"] = &"HOT ZONE - metres: ";
-	ui["AHEAD"] = &"AHEAD";
-	ui["AHEAD ABOVE"] = &"AHEAD ABOVE";
-	ui["AHEAD BELOW"] = &"AHEAD BELOW";
-	ui["LEFT"] = &"LEFT";
-	ui["LEFT ABOVE"] = &"LEFT ABOVE";
-	ui["LEFT BELOW"] = &"LEFT BELOW";
-	ui["RIGHT"] = &"RIGHT";
-	ui["RIGHT ABOVE"] = &"RIGHT ABOVE";
-	ui["RIGHT BELOW"] = &"RIGHT BELOW";
-	ui["BEHIND"] = &"BEHIND";
-	ui["BEHIND ABOVE"] = &"BEHIND ABOVE";
-	ui["BEHIND BELOW"] = &"BEHIND BELOW";
+	ui["inzone"] = "IN THE HOT ZONE - kills pay extra";
+	ui["rift"] = "RIFT PAD - stand on the glow to warp";
+	ui["rift_wait"] = "RIFT PAD recharging - seconds: ";
+	ui["drop"] = "SUPPLY DROP - metres: ";
+	ui["hot"] = "HOT ZONE - metres: ";
+	ui["AHEAD"] = "AHEAD";
+	ui["AHEAD ABOVE"] = "AHEAD ABOVE";
+	ui["AHEAD BELOW"] = "AHEAD BELOW";
+	ui["LEFT"] = "LEFT";
+	ui["LEFT ABOVE"] = "LEFT ABOVE";
+	ui["LEFT BELOW"] = "LEFT BELOW";
+	ui["RIGHT"] = "RIGHT";
+	ui["RIGHT ABOVE"] = "RIGHT ABOVE";
+	ui["RIGHT BELOW"] = "RIGHT BELOW";
+	ui["BEHIND"] = "BEHIND";
+	ui["BEHIND ABOVE"] = "BEHIND ABOVE";
+	ui["BEHIND BELOW"] = "BEHIND BELOW";
 	level.vd_rx_ui = ui;
-	keys = GetArrayKeys( ui );
-	for ( i = 0; i < keys.size; i++ )
-	{
-		PrecacheString( ui[ keys[i] ] );
-	}
 }
 
 vd_rx_boot()
@@ -636,7 +631,7 @@ vd_rx_drop_pick()
 }
 
 // ---------------------------------------------------------------------------
-//  HUD (bottom centre). Precached &"..." strings only: SetText / SetValue.
+//  HUD (bottom centre). Fixed plain strings only: SetText / SetValue.
 // ---------------------------------------------------------------------------
 
 vd_rx_hud_watch()

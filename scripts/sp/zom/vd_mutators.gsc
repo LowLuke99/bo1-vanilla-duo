@@ -29,38 +29,33 @@
 
 main()
 {
-	vd_mu_precache();
+	vd_mu_strings();
 	level thread vd_mu_boot();
 }
 
 init()
 {
-	vd_mu_precache();
+	vd_mu_strings();
 	level thread vd_mu_boot();
 }
 
-// HUD text must be precached &"..." strings or BO1 draws nothing.
-vd_mu_precache()
+// HUD text must be plain "..." strings: the game draws nothing for custom &"..." text.
+vd_mu_strings()
 {
-	if ( is_true( level.vd_mu_precached ) )
+	if ( is_true( level.vd_mu_strings_ready ) )
 	{
 		return;
 	}
-	level.vd_mu_precached = true;
+	level.vd_mu_strings_ready = true;
 	ui = [];
-	ui["lowgrav"] = &"MUTATOR: LOW GRAVITY - jump higher, fall slower";
-	ui["sprint"] = &"MUTATOR: SPRINTERS - every zombie runs, kills +10 points";
-	ui["headhunter"] = &"MUTATOR: HEADHUNTER - headshot kills +50 points";
-	ui["overcharged"] = &"MUTATOR: OVERCHARGED - your guns do 1.5x damage";
-	ui["vampire"] = &"MUTATOR: VAMPIRE - every kill heals you";
-	ui["chain"] = &"MUTATOR: CHAIN REACTION - zombies can explode when they die";
-	ui["tough"] = &"MUTATOR: TOUGH CROWD - zombies take less damage, kills +30 points";
+	ui["lowgrav"] = "MUTATOR: LOW GRAVITY - jump higher, fall slower";
+	ui["sprint"] = "MUTATOR: SPRINTERS - every zombie runs, kills +10 points";
+	ui["headhunter"] = "MUTATOR: HEADHUNTER - headshot kills +50 points";
+	ui["overcharged"] = "MUTATOR: OVERCHARGED - your guns do 1.5x damage";
+	ui["vampire"] = "MUTATOR: VAMPIRE - every kill heals you";
+	ui["chain"] = "MUTATOR: CHAIN REACTION - zombies can explode when they die";
+	ui["tough"] = "MUTATOR: TOUGH CROWD - zombies take less damage, kills +30 points";
 	level.vd_mu_ui = ui;
-	keys = GetArrayKeys( ui );
-	for ( i = 0; i < keys.size; i++ )
-	{
-		PrecacheString( ui[ keys[i] ] );
-	}
 }
 
 vd_mu_boot()

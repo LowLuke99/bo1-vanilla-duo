@@ -1,11 +1,12 @@
 # Installs the Vanilla+ Duo scripts into Plutonium T5 (host PC only).
-# Any OVERDRIVE scripts (od_*.gsc) are moved aside, not deleted, so the
-# game feels vanilla. Run uninstall.ps1 -RestoreOverdrive to put them back.
+# Other zombie mods of mine (OVERDRIVE od_*, FINAL NOTICE fn_*) are moved
+# aside, not deleted: two mods at once would fight. To play one of them,
+# run its own installer, or uninstall.ps1 -RestoreOverdrive for OVERDRIVE.
 
 $ErrorActionPreference = 'Stop'
 $t5   = Join-Path $env:LOCALAPPDATA 'Plutonium\storage\t5'
 $dest = Join-Path $t5 'scripts\sp\zom'
-$park = Join-Path $t5 'scripts_disabled\overdrive'
+$park = Join-Path $t5 'scripts_disabled'
 $src  = Join-Path $PSScriptRoot 'scripts\sp\zom'
 
 if (-not (Test-Path $t5)) {
@@ -16,13 +17,16 @@ if (-not (Test-Path $t5)) {
 
 New-Item -ItemType Directory -Force $dest | Out-Null
 
-$od = @(Get-ChildItem $dest -Filter 'od_*.gsc' -ErrorAction SilentlyContinue)
-if ($od.Count -gt 0) {
-    New-Item -ItemType Directory -Force $park | Out-Null
-    foreach ($f in $od) {
-        Move-Item $f.FullName (Join-Path $park $f.Name) -Force
+$others = @{ 'od_*.gsc' = 'overdrive'; 'fn_*.gsc' = 'final-notice' }
+foreach ($pattern in $others.Keys) {
+    $found = @(Get-ChildItem $dest -Filter $pattern)
+    if ($found.Count -eq 0) { continue }
+    $folder = Join-Path $park $others[$pattern]
+    New-Item -ItemType Directory -Force $folder | Out-Null
+    foreach ($f in $found) {
+        Move-Item $f.FullName (Join-Path $folder $f.Name) -Force
     }
-    Write-Host "  moved $($od.Count) OVERDRIVE scripts to $park"
+    Write-Host "  moved $($found.Count) $pattern scripts to $folder"
 }
 
 $files = @(Get-ChildItem $src -Filter 'vd_*.gsc')

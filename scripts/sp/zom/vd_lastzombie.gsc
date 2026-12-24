@@ -25,44 +25,39 @@
 
 main()
 {
-	vd_lz_precache();
+	vd_lz_strings();
 	level thread vd_lz_boot();
 }
 
 init()
 {
-	vd_lz_precache();
+	vd_lz_strings();
 	level thread vd_lz_boot();
 }
 
-// HUD text must be precached &"..." strings or BO1 draws nothing.
-vd_lz_precache()
+// HUD text must be plain "..." strings: the game draws nothing for custom &"..." text.
+vd_lz_strings()
 {
-	if ( is_true( level.vd_lz_precached ) )
+	if ( is_true( level.vd_lz_strings_ready ) )
 	{
 		return;
 	}
-	level.vd_lz_precached = true;
+	level.vd_lz_strings_ready = true;
 	ui = [];
-	ui["label"] = &"LAST ZOMBIE - metres: ";
-	ui["AHEAD"] = &"AHEAD";
-	ui["AHEAD ABOVE"] = &"AHEAD ABOVE";
-	ui["AHEAD BELOW"] = &"AHEAD BELOW";
-	ui["LEFT"] = &"LEFT";
-	ui["LEFT ABOVE"] = &"LEFT ABOVE";
-	ui["LEFT BELOW"] = &"LEFT BELOW";
-	ui["RIGHT"] = &"RIGHT";
-	ui["RIGHT ABOVE"] = &"RIGHT ABOVE";
-	ui["RIGHT BELOW"] = &"RIGHT BELOW";
-	ui["BEHIND"] = &"BEHIND";
-	ui["BEHIND ABOVE"] = &"BEHIND ABOVE";
-	ui["BEHIND BELOW"] = &"BEHIND BELOW";
+	ui["label"] = "LAST ZOMBIE - metres: ";
+	ui["AHEAD"] = "AHEAD";
+	ui["AHEAD ABOVE"] = "AHEAD ABOVE";
+	ui["AHEAD BELOW"] = "AHEAD BELOW";
+	ui["LEFT"] = "LEFT";
+	ui["LEFT ABOVE"] = "LEFT ABOVE";
+	ui["LEFT BELOW"] = "LEFT BELOW";
+	ui["RIGHT"] = "RIGHT";
+	ui["RIGHT ABOVE"] = "RIGHT ABOVE";
+	ui["RIGHT BELOW"] = "RIGHT BELOW";
+	ui["BEHIND"] = "BEHIND";
+	ui["BEHIND ABOVE"] = "BEHIND ABOVE";
+	ui["BEHIND BELOW"] = "BEHIND BELOW";
 	level.vd_lz_ui = ui;
-	keys = GetArrayKeys( ui );
-	for ( i = 0; i < keys.size; i++ )
-	{
-		PrecacheString( ui[ keys[i] ] );
-	}
 }
 
 vd_lz_boot()

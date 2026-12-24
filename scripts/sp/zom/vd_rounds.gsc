@@ -29,29 +29,27 @@
 
 main()
 {
-	vd_rnd_precache();
+	vd_rnd_strings();
 	level thread vd_rnd_boot();
 }
 
 init()
 {
-	vd_rnd_precache();
+	vd_rnd_strings();
 	level thread vd_rnd_boot();
 }
 
-// HUD text must be precached &"..." strings or BO1 draws nothing.
-vd_rnd_precache()
+// HUD text must be plain "..." strings: the game draws nothing for custom &"..." text.
+vd_rnd_strings()
 {
-	if ( is_true( level.vd_rnd_precached ) )
+	if ( is_true( level.vd_rnd_strings_ready ) )
 	{
 		return;
 	}
-	level.vd_rnd_precached = true;
+	level.vd_rnd_strings_ready = true;
 	level.vd_rnd_ui = [];
-	level.vd_rnd_ui["left"] = &"ZOMBIES LEFT";
-	level.vd_rnd_ui["boss"] = &"+ BOSS";
-	PrecacheString( level.vd_rnd_ui["left"] );
-	PrecacheString( level.vd_rnd_ui["boss"] );
+	level.vd_rnd_ui["left"] = "ZOMBIES LEFT";
+	level.vd_rnd_ui["boss"] = "+ BOSS";
 }
 
 vd_rnd_boot()
@@ -316,8 +314,7 @@ vd_rnd_counter()
 	label = vd_rnd_hud( -4, "right", 1.5, ( 0.8, 0.8, 0.8 ) );
 	label SetText( level.vd_rnd_ui["left"] );
 	value = vd_rnd_hud( 4, "left", 1.5, ( 1, 0.8, 0.2 ) );
-	boss = vd_rnd_hud( 48, "left", 1.5, ( 1, 0.2, 0.2 ) );
-	boss SetText( level.vd_rnd_ui["boss"] );
+	boss = undefined;	// made only while the boss lives (31 elements is the limit)
 
 	while ( !IsDefined( level.flag["begin_spawning"] ) )
 	{
@@ -337,7 +334,11 @@ vd_rnd_counter()
 		{
 			label.alpha = 0;
 			value.alpha = 0;
-			boss.alpha = 0;
+			if ( IsDefined( boss ) )
+			{
+				boss Destroy();
+				boss = undefined;
+			}
 			continue;
 		}
 
@@ -349,13 +350,17 @@ vd_rnd_counter()
 			last = left;
 		}
 
-		if ( IsDefined( level.vd_boss ) && IsAlive( level.vd_boss ) )
+		alive = IsDefined( level.vd_boss ) && IsAlive( level.vd_boss );
+		if ( alive && !IsDefined( boss ) )
 		{
+			boss = vd_rnd_hud( 48, "left", 1.5, ( 1, 0.2, 0.2 ) );
+			boss SetText( level.vd_rnd_ui["boss"] );
 			boss.alpha = 1;
 		}
-		else
+		else if ( !alive && IsDefined( boss ) )
 		{
-			boss.alpha = 0;
+			boss Destroy();
+			boss = undefined;
 		}
 	}
 }

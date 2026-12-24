@@ -45,42 +45,37 @@
 
 main()
 {
-	vd_gun_precache();
+	vd_gun_strings();
 	level thread vd_gun_boot();
 }
 
 init()
 {
-	vd_gun_precache();
+	vd_gun_strings();
 	level thread vd_gun_boot();
 }
 
-// HUD text must be precached &"..." strings or BO1 draws nothing.
-vd_gun_precache()
+// HUD text must be plain "..." strings: the game draws nothing for custom &"..." text.
+vd_gun_strings()
 {
-	if ( is_true( level.vd_gun_precached ) )
+	if ( is_true( level.vd_gun_strings_ready ) )
 	{
 		return;
 	}
-	level.vd_gun_precached = true;
+	level.vd_gun_strings_ready = true;
 	ui = [];
-	ui["max"] = &"PaP V - fully repacked";
-	ui["locked"] = &"REPACK opens at round ";
-	ui["offer1"] = &"Hold [USE]: REPACK to PaP II   cost ";
-	ui["offer2"] = &"Hold [USE]: REPACK to PaP III   cost ";
-	ui["offer3"] = &"Hold [USE]: REPACK to PaP IV   cost ";
-	ui["offer4"] = &"Hold [USE]: REPACK to PaP V   cost ";
-	ui["badge1"] = &"PaP";
-	ui["badge2"] = &"PaP II";
-	ui["badge3"] = &"PaP III";
-	ui["badge4"] = &"PaP IV";
-	ui["badge5"] = &"PaP V";
+	ui["max"] = "PaP V - fully repacked";
+	ui["locked"] = "REPACK opens at round ";
+	ui["offer1"] = "Hold [USE]: REPACK to PaP II   cost ";
+	ui["offer2"] = "Hold [USE]: REPACK to PaP III   cost ";
+	ui["offer3"] = "Hold [USE]: REPACK to PaP IV   cost ";
+	ui["offer4"] = "Hold [USE]: REPACK to PaP V   cost ";
+	ui["badge1"] = "PaP";
+	ui["badge2"] = "PaP II";
+	ui["badge3"] = "PaP III";
+	ui["badge4"] = "PaP IV";
+	ui["badge5"] = "PaP V";
 	level.vd_gun_ui = ui;
-	keys = GetArrayKeys( ui );
-	for ( i = 0; i < keys.size; i++ )
-	{
-		PrecacheString( ui[ keys[i] ] );
-	}
 }
 
 vd_gun_boot()
@@ -531,7 +526,7 @@ vd_gun_repack_watch()
 		}
 		has_hud = !IsDefined( huds["none"] );
 
-		// Only precached strings go through SetText; numbers use SetValue.
+		// Only fixed strings go through SetText; numbers use SetValue.
 		if ( o.tier >= level.vd_repack_max )
 		{
 			want = "max";

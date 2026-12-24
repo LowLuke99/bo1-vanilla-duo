@@ -34,9 +34,11 @@ stock.
 | 20 | Map Remix on any stock map: rift pads, hot zone, supply drops | `vd_remix.gsc` | v1.0, untested in game |
 | 21 | Round mutators (7 one-round twists) from round 6 | `vd_mutators.gsc` | v1.0, untested in game |
 | 22 | Kill streaks (30/60/100 kills untouched) + golden zombie from round 8 | `vd_fun.gsc` | v1.0, untested in game |
-| 23 | Rebuild: 8 playstyle classes, round-break upgrade shop, all HUD text precached (menus finally show words), single-button controls | `vd_classes.gsc` + every HUD file | v1.1, untested in game |
+| 23 | Rebuild: 8 playstyle classes, round-break upgrade shop, single-button controls | `vd_classes.gsc` + every HUD file | v1.1; its menus were still blank, see goal 24 |
+| 24 | Menu text fix: every HUD string is a plain `"..."` string | every HUD file | v1.1.2, class picker and class HUD seen on screen (solo, Kino) |
+| 25 | Shop fits on screen: 8 HUD elements instead of 17, class HUD steps aside, AMMO works with the starting pistol | `vd_classes.gsc`, `vd_rounds.gsc` | v1.1.2, tested with bots, new layout not seen on screen yet |
 
-**v0.8 was played to round 28 (2026-12-18): bosses felt hard but fair; menu text was invisible. The v0.9 font change did not fix it; v1.1 precaches every HUD string (the real cause).**
+**v0.8 was played to round 28 (2026-12-18): bosses felt hard but fair; menu text was invisible. The v0.9 font change and the v1.1 precaching did not fix it. v1.1.2 uses plain strings, which the game does draw.**
 
 **Not tested in game yet (v0.8):** everything in goals 11-15, plus the new kit picker. It passes the
 static checker (`tools/check_gsc.py`, 0 errors, now also checking argument counts) against the
@@ -45,14 +47,14 @@ check. Exact numbers: [`STATS.md`](STATS.md).
 
 ## Get the newest build on your PC
 
-The release zip is still v0.7.1. To play v0.8 now, take the branch `lp/nifty-rubin-xtjat4`:
+The release zip is still v0.7.1, from before the classes and the shop. For the newest build use the
+`main` branch:
 
-- **With git:** `git fetch origin` then `git checkout lp/nifty-rubin-xtjat4` and `git pull`.
-- **Without git:** on GitHub switch the branch dropdown to `lp/nifty-rubin-xtjat4`, then
-  **Code > Download ZIP** and unzip it.
+- **With git:** `git pull` on `main`.
+- **Without git:** on GitHub press **Code > Download ZIP** and unzip it.
 
 Then double-click `Install Vanilla+ Duo.bat` in that folder. In game the top-left message says
-**Vanilla+ Duo v0.8 loaded**.
+**Vanilla+ Duo v1.1.2 loaded**.
 
 **Just play: no console commands needed.** The mod starts on its standard balance (`vd_hard 0`,
 everything on), aimed at a duo that reached round 37: elites from round 20, and it gets hard from
@@ -65,8 +67,10 @@ Download: https://github.com/LowLuke99/bo1-vanilla-duo/releases/latest/download/
 (`package.ps1` builds it into `dist/`).
 
 1. Double-click `Install Vanilla+ Duo.bat`. It copies `vd_*.gsc` into
-   `%LOCALAPPDATA%\Plutonium\storage\t5\scripts\sp\zom\`. It moves any OVERDRIVE `od_*.gsc`
-   scripts to `storage\t5\scripts_disabled\overdrive\`, so the game stays vanilla.
+   `%LOCALAPPDATA%\Plutonium\storage\t5\scripts\sp\zom\`. It moves my other
+   mods, OVERDRIVE (`od_*.gsc`) and FINAL NOTICE (`fn_*.gsc`), to `storage\t5\scripts_disabled\`,
+   because two mods at once would fight. FINAL NOTICE's installer does the same the other way, so
+   the last installer you ran decides which mod you play.
 2. Start Plutonium, then Black Ops (T5), then Zombies, then a map.
 3. About 5 seconds after spawning you see `Vanilla+ Duo loaded` top-left.
 
@@ -86,13 +90,14 @@ classes**. Each one has a strength, a drawback, 3 upgrade tracks (3 tiers each) 
 | Class picker | first spawn, 45 s | [FIRE] next, [AIM] back, [USE] pick |
 | Upgrade shop | opens by itself at **every round break**, 20 s | [FIRE] down, [AIM] up, [USE] buy, [MELEE] close |
 
-The shop is one screen: your points at the top, your 3 class tracks (with the tier you own) and
-the capstone, then supplies. The selected row is big and yellow; white rows you can buy now, red
-rows cost more than you have, grey rows are locked or done. Under the list: what the selected item
-does and its price (or the round it unlocks).
+The shop is a scrolling list: your points at the top, then the selected row, big and yellow, between
+the one above and the one below. Your 3 class tracks (with the tier you own) come first, then the
+capstone, then supplies. White rows you can buy now, red rows cost more than you have, grey rows are
+locked or done. Under the list: what the selected item does and its price (or the round it unlocks).
 
 While a menu is open your weapons are put away (no accidental shots) and zombies ignore you. The
-top right shows your class, each track with its tier (dim = not bought) and the capstone once owned.
+top right shows your class, each track with its tier (dim = not bought) and the capstone once owned;
+it disappears while a menu is open.
 `vd_text_feed 1` (default) also prints the menu text in the kill feed as a backup.
 
 | Class | Strength | Drawback | Tracks (3 tiers each) | Capstone (round 20) |
@@ -148,8 +153,14 @@ elite rewards now pay points (10 per old XP point).
 | `vd_kit_pts` | | Shortcut: give every player N points |
 | `vd_kit_status` | | Shortcut: print every class and its tiers |
 
-**Why the menus were empty before:** BO1 Zombies only draws HUD text that was precached as a
-localized string. Every HUD string in the mod is now a precached `&"..."` string.
+**Why the menus were empty before v1.1.2:** `&"..."` looks a name up in the game's own text files. For
+custom text there is nothing to find, and the game draws nothing, precached or not. Plain `"..."`
+strings draw fine in `SetText` and in `.label`, so all menu text uses those. Only the game's own
+references, such as `&"ZOMBIE_ROUND"`, may use `&`. `tools/check_gsc.py` fails on anything else.
+
+**HUD limit:** the game draws 31 HUD elements per player and silently drops the rest. The stock HUD
+uses 12, each perk 1. Elements with `alpha = 0` count as well, so destroy what is not shown. The
+`archived` trick from multiplayer (a second list of 31) does not exist in the zombies exe.
 
 ## Faster games
 
@@ -372,12 +383,12 @@ Dvars: `vd_fun`, `vd_gold_round`. Delete `vd_fun.gsc` to remove both.
 
 ## Testing v1.1 (host, solo is fine)
 
-1. Top-left: **Vanilla+ Duo v1.1 loaded**. Picker shows **words**: class name, green strength, red
+1. Top-left: **Vanilla+ Duo v1.1.2 loaded**. Picker shows **words**: class name, green strength, red
    drawback, 3 blue tracks, pink capstone, countdown. [FIRE]/[AIM] flip classes, [USE] picks.
    If the box is still empty, read the kill feed (bottom left): it prints the same text. Tell Claude.
 2. Top right: your class name and 3 track lines ending in TIER 0 (dim).
 3. `set vd_kit_pts 20000`, finish round 1: the UPGRADE SHOP opens by itself. Buy tier 1 of a track:
-   BOUGHT!, top right goes TIER 1 (bright). Tier 2 says UNLOCKS AT ROUND 8. [MELEE] closes it.
+   BOUGHT!, then LOCKED UNTIL ROUND 8. [MELEE] closes it; top right now says TIER 1 (bright).
 4. `set vd_kit_status 1` prints your class and tiers.
 
 ## Testing v1.0 (host, solo is fine)
@@ -496,5 +507,16 @@ The stock scripts come from `plutoniummod/t5-scripts`. They are not committed he
 python tools/check_gsc.py <flat folder of stock .gsc> scripts/sp/zom/*.gsc
 ```
 
-`replacefunc` is reported as unknown because it is a Plutonium built-in that the stock code does not
-use. This is expected.
+It also fails on custom `&"..."` text, which the game never draws.
+
+```
+python tools/tour.py <output folder> --hidden
+python tools/tour.py <output folder>
+```
+
+Both play through the class picker and the round-break shop by themselves, on a private copy of the
+Plutonium folder, so the installed scripts stay as they are. `--hidden` opens no window. Two bots play,
+and it checks for script errors and that both get a class and the shop. It passes even when the menus
+are blank. The second one opens the real game in a small
+muted window and saves a screenshot of every menu page. Do not use the PC while it runs; it closes the
+game if you touch the mouse or keyboard.

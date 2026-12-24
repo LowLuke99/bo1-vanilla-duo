@@ -55,7 +55,7 @@
 //    vd_bounty_status 1       print the current state once
 //
 //  HUD: 1 client element, only while at the box (label + cost via SetValue).
-//  Both labels are precached &"..." strings (plain strings draw nothing). Announcements use fixed iprintlnbold strings.
+//  Both labels are plain "..." strings (custom &"..." text draws nothing). Announcements use fixed iprintlnbold strings.
 //
 //  Hooks: none. Protection uses the stock per-zombie fields: overrideActorDamage
 //  (runs in front of the normal damage override for every hit, traps
@@ -71,28 +71,26 @@
 
 main()
 {
-	vd_bty_precache();
+	vd_bty_strings();
 	level thread vd_bty_boot();
 }
 
 init()
 {
-	vd_bty_precache();
+	vd_bty_strings();
 	level thread vd_bty_boot();
 }
 
-vd_bty_precache()
+vd_bty_strings()
 {
-	if ( is_true( level.vd_bty_precached ) )
+	if ( is_true( level.vd_bty_strings_ready ) )
 	{
 		return;
 	}
-	level.vd_bty_precached = true;
+	level.vd_bty_strings_ready = true;
 	level.vd_bty_ui = [];
-	level.vd_bty_ui["hold"] = &"HOLD... BOUNTY  cost ";
-	level.vd_bty_ui["hint"] = &"BOUNTY: hold [MELEE] here  cost ";
-	PrecacheString( level.vd_bty_ui["hold"] );
-	PrecacheString( level.vd_bty_ui["hint"] );
+	level.vd_bty_ui["hold"] = "HOLD... BOUNTY  cost ";
+	level.vd_bty_ui["hint"] = "BOUNTY: hold [MELEE] here  cost ";
 }
 
 vd_bty_boot()
@@ -342,7 +340,7 @@ vd_bty_input_loop()
 	}
 }
 
-// Only the two precached labels are ever used.
+// Only these two labels are ever used.
 vd_bty_hint_state( hint, state, want )
 {
 	if ( state == want )
