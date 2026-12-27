@@ -472,7 +472,7 @@ vd_gun_repack_offer()
 	{
 		return undefined;
 	}
-	weapon = self GetCurrentWeapon();
+	weapon = self vd_gun_held();
 	if ( !IsDefined( weapon ) || weapon == "none" || vd_gun_type( weapon ) == "wonder" )
 	{
 		return undefined;
@@ -492,101 +492,42 @@ vd_gun_repack_offer()
 vd_gun_repack_watch()
 {
 	self endon( "disconnect" );
-	huds = undefined;
+	hud = undefined;
 	held = 0;
 	state = "";
 	for ( ;; )
 	{
 		wait 0.1;
 		o = self vd_gun_repack_offer();
-		if ( !IsDefined( o ) )
+		want = vd_gun_repack_state( o );
+		if ( want != state )
 		{
-			if ( IsDefined( huds ) )
+			state = want;	// held stays: letting go is what arms the next buy
+			if ( IsDefined( hud ) )
 			{
-				if ( !IsDefined( huds["none"] ) )
-				{
-					vd_gun_hud_destroy( huds );
-				}
-				huds = undefined;
-				state = "";
+				hud Destroy();
+				hud = undefined;
 			}
+			if ( want != "" )
+			{
+				hud = self vd_gun_repack_hud( want, o );
+			}
+		}
+		if ( !self vd_gun_use_held() )
+		{
 			held = 0;
 			continue;
 		}
-		if ( !IsDefined( huds ) )
+		if ( !IsSubStr( want, "offer" ) )
 		{
-			huds = self vd_gun_repack_hud();
-			if ( !IsDefined( huds ) )
-			{
-				// Out of HUD elements: still let the player buy, tell them in the feed.
-				huds = [];
-				huds["none"] = true;
-				self iPrintLn( "^5REPACK^7: hold [USE] here with a Pack-a-Punched gun" );
-			}
-		}
-		has_hud = !IsDefined( huds["none"] );
-
-		// Only fixed strings go through SetText; numbers use SetValue.
-		if ( o.tier >= level.vd_repack_max )
-		{
-			want = "max";
-		}
-		else if ( level.round_number < o.round )
-		{
-			want = "locked" + o.tier;
-		}
-		else
-		{
-			want = "offer" + o.tier;
-		}
-		if ( want != state && has_hud )
-		{
-			state = want;
-			if ( want == "max" )
-			{
-				huds["label"] SetText( level.vd_gun_ui["max"] );
-				huds["num"].alpha = 0;
-			}
-			else if ( level.round_number < o.round )
-			{
-				huds["label"] SetText( level.vd_gun_ui["locked"] );
-				huds["num"].alpha = 1;
-			}
-			else
-			{
-				huds["label"] SetText( level.vd_gun_ui[ "offer" + o.tier ] );
-				huds["num"].alpha = 1;
-			}
-		}
-		if ( want == "max" )
-		{
-			continue;
-		}
-		if ( level.round_number < o.round )
-		{
-			if ( has_hud )
-			{
-				huds["num"] SetValue( o.round );
-			}
-			held = 0;
-			continue;
-		}
-		if ( has_hud )
-		{
-			huds["num"] SetValue( o.cost );
-		}
-
-		if ( !self UseButtonPressed() )
-		{
-			held = 0;
+			held = 6;	// already pressed before the offer came up: let go first
 			continue;
 		}
 		held++;
-		if ( held < 6 )
+		if ( held != 6 )	// one buy per press
 		{
 			continue;
 		}
-		held = -1000;	// one buy per press
 		if ( self.score < o.cost )
 		{
 			self playlocalsound( "zmb_no_cha_ching" );
@@ -594,8 +535,37 @@ vd_gun_repack_watch()
 			continue;
 		}
 		self vd_gun_repack_buy( o );
-		state = "";
 	}
+}
+
+// These two are functions so the hidden test can stand in for a bot, which
+// can neither press buttons nor switch guns.
+vd_gun_held()
+{
+	return self GetCurrentWeapon();
+}
+
+vd_gun_use_held()
+{
+	return self UseButtonPressed();
+}
+
+// "" = no prompt, else a key of level.vd_gun_ui plus the gun's tier.
+vd_gun_repack_state( o )
+{
+	if ( !IsDefined( o ) )
+	{
+		return "";
+	}
+	if ( o.tier >= level.vd_repack_max )
+	{
+		return "max";
+	}
+	if ( level.round_number < o.round )
+	{
+		return "locked" + o.tier;
+	}
+	return "offer" + o.tier;
 }
 
 vd_gun_repack_buy( o )
@@ -606,7 +576,21 @@ vd_gun_repack_buy( o )
 	self GiveMaxAmmo( o.weapon );
 	self playlocalsound( "zmb_cha_ching" );
 	pct = int( GetDvarFloat( "vd_repack_bonus" ) * o.tier );
-	self iPrintLnBold( "^5REPACKED^7 to " + level.vd_repack_names[ o.tier + 1 ] + "  (+" + pct + "% damage)" );
+	// Never put a percent sign in a message: the player's game can read it as a
+	// format code. A friend's game crashed right here on "(+50% damage)".
+	self iPrintLnBold( "^5REPACKED^7 to " + level.vd_repack_names[ o.tier + 1 ] + " - " + vd_gun_times( 100 + pct ) + "x damage" );
+}
+
+// 150 -> "1.5", 200 -> "2"
+vd_gun_times( pct )
+{
+	whole = int( pct / 100 );
+	tenth = int( ( pct - whole * 100 ) / 10 );
+	if ( tenth == 0 )
+	{
+		return "" + whole;
+	}
+	return whole + "." + tenth;
 }
 
 // A tier belongs to the gun. Drop it for 3 seconds (not just while downed,
@@ -645,23 +629,11 @@ vd_gun_tier_cleanup()
 }
 
 // Small "PaP III" badge above the ammo counter while holding a repacked gun.
+// Made only when needed: even an invisible element counts toward the limit.
 vd_gun_badge_watch()
 {
 	self endon( "disconnect" );
-	badge = NewClientHudElem( self );
-	badge.alignX = "right";
-	badge.alignY = "bottom";
-	badge.horzAlign = "right";
-	badge.vertAlign = "bottom";
-	badge.x = -12;
-	badge.y = -110;
-	badge.font = "default";
-	badge.fontScale = 1.5;
-	badge.color = ( 0.5, 0.8, 1 );
-	badge.alpha = 0;
-	badge.foreground = true;
-	badge.hidewheninmenu = true;
-	badge.sort = 5;
+	badge = undefined;
 	shown = 0;
 	for ( ;; )
 	{
@@ -669,7 +641,7 @@ vd_gun_badge_watch()
 		tier = 0;
 		if ( self vd_gun_playing() )
 		{
-			tier = self vd_gun_tier( self GetCurrentWeapon() );
+			tier = self vd_gun_tier( self vd_gun_held() );
 			if ( tier < 2 )
 			{
 				tier = 0;
@@ -680,63 +652,68 @@ vd_gun_badge_watch()
 			continue;
 		}
 		shown = tier;
-		if ( tier == 0 )
+		if ( IsDefined( badge ) )
 		{
-			badge.alpha = 0;
+			badge Destroy();
+			badge = undefined;
 		}
-		else
+		if ( tier > 0 )
 		{
-			badge SetText( level.vd_gun_ui[ "badge" + tier ] );
-			badge.alpha = 1;
+			badge = self vd_gun_badge( level.vd_gun_ui[ "badge" + tier ] );
 		}
 	}
 }
 
-// Undefined when the game has no free HUD elements left.
-vd_gun_repack_hud()
+vd_gun_badge( text )
 {
-	huds = [];
-	huds["label"] = self vd_gun_hud_text( -4, "right", ( 0.5, 0.8, 1 ) );
-	huds["num"] = self vd_gun_hud_text( 4, "left", ( 1, 0.8, 0.2 ) );
-	if ( !IsDefined( huds["label"] ) || !IsDefined( huds["num"] ) )
-	{
-		vd_gun_hud_destroy( huds );
-		return undefined;
-	}
-	return huds;
+	badge = NewClientHudElem( self );
+	badge.alignX = "right";
+	badge.alignY = "bottom";
+	badge.horzAlign = "right";
+	badge.vertAlign = "bottom";
+	badge.x = -12;
+	badge.y = -110;
+	badge.font = "default";
+	badge.fontScale = 1.5;
+	badge.color = ( 0.5, 0.8, 1 );
+	badge.alpha = 1;
+	badge.foreground = true;
+	badge.hidewheninmenu = true;
+	badge.sort = 5;
+	badge SetText( text );
+	return badge;
 }
 
-vd_gun_hud_text( x, align, color )
+// One element, made anew for every state: a label with a number, or text.
+vd_gun_repack_hud( want, o )
 {
 	hud = NewClientHudElem( self );
-	if ( !IsDefined( hud ) )
-	{
-		return undefined;
-	}
-	hud.alignX = align;
+	hud.alignX = "center";
 	hud.alignY = "middle";
 	hud.horzAlign = "center";
 	hud.vertAlign = "middle";
-	hud.x = x;
+	hud.x = 0;
 	hud.y = 90;
 	hud.font = "default";
 	hud.fontScale = 1.5;
-	hud.color = color;
+	hud.color = ( 0.5, 0.8, 1 );
 	hud.alpha = 1;
 	hud.foreground = true;
 	hud.hidewheninmenu = true;
 	hud.sort = 5;
-	return hud;
-}
-
-vd_gun_hud_destroy( huds )
-{
-	keys = GetArrayKeys( huds );
-	for ( i = 0; i < keys.size; i++ )
+	if ( want == "max" )
 	{
-		if ( IsDefined( huds[ keys[i] ] ) )
-		{
-			huds[ keys[i] ] Destroy();
-		}
+		hud SetText( level.vd_gun_ui["max"] );
 	}
+	else if ( IsSubStr( want, "locked" ) )
+	{
+		hud.label = level.vd_gun_ui["locked"];
+		hud SetValue( o.round );
+	}
+	else
+	{
+		hud.label = level.vd_gun_ui[ want ];
+		hud SetValue( o.cost );
+	}
+	return hud;
 }

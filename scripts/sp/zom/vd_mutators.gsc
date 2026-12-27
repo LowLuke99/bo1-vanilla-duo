@@ -120,7 +120,7 @@ vd_mu_name( id )
 		case "lowgrav":     return "LOW GRAVITY - jump higher, fall slower";
 		case "sprint":      return "SPRINTERS - every zombie runs, kills +10 points";
 		case "headhunter":  return "HEADHUNTER - headshot kills +50 points";
-		case "overcharged": return "OVERCHARGED - your guns do +50% damage";
+		case "overcharged": return "OVERCHARGED - your guns do 1.5x damage";
 		case "vampire":     return "VAMPIRE - every kill heals you";
 		case "chain":       return "CHAIN REACTION - zombies can explode when they die";
 		case "tough":       return "TOUGH CROWD - zombies take less damage, kills +30 points";

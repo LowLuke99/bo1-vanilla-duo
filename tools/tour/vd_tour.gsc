@@ -8,6 +8,8 @@
 init()
 {
 	replacefunc( scripts\sp\zom\vd_classes::vd_cls_pressed, ::tour_pressed );
+	replacefunc( scripts\sp\zom\vd_guns::vd_gun_use_held, ::tour_use_held );
+	replacefunc( scripts\sp\zom\vd_guns::vd_gun_held, ::tour_held );
 	level thread tour();
 }
 
@@ -19,6 +21,20 @@ tour_pressed( key )
 	}
 	self.vd_fake = undefined;
 	return true;
+}
+
+tour_use_held()
+{
+	return is_true( self.vd_fake_use );
+}
+
+tour_held()
+{
+	if ( IsDefined( self.vd_fake_gun ) )
+	{
+		return self.vd_fake_gun;
+	}
+	return self GetCurrentWeapon();
 }
 
 press( p, key )
@@ -226,6 +242,11 @@ tour_duo( a, b, late )
 		return;
 	}
 	LogPrint( "TOUR classes " + a.vd_kit.id + " and " + b.vd_kit.id + "\n" );
+	if ( GetDvar( "vd_tour_repack" ) == "1" )
+	{
+		tour_repack( b, a );	// only this, for a short run
+		return;
+	}
 	busy = GetDvar( "vd_tour_busy" ) == "1";
 	rounds = 2;
 	for ( r = 0; r < rounds; r++ )
@@ -262,10 +283,90 @@ tour_duo( a, b, late )
 		}
 		check( "round " + level.round_number + " started", level.round_number > before );
 	}
+	tour_perks( b );
 	b DisableInvulnerability();
 	b DoDamage( b.health + 1000, b.origin );
 	wait 2;
 	LogPrint( "TOUR player 2 down: " + b maps\_laststand::player_is_in_laststand() + "\n" );
+	wait 1;
+	check( "perk counter is 0 while down, it is " + b.num_perks, b.num_perks == 0 );
+}
+
+// A 5th perk through the slot, and both bonus perks.
+tour_perks( p )
+{
+	LogPrint( "TOUR perk slots on this map: " + scripts\sp\zom\vd_perks::vd_pk_max_slots() + "\n" );
+	for ( i = 0; i < 4; i++ )
+	{
+		perk = p scripts\sp\zom\vd_classes::vd_cls_pick_perk();
+		if ( IsDefined( perk ) && p.num_perks < 4 )
+		{
+			p maps\_zombiemode_perks::give_perk( perk, false );
+		}
+	}
+	check( "4 perks fill the machines' limit", p.num_perks == 4 );
+	p.vd_perk_slots = 1;
+	wait 0.3;
+	check( "a slot opens the machines again", p.num_perks == 3 );
+	p scripts\sp\zom\vd_perks::vd_pk_give_bonus();
+	p scripts\sp\zom\vd_perks::vd_pk_give_bonus();
+	wait 0.3;
+	check( "bonus Stamin-Up", p HasPerk( "specialty_longersprint" ) );
+	check( "bonus PHD", p HasPerk( "specialty_flakjacket" ) );
+	check( "no third bonus perk", !IsDefined( p scripts\sp\zom\vd_perks::vd_pk_next_bonus() ) );
+}
+
+// Player packs a gun again and again while the partner stands there too.
+tour_repack( p, other )
+{
+	real_round = level.round_number;
+	level.vd_pap_on = true;
+	level.round_number = 40;
+	spot = level.vd_pap_triggers[0].origin;
+	pin = Spawn( "script_origin", spot + ( 0, 60, 0 ) );
+	p SetOrigin( pin.origin );
+	p LinkTo( pin );
+	guns = array( "ak74u_upgraded_zm", "m16_gl_upgraded_zm" );
+	if ( GetDvar( "vd_tour_guns" ) == "2" )
+	{
+		guns = array( "cz75dw_upgraded_zm", "python_upgraded_zm" );
+	}
+	for ( g = 0; g < guns.size; g++ )
+	{
+		p TakeAllWeapons();
+		p GiveWeapon( guns[g], 0, p maps\_zombiemode_weapons::get_pack_a_punch_weapon_options( guns[g] ) );
+		p.vd_fake_gun = guns[g];
+		wait 0.3;
+		for ( tier = 2; tier <= 5; tier++ )
+		{
+			p.score = 50000;
+			p.vd_fake_use = true;
+			wait 1.2;
+			p.vd_fake_use = undefined;
+			wait 0.4;
+			if ( tier == 2 )
+			{
+				LogPrint( "TOUR holding " + p tour_held() + ", at the machine: " + p scripts\sp\zom\vd_guns::vd_gun_near_pap() + ", distance " + int( Distance( p.origin, spot ) ) + ", up: " + p scripts\sp\zom\vd_guns::vd_gun_playing() + ", upgraded: " + maps\_zombiemode_weapons::is_weapon_upgraded( guns[g] ) + ", type " + scripts\sp\zom\vd_guns::vd_gun_type( guns[g] ) + ", repack " + GetDvarInt( "vd_repack" ) + ", points " + p.score + "\n" );
+			}
+			check( guns[g] + " repacked to tier " + tier, p scripts\sp\zom\vd_guns::vd_gun_tier( guns[g] ) == tier );
+		}
+	}
+	p.vd_fake_use = true;
+	wait 1;
+	check( "nothing to buy after tier 5", p.score == 50000 - 10000 );
+	p.vd_fake_use = undefined;
+	level.round_number = 15;
+	p.vd_pap_tier = [];
+	p.score = 50000;
+	wait 0.3;
+	p.vd_fake_use = true;
+	wait 3;
+	check( "one long press buys one tier only", p scripts\sp\zom\vd_guns::vd_gun_tier( p.vd_fake_gun ) == 2 && p.score == 46000 );
+	level.round_number = 40;
+	wait 1.5;
+	check( "still held: nothing more bought", p.score == 46000 );
+	p.vd_fake_use = undefined;
+	level.round_number = real_round;
 }
 
 buy( p, what )

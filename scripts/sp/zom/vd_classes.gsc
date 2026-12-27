@@ -86,6 +86,7 @@ vd_cls_ui_strings()
 	ui["shop_cap"] = "CAPSTONE";
 	ui["shop_next"] = "NEXT TIER COSTS ";
 	ui["shop_cost"] = "COSTS ";
+	ui["shop_deal"] = "DEAL OF THE ROUND - 30 off every 100 - COSTS ";
 	ui["shop_lock"] = "LOCKED UNTIL ROUND ";
 	ui["shop_help"] = "[FIRE] down   [AIM] up   [USE] buy   [MELEE] close   -   closes in ";
 	ui["st_max"] = "MAXED OUT - all 3 tiers owned";
@@ -262,6 +263,16 @@ vd_cls_general_build()
 	g[2].plain = "3RD GUN SLOT";
 	g[2].text = "3RD GUN SLOT: carry 3 guns for the rest of the game";
 	g[2].short = "3RD GUN SLOT";
+	g[3] = SpawnStruct();
+	g[3].id = "perkslot";
+	g[3].plain = "PERK SLOT";
+	g[3].text = "PERK SLOT: buy one more perk from the machines, past the limit of 4";
+	g[3].short = "PERK SLOT";
+	g[4] = SpawnStruct();
+	g[4].id = "bonus";
+	g[4].plain = "BONUS PERK";
+	g[4].text = "BONUS PERK, you never lose it: 1st STAMIN-UP, 2nd PHD FLOPPER (no self damage)";
+	g[4].short = "BONUS PERK";
 	return g;
 }
 
@@ -299,7 +310,9 @@ vd_cls_boot()
 	}
 
 	level.vd_kit_avg_level = 1;	// read by vd_boss / vd_bounty for HP scaling
-	level.vd_tier_costs = array( 1000, 2500, 5000 );
+	level.vd_tier_costs = array( 750, 2000, 4500 );
+	level.vd_tier_costs_strong = array( 1250, 3000, 6500 );
+	level.vd_strong_tracks = array( "plating", "deadeye", "collateral", "butcher", "firepower", "blast", "chain", "secondwind", "interest", "dodge" );
 	level.vd_tier_rounds = array( 1, 8, 15 );
 	level.vd_cap_cost = 9000;
 	level.vd_cap_round = 20;
@@ -644,6 +657,9 @@ vd_cls_apply( c )
 	self.vd_sw_rounds = 0;
 	self.vd_kills = 0;
 	self.vd_perk_buys = 0;
+	self.vd_perk_slots = 0;
+	self.vd_bonus_perks = [];
+	self thread scripts\sp\zom\vd_perks::vd_pk_watch();
 	self.vd_ab_ready_at = 0;
 	self.vd_ab_until = 0;
 	self.vd_score_last = self.score;
@@ -2070,12 +2086,58 @@ vd_cls_cost_scale()
 	return vd_cls_clamp( GetDvarFloat( "vd_up_cost" ), 0.1, 10 );
 }
 
-// Fills it.cost, it.round (unlock round), it.state:
+// Damage and survival tracks cost more than the others.
+vd_cls_tier_cost( id, rank )
+{
+	for ( i = 0; i < level.vd_strong_tracks.size; i++ )
+	{
+		if ( level.vd_strong_tracks[i] == id )
+		{
+			return level.vd_tier_costs_strong[ rank ];
+		}
+	}
+	return level.vd_tier_costs[ rank ];
+}
+
+// One random thing that is open to this player is 30% off in this break.
+vd_cls_pick_deal( items )
+{
+	self.vd_deal = undefined;
+	open = [];
+	for ( i = 0; i < items.size; i++ )
+	{
+		self vd_cls_item_status( items[i] );
+		if ( items[i].state == "ok" && items[i].kind != "ammo" )
+		{
+			open[ open.size ] = items[i].ref.plain;
+		}
+	}
+	if ( open.size > 0 )
+	{
+		self.vd_deal = open[ RandomInt( open.size ) ];
+	}
+}
+
+vd_cls_can_buy_any( items )
+{
+	for ( i = 0; i < items.size; i++ )
+	{
+		self vd_cls_item_status( items[i] );
+		if ( items[i].state == "ok" && self.score >= items[i].cost )
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+// Fills it.cost, it.round (unlock round), it.deal, it.state:
 // "ok", "max", "owned", "locked", "wonder", "noperk"
 vd_cls_item_status( it )
 {
 	it.cost = 0;
 	it.round = 0;
+	it.deal = false;
 	it.state = "ok";
 	switch ( it.kind )
 	{
@@ -2086,7 +2148,7 @@ vd_cls_item_status( it )
 				it.state = "max";
 				return;
 			}
-			it.cost = int( level.vd_tier_costs[ rank ] * vd_cls_cost_scale() / 10 ) * 10;
+			it.cost = int( vd_cls_tier_cost( it.ref.id, rank ) * vd_cls_cost_scale() / 10 ) * 10;
 			it.round = level.vd_tier_rounds[ rank ];
 			break;
 		case "cap":
@@ -2123,6 +2185,29 @@ vd_cls_item_status( it )
 			it.cost = 8000;
 			it.round = 15;
 			break;
+		case "perkslot":
+			if ( self.vd_perk_slots >= scripts\sp\zom\vd_perks::vd_pk_max_slots() )
+			{
+				it.state = "owned";
+				return;
+			}
+			it.cost = 3000 + 2000 * self.vd_perk_slots;
+			it.round = 5;
+			break;
+		case "bonus":
+			if ( !IsDefined( self scripts\sp\zom\vd_perks::vd_pk_next_bonus() ) )
+			{
+				it.state = "owned";
+				return;
+			}
+			it.cost = 5000 + 3000 * self.vd_bonus_perks.size;
+			it.round = 10;
+			break;
+	}
+	it.deal = IsDefined( self.vd_deal ) && self.vd_deal == it.ref.plain;
+	if ( it.deal )
+	{
+		it.cost = int( it.cost * 0.7 / 10 ) * 10;
 	}
 	if ( it.state == "ok" && level.round_number < it.round )
 	{
@@ -2139,6 +2224,12 @@ vd_cls_shop()
 	timeout = vd_cls_clamp( GetDvarFloat( "vd_shop_time" ), 5, 120 );
 	items = self vd_cls_shop_items();
 	self.vd_shop_gun = self vd_cls_held_gun();	// before the menu puts it away
+	self vd_cls_pick_deal( items );
+	if ( !self vd_cls_can_buy_any( items ) )
+	{
+		self iPrintLn( "^3SHOP^7 stays closed: nothing you can afford yet" );
+		return;
+	}
 	huds = self vd_cls_shop_create();
 	self vd_cls_menu_enter();
 
@@ -2294,6 +2385,10 @@ vd_cls_shop_status( it, flash )
 			{
 				line.label = level.vd_ui["shop_next"];
 			}
+			if ( it.deal )
+			{
+				line.label = level.vd_ui["shop_deal"];
+			}
 			line.color = ( 1, 1, 1 );
 			if ( self.score < it.cost )
 			{
@@ -2381,6 +2476,10 @@ vd_cls_shop_buy( it )
 	self maps\_zombiemode_score::minus_to_player_score( it.cost );
 	self.vd_score_last = self.score;
 	self playlocalsound( "zmb_cha_ching" );
+	if ( it.deal )
+	{
+		self.vd_deal = undefined;
+	}
 
 	switch ( it.kind )
 	{
@@ -2407,6 +2506,13 @@ vd_cls_shop_buy( it )
 			break;
 		case "slot":
 			self.vd_third_slot = true;	// vd_guns.gsc gives the slot
+			break;
+		case "perkslot":
+			self.vd_perk_slots++;	// vd_perks.gsc lets the machines sell it
+			self iPrintLnBold( "^3PERK SLOT^7 - the perk machines sell you one more" );
+			break;
+		case "bonus":
+			self scripts\sp\zom\vd_perks::vd_pk_give_bonus();
 			break;
 	}
 	vd_cls_update_avg();

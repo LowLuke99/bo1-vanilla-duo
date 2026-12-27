@@ -129,14 +129,19 @@ the seconds down when not. `vd_ab_cd` scales every cooldown, `set vd_ab_ready 1`
 Buffs in v1.1.1: DODGE 10/20/30 in 100, CHAIN 20/40/60 in 100, EXECUTIONER 20 in 100, SALVAGE
 1.5/3/4.5 in 100 (max 3 a round), RETALIATE every 1 s, ADRENALINE 2/3/4 s.
 
-**Prices.** Tier 1 / 2 / 3 cost 1000 / 2500 / 5000 and open at round 1 / 8 / 15. Capstone 9000 at
-round 20. `vd_up_cost` scales every upgrade price. The shop also sells:
+**Prices (v1.2).** Tiers open at round 1 / 8 / 15. Damage and survival tracks (PLATING, DEADEYE,
+COLLATERAL, BUTCHER, FIREPOWER, BLAST, CHAIN, SECOND WIND, INTEREST, DODGE) cost 1250 / 3000 / 6500,
+all others 750 / 2000 / 4500. Capstone 9000 at round 20. `vd_up_cost` scales every upgrade price.
+Each break one random item is the **deal of the round**, 30% off. The shop only opens when you can
+afford something. It also sells:
 
 | Item | Price | Opens |
 |---|---|---|
 | AMMO (gun in your hands, not wonder weapons) | 750 + 50 x round | any round |
 | PERK (random perk you don't have) | 4000, +1500 per one bought | round 10 |
 | 3RD GUN SLOT (rest of the game) | 8000 | round 15 |
+| PERK SLOT (the machines sell you one more than 4; one slot on Kino) | 3000, +2000 per one bought | round 5 |
+| BONUS PERK (Stamin-Up, then PHD Flopper; no icon, kept for the rest of the game) | 5000, then 8000 | round 10 |
 
 **Balance.** Every tier you own counts: zombie health goes up `vd_kit_zhp`% (1.5) per average
 upgrade level above 1 at each round start, and the boss and bounty scale the same way. Challenge and
