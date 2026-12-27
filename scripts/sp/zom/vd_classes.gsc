@@ -370,6 +370,7 @@ vd_cls_player_init()
 	}
 	wait 1;
 
+	self scripts\sp\zom\vd_arena::vd_ar_ask();
 	index = self vd_cls_picker();
 	self vd_cls_apply( level.vd_classes[ index ] );
 }

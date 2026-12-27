@@ -276,6 +276,10 @@ vd_boss_spawn( health_left )
 			break;
 	}
 	mult *= 1 + 0.25 * vd_boss_hard();
+	if ( is_true( level.vd_boss_final ) )
+	{
+		mult *= 2.5;	// arena final boss (vd_arena.gsc)
+	}
 	ai.maxhealth = int( level.zombie_health * mult );
 	if ( IsDefined( health_left ) && health_left > 0 && health_left < ai.maxhealth )
 	{
@@ -324,7 +328,11 @@ vd_boss_spawn( health_left )
 	ai thread vd_boss_health_debug();
 	ai thread vd_boss_unmark();
 
-	if ( fresh )
+	if ( fresh && is_true( level.vd_boss_final ) )
+	{
+		iprintlnbold( "^1THE FINAL BOSS^7 - kill it to clear the arena" );
+	}
+	else if ( fresh )
 	{
 		switch ( level.vd_boss_type )
 		{

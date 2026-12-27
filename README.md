@@ -54,7 +54,7 @@ The release zip is still v0.7.1, from before the classes and the shop. For the n
 - **Without git:** on GitHub press **Code > Download ZIP** and unzip it.
 
 Then double-click `Install Vanilla+ Duo.bat` in that folder. In game the top-left message says
-**Vanilla+ Duo v1.1.2 loaded**.
+**Vanilla+ Duo v1.3 loaded**.
 
 **Just play: no console commands needed.** The mod starts on its standard balance (`vd_hard 0`,
 everything on), aimed at a duo that reached round 37: elites from round 20, and it gets hard from
@@ -76,6 +76,45 @@ Download: https://github.com/LowLuke99/bo1-vanilla-duo/releases/latest/download/
 
 To remove: `Uninstall Vanilla+ Duo.bat`. To also bring OVERDRIVE back, run
 `powershell -ExecutionPolicy Bypass -File uninstall.ps1 -RestoreOverdrive`.
+
+## Small arena, relic guns, Pack-a-Punch effects (v1.3)
+
+Tested with bots on a hidden server. Not seen on a real screen yet.
+
+**Small arena (Kino).** The host is asked at the start: SMALL ARENA or FULL MAP ([FIRE] switches,
+[USE] picks, no pick in 20 seconds = arena). The arena is the theater, the stage and the dressing
+room. Power is on, all five perk machines, the box and the Pack-a-Punch are inside, and the other
+doors stay shut. At round 20 the **final boss** comes: 2.5x the health of a normal boss. Beating it
+pays 10000 points each, and the game goes on.
+
+**Perk shuffle.** The perk machines trade places every game, on the full map too.
+
+**Relic guns.** 4 in 100 box spins, or buy one at its glowing spinning stand from round 8.
+
+| Relic | Gun | Price | Power | Stand |
+|---|---|---|---|---|
+| STORMCALLER | Commando | 9000 | hits jump to 4 zombies close by | theater, lobby end |
+| WIDOWMAKER | L96A1 | 8000 | one shot goes through the whole line | stage, left side |
+| DRAGON | SPAS-12 | 8000 | burns everything in front of you | dressing room |
+| SINGULARITY | China Lake | 12000 | lures the horde to one spot, then blows it up | dressing room |
+
+Pack-a-Punch keeps the power. If you lose the gun, the relic is gone. Bosses keep their damage caps.
+
+**Pack-a-Punch effects.** Every packed gun except wonder weapons rolls FIRE (burns a group), FROST
+(slows a group for 4 seconds) or SHOCK (jumps to 3 more). A repack rolls it again.
+
+| Setting | Default | |
+|---|---|---|
+| `vd_arena` | ask | `1` always arena, `0` never |
+| `vd_shuffle` | 1 | `0` = perk machines stay put |
+| `vd_final_round` | 20 | round of the final boss |
+| `vd_relics` | 1 | `0` = no relics |
+| `vd_relic_chance` | 4 | relics per 100 box spins |
+| `vd_relic_round` | 8 | first round the stands sell |
+| `vd_relic_power` | 1 | strength of all relic powers |
+| `vd_papfx_chance` | 20 | effect chance per 100 hits (0 = off) |
+
+Quick look, in the host console: `vd_relic_give storm` (or `widow`, `dragon`, `singularity`).
 
 ## Classes and the upgrade shop (v1.1)
 
@@ -388,7 +427,7 @@ Dvars: `vd_fun`, `vd_gold_round`. Delete `vd_fun.gsc` to remove both.
 
 ## Testing v1.1 (host, solo is fine)
 
-1. Top-left: **Vanilla+ Duo v1.1.2 loaded**. Picker shows **words**: class name, green strength, red
+1. Top-left: **Vanilla+ Duo v1.3 loaded**. Picker shows **words**: class name, green strength, red
    drawback, 3 blue tracks, pink capstone, countdown. [FIRE]/[AIM] flip classes, [USE] picks.
    If the box is still empty, read the kill feed (bottom left): it prints the same text. Tell Claude.
 2. Top right: your class name and 3 track lines ending in TIER 0 (dim).

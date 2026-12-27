@@ -109,7 +109,7 @@ vd_tg_announce()
 	}
 	flag_wait( "all_players_connected" );
 	wait 5;
-	iprintln( "^3Vanilla+ Duo v1.1.2^7 loaded" );
+	iprintln( "^3Vanilla+ Duo v1.3^7 loaded" );
 	if ( GetDvarInt( "vd_debug" ) == 1 )
 	{
 		vd_tg_print_status();
@@ -297,7 +297,7 @@ vd_tg_choose_weapon( player )
 	{
 		pick = vd_tg_after_spin( filtered, pick );
 	}
-	return pick;
+	return scripts\sp\zom\vd_relics::vd_rl_box_pick( player, pick );
 }
 
 // Counts the hit, applies the pity, prints debug. Returns the final pick.
@@ -339,7 +339,7 @@ vd_tg_after_spin( filtered, pick )
 		{
 			pct = int( tg_entries * 1000.0 / filtered.size ) / 10.0;
 		}
-		iprintln( "^3VD box^7 hit " + level.vd_tg_hits + "/" + pity_at + "  TG " + tg_entries + "/" + filtered.size + " = " + pct + "%  x" + vd_tg_mult() );
+		iprintln( "^3VD box^7 hit " + level.vd_tg_hits + "/" + pity_at + "  TG " + tg_entries + "/" + filtered.size + " = " + pct + " in 100  x" + vd_tg_mult() );
 		if ( pity_fired )
 		{
 			iprintln( "^3VD box^7 ^2PITY: Thunder Gun forced, no teddy" );

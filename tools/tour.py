@@ -222,7 +222,7 @@ def main():
     log = os.path.join(pluto, "storage", "t5", "main", "vd_tour.log")
     if os.path.exists(log):
         os.remove(log)
-    sets = {"g_log": "vd_tour.log", "g_logSync": "2", "vd_class_time": "120", "vd_shop_time": "120"}
+    sets = {"g_log": "vd_tour.log", "g_logSync": "2", "vd_class_time": "120", "vd_shop_time": "120", "vd_arena": "0"}
     args = [os.path.join(pluto, "bin", EXE), "t5sp", GAME, "-lan"]
     flags = 0
     if a.hidden:

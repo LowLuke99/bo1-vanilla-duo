@@ -173,6 +173,11 @@ vd_rx_learn()
 
 vd_rx_add_anchor( origin )
 {
+	// Small arena: nothing may land in the closed lobby (vd_arena.gsc).
+	if ( is_true( level.vd_arena_on ) && origin[1] < -505 )
+	{
+		return;
+	}
 	for ( i = 0; i < level.vd_rx_anchors.size; i++ )
 	{
 		if ( DistanceSquared( level.vd_rx_anchors[i], origin ) < 450 * 450 )

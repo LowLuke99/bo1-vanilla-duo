@@ -426,7 +426,7 @@ vd_el_shortcut_watch()
 		if ( GetDvar( "vd_elite_status" ) != "" )
 		{
 			SetDvar( "vd_elite_status", "" );
-			iprintln( "^1VD elite^7 round " + level.round_number + "  chance " + vd_el_chance() + "%  made " + level.vd_el_count + "  hard " + vd_el_hard() + "  zombie hp " + level.zombie_health );
+			iprintln( "^1VD elite^7 round " + level.round_number + "  chance " + vd_el_chance() + " in 100  made " + level.vd_el_count + "  hard " + vd_el_hard() + "  zombie hp " + level.zombie_health );
 		}
 	}
 }

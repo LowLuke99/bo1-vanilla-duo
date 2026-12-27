@@ -909,6 +909,21 @@ vd_bty_reward( killer, origin )
 	if ( IsDefined( weapon ) )
 	{
 		vd_bty_debug( "reward " + weapon );
+		// Mid-switch the held gun is "none" and the stock code stops the game.
+		for ( t = 0; t < 40 && IsDefined( player ) && player GetCurrentWeapon() == "none"; t++ )
+		{
+			wait 0.25;
+		}
+		if ( !IsDefined( player ) )
+		{
+			return;
+		}
+		if ( player GetCurrentWeapon() == "none" )
+		{
+			player GiveWeapon( weapon );
+			player SwitchToWeapon( weapon );
+			return;
+		}
 		player maps\_zombiemode_weapons::weapon_give( weapon );
 	}
 	else

@@ -160,6 +160,7 @@ vd_gun_player_init()
 	self thread vd_gun_repack_watch();
 	self thread vd_gun_badge_watch();
 	self thread vd_gun_tier_cleanup();
+	self thread scripts\sp\zom\vd_papfx::vd_pf_watch();
 }
 
 // ---------------------------------------------------------------------------
@@ -574,6 +575,7 @@ vd_gun_repack_buy( o )
 	self.vd_pap_tier[ o.weapon ] = o.tier + 1;
 	self.vd_pap_miss[ o.weapon ] = 0;
 	self GiveMaxAmmo( o.weapon );
+	self scripts\sp\zom\vd_papfx::vd_pf_roll( o.weapon );
 	self playlocalsound( "zmb_cha_ching" );
 	pct = int( GetDvarFloat( "vd_repack_bonus" ) * o.tier );
 	// Never put a percent sign in a message: the player's game can read it as a

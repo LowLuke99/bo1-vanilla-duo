@@ -203,6 +203,13 @@ check( name, ok )
 // round ends and only then they get their picker.
 tour_duo( a, b, late )
 {
+	if ( GetDvar( "vd_arena" ) == "ask" )
+	{
+		check( "host is asked where to play", menu_is( a, true, 40 ) );
+		check( "player 2 is not asked", !is_true( b.vd_menu_open ) || !is_true( level.vd_arena_on ) );
+		press( a, "use" );
+		wait 1;
+	}
 	check( "player 1 sees the class picker", menu_is( a, true, 40 ) );
 	if ( late )
 	{
@@ -242,6 +249,16 @@ tour_duo( a, b, late )
 		return;
 	}
 	LogPrint( "TOUR classes " + a.vd_kit.id + " and " + b.vd_kit.id + "\n" );
+	if ( GetDvar( "vd_tour_arena" ) == "1" )
+	{
+		tour_arena( a, b );
+		return;
+	}
+	if ( GetDvar( "vd_tour_arena" ) == "2" )
+	{
+		tour_relics( a, b );
+		return;
+	}
 	if ( GetDvar( "vd_tour_repack" ) == "1" )
 	{
 		tour_repack( b, a );	// only this, for a short run
@@ -290,6 +307,245 @@ tour_duo( a, b, late )
 	LogPrint( "TOUR player 2 down: " + b maps\_laststand::player_is_in_laststand() + "\n" );
 	wait 1;
 	check( "perk counter is 0 while down, it is " + b.num_perks, b.num_perks == 0 );
+}
+
+spot_text( e )
+{
+	return "(" + int( e.origin[0] ) + "," + int( e.origin[1] ) + "," + int( e.origin[2] ) + ")";
+}
+
+// Is there a zombie path node close to this place?
+walkable( from, to )
+{
+	nodes = GetAnyNodeArray( to, 200 );
+	return nodes.size > 0;
+}
+
+tour_arena( a, b )
+{
+	check( "arena is on", is_true( level.vd_arena_on ) );
+	check( "player 1 inside", a.origin[1] > -505 );
+	check( "player 2 inside", b.origin[1] > -505 );
+	check( "lobby is closed", !level.zones["foyer_zone"].is_enabled && !level.zones["foyer2_zone"].is_enabled );
+	check( "three rooms are open", level.zones["theater_zone"].is_enabled && level.zones["stage_zone"].is_enabled && level.zones["dressing_zone"].is_enabled );
+	check( "a box is out inside", level.chests.size == 3 && !is_true( level.chests[ level.chest_index ].hidden ) );
+	// A player-sized body cannot get through any of the sealed doors.
+	check( "lobby door shut", PlayerPhysicsTrace( ( 0, -120, 60 ), ( 0, -620, 130 ) )[1] > -515 );
+	check( "backstage door shut", PlayerPhysicsTrace( ( -760, 1274, 20 ), ( -960, 1274, 20 ) )[0] > -900 );
+	check( "dining door shut", PlayerPhysicsTrace( ( 1444, 1000, 20 ), ( 1444, 780, 20 ) )[1] > 860 );
+	check( "dressing door open", PlayerPhysicsTrace( ( 660, 1539, 30 ), ( 860, 1539, 30 ) )[0] > 850 );
+	m = GetEntArray( "zombie_vending", "targetname" );
+	for ( i = 0; i < m.size; i++ )
+	{
+		check( m[i].script_noteworthy + " inside at " + spot_text( m[i] ), m[i].origin[1] > -505 && walkable( a.origin, m[i].origin ) );
+	}
+	p = GetEntArray( "zombie_vending_upgrade", "targetname" )[0];
+	check( "Pack-a-Punch inside at " + spot_text( p ), p.origin[1] > 1000 && walkable( a.origin, p.origin ) );
+	for ( i = 0; i < level.vd_rl_stands.size; i++ )
+	{
+		LogPrint( "TOUR stand " + level.vd_rl_stands[i].relic.id + " " + spot_text( level.vd_rl_stands[i] ) + "\n" );
+	}
+	// Zombies have to come in and reach the players.
+	reached = 0;
+	most = 0;
+	outside = 0;
+	a SetOrigin( ( 13, 589, -40 ) );
+	b SetOrigin( ( 145, 1662, 0 ) );
+	for ( t = 0; t < 25; t++ )
+	{
+		wait 1;
+		zombies = GetAiSpeciesArray( "axis", "all" );
+		if ( zombies.size > most )
+		{
+			most = zombies.size;
+		}
+		for ( i = 0; i < zombies.size; i++ )
+		{
+			if ( zombies[i].origin[1] < -505 && t > 5 )
+			{
+				outside++;
+			}
+			if ( !is_true( zombies[i].tour_seen ) && ( Distance( zombies[i].origin, a.origin ) < 120 || Distance( zombies[i].origin, b.origin ) < 120 ) )
+			{
+				zombies[i].tour_seen = true;
+				reached++;
+			}
+		}
+	}
+	LogPrint( "TOUR most zombies at once " + most + "\n" );
+	check( "zombies reach the players: " + reached, reached >= 3 );
+	check( "no zombie left in the lobby: " + outside, outside == 0 );
+	// Final boss.
+	SetDvar( "vd_final_round", "" + ( level.round_number + 1 ) );
+	a.score = 0;
+	level thread tour_win_watch();
+	end_round( a );
+	press( a, "melee" );
+	if ( is_true( b.vd_menu_open ) )
+	{
+		press( b, "melee" );
+	}
+	for ( t = 0; t < 40 && !IsDefined( level.vd_boss ); t++ )
+	{
+		wait 0.5;
+	}
+	check( "the final boss comes", IsDefined( level.vd_boss ) && level.vd_boss_final );
+	if ( !IsDefined( level.vd_boss ) )
+	{
+		return;
+	}
+	wait 3;
+	LogPrint( "TOUR boss health " + level.vd_boss.maxhealth + " zombie health " + level.zombie_health + "\n" );
+	level.vd_boss.overrideActorDamage = undefined;
+	level.vd_boss DoDamage( level.vd_boss.health + 100000, level.vd_boss.origin, a );
+	wait 2;
+	check( "arena cleared, points paid: " + a.score, is_true( level.tour_won ) && a.score >= 10000 );
+}
+
+tour_win_watch()
+{
+	level waittill( "vd_arena_won" );
+	level.tour_won = true;
+}
+
+yes()
+{
+	return true;
+}
+
+// Five tough zombies in a row in front of a, so a hit can be measured.
+line_up( a )
+{
+	list = [];
+	for ( t = 0; t < 60 && list.size < 5; t++ )
+	{
+		list = [];
+		all = GetAiSpeciesArray( "axis", "all" );
+		for ( i = 0; i < all.size && list.size < 5; i++ )
+		{
+			if ( IsAlive( all[i] ) && is_true( all[i].completed_emerging_into_playable_area ) && !is_true( all[i].isdog ) && !is_true( all[i].vd_is_boss ) )
+			{
+				list[ list.size ] = all[i];
+			}
+		}
+		wait 0.5;
+	}
+	for ( i = 0; i < list.size; i++ )
+	{
+		if ( IsDefined( list[i] ) )
+		{
+			list[i].health = 100000;
+			list[i] ForceTeleport( a.origin + ( 0, 90 + 40 * i, 0 ), ( 0, 270, 0 ) );
+		}
+	}
+	return list;
+}
+
+// Each relic: bought at its stand, then one hit in a crowd.
+tour_relics( a, b )
+{
+	// Buying mid-switch must wait, not stop the game: bots really hold "none".
+	level.round_number = 12;
+	a.ignoreme = true;
+	pin = Spawn( "script_origin", a.origin );
+	a LinkTo( pin );
+	st = level.vd_rl_stands[0];
+	pin.origin = st.origin + ( 0, 0, 8 );
+	a.score = 30000;
+	a TakeAllWeapons();
+	wait 0.4;
+	a.vd_fake_use = true;
+	wait 1.2;
+	a.vd_fake_use = undefined;
+	check( "no sale with no gun in hand", a.score == 30000 && !IsDefined( a.vd_rl_own[ st.relic.gun ] ) );
+	replacefunc( scripts\sp\zom\vd_relics::vd_rl_hands_ready, ::yes );
+	for ( s = 0; s < level.vd_rl_stands.size; s++ )
+	{
+		st = level.vd_rl_stands[s];
+		r = st.relic;
+		a TakeAllWeapons();
+		a GiveWeapon( "m1911_zm" );
+		a.score = 30000;
+		pin.origin = st.origin + ( 0, 0, 8 );
+		wait 0.4;
+		a.vd_fake_use = true;
+		wait 1.2;
+		a.vd_fake_use = undefined;
+		check( r.id + " bought at its stand", IsDefined( a.vd_rl_own[ r.gun ] ) && a.score == 30000 - r.cost && a maps\_zombiemode_weapons::has_weapon_or_upgrade( r.gun ) );
+		pin.origin = ( 13, 589, -40 );
+		wait 0.3;
+		near = line_up( a );
+		wait 0.1;
+		if ( near.size < 5 || !IsDefined( near[0] ) )
+		{
+			check( r.id + ": enough zombies, " + near.size, false );
+			continue;
+		}
+		a SetPlayerAngles( VectorToAngles( near[0].origin + ( 0, 0, 40 ) - a GetEye() ) );
+		wait 0.1;
+		where = "";
+		for ( i = 0; i < near.size; i++ )
+		{
+			if ( IsDefined( near[i] ) )
+			{
+				where += spot_text( near[i] ) + " ";
+			}
+		}
+		LogPrint( "TOUR " + r.id + " me " + spot_text( a ) + " looking " + int( a GetPlayerAngles()[0] ) + "," + int( a GetPlayerAngles()[1] ) + " zombies " + where + "\n" );
+		a.vd_rl_next = 0;
+		a scripts\sp\zom\vd_relics::vd_rl_on_hit( near[0], r.gun, near[0].origin + ( 0, 0, 40 ) );
+		wait 0.6;
+		if ( r.id == "singularity" )
+		{
+			wait 3.5;
+		}
+		hurt = 0;
+		for ( i = 0; i < near.size; i++ )
+		{
+			if ( !IsDefined( near[i] ) || !IsAlive( near[i] ) || near[i].health < 100000 )
+			{
+				hurt++;
+			}
+		}
+		check( r.id + " hurt " + hurt + " of 5 zombies", hurt >= 3 );
+	}
+	// Box: with the chance at 100 the pick is a relic gun.
+	SetDvar( "vd_relic_chance", "100" );
+	b TakeAllWeapons();
+	b GiveWeapon( "m1911_zm" );
+	pick = scripts\sp\zom\vd_thundergun::vd_tg_choose_weapon( b );
+	check( "box rolls a relic: " + pick, IsDefined( b.vd_rl_pending ) && b.vd_rl_pending.gun == pick );
+	wait 0.5;
+	b maps\_zombiemode_weapons::treasure_chest_give_weapon( pick );
+	wait 5;
+	check( "box relic given", IsDefined( b.vd_rl_own[ pick ] ) );
+	// Pack-a-Punch effects.
+	b GiveWeapon( "python_upgraded_zm" );
+	wait 1.2;
+	check( "packed gun has an effect", IsDefined( b.vd_pf["python_upgraded_zm"] ) );
+	SetDvar( "vd_papfx_chance", "100" );
+	kinds = array( "fire", "frost", "shock" );
+	for ( i = 0; i < kinds.size; i++ )
+	{
+		z = scripts\sp\zom\vd_relics::vd_rl_nearest( a.origin, 2000, 1, undefined );
+		for ( t = 0; t < 20 && z.size == 0; t++ )
+		{
+			wait 0.5;
+			z = scripts\sp\zom\vd_relics::vd_rl_nearest( a.origin, 2000, 1, undefined );
+		}
+		b.vd_pf["python_upgraded_zm"] = kinds[i];
+		b.vd_pf_next = 0;
+		if ( z.size > 0 )
+		{
+			b scripts\sp\zom\vd_papfx::vd_pf_on_hit( z[0], "python_upgraded_zm" );
+			wait 0.3;
+			check( kinds[i] + " goes off", b.vd_pf_next > 0 );
+		}
+	}
+	wait 4.5;	// the slowed zombies get their speed back
+	b TakeWeapon( pick );
+	wait 6;
+	check( "no gun, no relic", !IsDefined( b.vd_rl_own[ pick ] ) );
 }
 
 // A 5th perk through the slot, and both bonus perks.
