@@ -217,7 +217,7 @@ vd_fn_gold_pick()
 		{
 			continue;
 		}
-		if ( IsDefined( z.overrideActorDamage ) || is_true( z.vd_elite ) || is_true( z.vd_gold ) )
+		if ( IsDefined( z.overrideActorDamage ) || is_true( z.vd_elite ) || is_true( z.vd_gold ) || IsDefined( z.vd_fiend ) )
 		{
 			continue;
 		}

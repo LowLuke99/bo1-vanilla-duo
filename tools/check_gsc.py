@@ -40,8 +40,9 @@ KEYWORDS = {
 # Engine built-ins the common zombie scripts never call, checked by hand:
 # replacefunc is Plutonium's, SetTimer is used by Moon's map script on a HUD elem.
 # setplayergravity / clearplayergravity: zombie_moon_gravity.gsc;
+# magicbullet: _zombiemode_weap_quantum_bomb.gsc;
 # setvelocity: zombie_temple_minecart.gsc (map scripts, not in the root ref).
-EXTRA_BUILTINS = {"logprint", "enableinvulnerability", "addtestclient", "disableinvulnerability", "jumpbuttonpressed", "replacefunc", "settimer", "setplayergravity", "clearplayergravity", "setvelocity"}
+EXTRA_BUILTINS = {"logprint", "enableinvulnerability", "addtestclient", "disableinvulnerability", "jumpbuttonpressed", "replacefunc", "settimer", "setplayergravity", "clearplayergravity", "setvelocity", "magicbullet"}
 
 INCLUDE_MAP = {
     "maps\\_utility": "_utility.gsc",

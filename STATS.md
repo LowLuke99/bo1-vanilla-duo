@@ -1,5 +1,7 @@
 # Vanilla+ Duo v0.8 - stats sheet
 
+> **v1.4:** new bosses, classes, Gun Buddy, Wild Drops, Fiends and Blood Moon: see the README.
+>
 > **v1.1:** the kit, kit XP, prestige and points-shop sections below are replaced by the 8 classes
 > and round-break upgrade shop. Current numbers: README, "Classes and the upgrade shop (v1.1)".
 

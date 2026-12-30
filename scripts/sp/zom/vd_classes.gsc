@@ -1,6 +1,6 @@
 // ============================================================================
 //  VANILLA+ DUO  -  Black Ops 1 Zombies tweaks for Plutonium T5
-//  vd_classes.gsc : 8 playstyle classes + the round-break upgrade shop
+//  vd_classes.gsc : 12 playstyle classes + the round-break upgrade shop
 //
 //  v1.1 rebuild. Every class pushes one way of playing: a strength, a
 //  drawback, 3 upgrade tracks (3 tiers each) and a late CAPSTONE. Upgrades
@@ -17,6 +17,7 @@
 //      MEDIC       Quick Revive + heal aura, self revive; guns 0.85x
 //      BANKER      +1000, 1.2x points; going down costs points; guns 0.9x
 //      SKIRMISHER  1.15x speed, dodge; 90 HP, takes 1.15x damage
+//      ENGINEER, PYROMANCER, GAMBLER, TIMEKEEPER: see vd_classes2.gsc
 //
 //  Controls (single buttons only, nothing held together):
 //      class picker (first spawn):  [FIRE] next  [AIM] back  [USE] pick
@@ -32,7 +33,7 @@
 //
 //  Dvars:
 //    vd_classes 1|0       on / off (read at map start)
-//    vd_class_time 45     picker seconds
+//    vd_class_time 60     picker seconds
 //    vd_shop_time 20      shop seconds
 //    vd_up_cost 1         upgrade price scale (2 = twice the price)
 //    vd_kit_zhp 1.5       % zombie health per average upgrade level
@@ -242,6 +243,7 @@ vd_cls_build()
 	vd_cls_set_cap( c, "afterimage", "AFTERIMAGE", "CAPSTONE - AFTERIMAGE: when nearly dead, zombies lose you for 3 s (every 45 s)" );
 	vd_cls_set_ab( c, "vanish", "VANISH", 75, "VANISH - double-tap [JUMP]", "ABILITY [JUMP x2] VANISH: zombies lose you + 1.5x speed for 5 s (every 75 s)" );
 
+	list = scripts\sp\zom\vd_classes2::vd_c2_build( list );
 	return list;
 }
 
@@ -273,6 +275,11 @@ vd_cls_general_build()
 	g[4].plain = "BONUS PERK";
 	g[4].text = "BONUS PERK, you never lose it: 1st STAMIN-UP, 2nd PHD FLOPPER (no self damage)";
 	g[4].short = "BONUS PERK";
+	g[5] = SpawnStruct();
+	g[5].id = "buddy";
+	g[5].plain = "GUN BUDDY";
+	g[5].text = "GUN BUDDY: a floating gun that shoots zombies for you. Buy again for a bigger gun (4 levels)";
+	g[5].short = "GUN BUDDY";
 	return g;
 }
 
@@ -294,7 +301,7 @@ vd_cls_boot()
 	}
 
 	vd_cls_dvar_default( "vd_classes", "1" );
-	vd_cls_dvar_default( "vd_class_time", "45" );
+	vd_cls_dvar_default( "vd_class_time", "60" );
 	vd_cls_dvar_default( "vd_shop_time", "20" );
 	vd_cls_dvar_default( "vd_ab_cd", "1" );
 	vd_cls_dvar_default( "vd_ab_ready", "0" );
@@ -312,7 +319,7 @@ vd_cls_boot()
 	level.vd_kit_avg_level = 1;	// read by vd_boss / vd_bounty for HP scaling
 	level.vd_tier_costs = array( 750, 2000, 4500 );
 	level.vd_tier_costs_strong = array( 1250, 3000, 6500 );
-	level.vd_strong_tracks = array( "plating", "deadeye", "collateral", "butcher", "firepower", "blast", "chain", "secondwind", "interest", "dodge" );
+	level.vd_strong_tracks = array( "plating", "deadeye", "collateral", "butcher", "firepower", "blast", "chain", "secondwind", "interest", "dodge", "overclock", "heat", "loaded", "rewind" );
 	level.vd_tier_rounds = array( 1, 8, 15 );
 	level.vd_cap_cost = 9000;
 	level.vd_cap_round = 20;
@@ -689,6 +696,8 @@ vd_cls_apply( c )
 			break;
 	}
 
+	self scripts\sp\zom\vd_classes2::vd_c2_apply();
+
 	self.overridePlayerDamage = ::vd_cls_player_damage;
 	self thread vd_cls_health_watch();
 	self thread vd_cls_speed_watch();
@@ -737,6 +746,10 @@ vd_cls_tiers_owned()
 	if ( self vd_cls_has_cap() )
 	{
 		total += 2;
+	}
+	if ( IsDefined( self.vd_bd_rank ) )
+	{
+		total += self.vd_bd_rank;	// bosses get tougher with a gun buddy too
 	}
 	return total;
 }
@@ -968,6 +981,7 @@ vd_cls_actor_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, v
 		damage = self.health + 10;
 	}
 
+	attacker scripts\sp\zom\vd_classes2::vd_c2_on_hit( self, vd_cls_bullet_mod( meansofdeath ) );
 	if ( damage >= self.health )
 	{
 		attacker thread vd_cls_on_kill( self.origin, meansofdeath, weapon, head );
@@ -1052,7 +1066,7 @@ vd_cls_out_mult( z, mod, weapon, head, special )
 			}
 			return 0.9;
 	}
-	return 1;
+	return self scripts\sp\zom\vd_classes2::vd_c2_out_mult( bullet, melee );
 }
 
 vd_cls_gunner_mult( weapon, melee, special )
@@ -1142,6 +1156,10 @@ vd_cls_on_kill( origin, mod, weapon, head )
 
 		case "banker":
 			self vd_cls_salvage( origin );
+			break;
+
+		default:
+			self scripts\sp\zom\vd_classes2::vd_c2_on_kill();
 			break;
 	}
 }
@@ -1246,9 +1264,15 @@ vd_cls_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sW
 	if ( IsDefined( result ) && result > 0 )
 	{
 		result = self vd_cls_unbreakable( result );
+		result = self scripts\sp\zom\vd_classes2::vd_c2_paradox( result );
 		if ( zombie_hit )
 		{
+			self thread scripts\sp\zom\vd_classes2::vd_c2_hurt();
 			self thread vd_cls_on_hit();
+			if ( IsDefined( eAttacker.vd_fiend ) && eAttacker.vd_fiend == "thief" )
+			{
+				self scripts\sp\zom\vd_fiends::vd_fd_steal( eAttacker );
+			}
 		}
 	}
 	return result;
@@ -1687,7 +1711,7 @@ vd_cls_ability_try()
 		return;
 	}
 	scale = vd_cls_clamp( GetDvarFloat( "vd_ab_cd" ), 0.1, 10 );
-	self.vd_ab_ready_at = GetTime() + int( a.cd * scale * 1000 );
+	self.vd_ab_ready_at = GetTime() + int( a.cd * scale * self scripts\sp\zom\vd_classes2::vd_c2_cooldown() * 1000 );
 	self playlocalsound( "zmb_cha_ching" );
 	self iPrintLnBold( "^3" + a.plain + "!" );
 	self thread vd_cls_ability_fire();
@@ -1732,6 +1756,9 @@ vd_cls_ability_fire()
 			self.vd_ab_until = GetTime() + 5000;
 			self vd_cls_burst( 1.5, 5 );
 			self thread vd_cls_ignore_for( 5 );
+			break;
+		default:
+			self scripts\sp\zom\vd_classes2::vd_c2_ability();
 			break;
 	}
 }
@@ -2204,6 +2231,17 @@ vd_cls_item_status( it )
 			it.cost = 5000 + 3000 * self.vd_bonus_perks.size;
 			it.round = 10;
 			break;
+		case "buddy":
+			if ( !is_true( level.vd_bd_ready ) || !IsDefined( self.vd_bd_rank ) || self.vd_bd_rank >= scripts\sp\zom\vd_buddy::vd_bd_max() )
+			{
+				it.state = "owned";
+				return;
+			}
+			costs = array( 2500, 5000, 9000, 14000 );
+			rounds = array( 3, 8, 14, 20 );
+			it.cost = costs[ self.vd_bd_rank ];
+			it.round = rounds[ self.vd_bd_rank ];
+			break;
 	}
 	it.deal = IsDefined( self.vd_deal ) && self.vd_deal == it.ref.plain;
 	if ( it.deal )
@@ -2514,6 +2552,9 @@ vd_cls_shop_buy( it )
 			break;
 		case "bonus":
 			self scripts\sp\zom\vd_perks::vd_pk_give_bonus();
+			break;
+		case "buddy":
+			self scripts\sp\zom\vd_buddy::vd_bd_upgrade();
 			break;
 	}
 	vd_cls_update_avg();

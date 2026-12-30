@@ -24,7 +24,7 @@ GSC-only (no new models, sounds or menus) unless marked.
 |------|-----|
 | Kit ultimates (Iron Wall, Ghost, Lifeline, Jackpot, Lock and Load, Bloodbath) | Built in v0.8, removed before release: Luke didn't want them, and late game they were free every round (40 kills to charge). |
 
-## Next up: Blood Moon (Luke likes it, build later)
+## Built in v1.4: Blood Moon (first plan below; what was built is in the README)
 
 Every 10th round from round 30 (30, 40, 50 ...) is a **Blood Moon**, not on dog rounds:
 

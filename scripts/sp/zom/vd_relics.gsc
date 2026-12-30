@@ -368,6 +368,10 @@ vd_rl_stand_watch()
 // syringe must not be swapped away either.
 vd_rl_hands_ready()
 {
+	if ( self has_powerup_weapon() )
+	{
+		return false;	// Death Machine or GUN ROULETTE
+	}
 	held = self GetCurrentWeapon();
 	guns = self GetWeaponsListPrimaries();
 	for ( i = 0; i < guns.size; i++ )

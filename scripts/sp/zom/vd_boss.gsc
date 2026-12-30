@@ -17,7 +17,8 @@
 //    * if it falls out of the map or gets stuck, it is respawned at a zombie
 //      spawn point with the health it had left
 //    * when it dies it drops a Max Ammo
-//    * BOSS TYPES (vd_boss_types 1): each boss is one of
+//    * BOSS TYPES (vd_boss_types 1): which boss comes depends on the round.
+//      The list and the powers of the newer ones are in vd_bosspower.gsc.
 //        BRUTE     1.5x health, runs instead of sprinting, body shots do 50%
 //                  (headshots and the knife do full damage)
 //        STALKER   0.9x health, no glow until it has lost 25% of its health
@@ -43,6 +44,8 @@
 //    vd_boss_types 1|0   Brute / Stalker / Splitter (0 = plain boss)
 //    vd_boss_streak_hp 1 extra health multiplier per boss already killed
 //    vd_boss_enrage 90   seconds before it enrages (0 = never)
+//    vd_boss_late 15     from this round a boss also comes without dogs ...
+//    vd_boss_every 3     ... when the last one was this many rounds ago
 //    vd_debug 0|1        print boss spawn, health and Thunder Gun hits
 //  Test shortcuts (host console):
 //    vd_boss_dogs 1      next round is a dog round, and ends this round now
@@ -95,6 +98,8 @@ vd_boss_boot()
 	vd_boss_dvar_default( "vd_boss_types", "1" );
 	vd_boss_dvar_default( "vd_boss_streak_hp", "1" );
 	vd_boss_dvar_default( "vd_boss_enrage", "90" );
+	vd_boss_dvar_default( "vd_boss_every", "3" );
+	vd_boss_dvar_default( "vd_boss_late", "15" );
 	vd_boss_dvar_default( "vd_hard", "0" );
 	vd_boss_dvar_default( "vd_debug", "0" );
 	SetDvar( "vd_boss_dogs", "" );
@@ -104,6 +109,7 @@ vd_boss_boot()
 	level.vd_boss_pending = false;
 	level.vd_boss = undefined;
 	level.vd_boss_kills = 0;
+	level.vd_boss_round = 0;
 	level.vd_boss_type = "plain";
 	level.vd_boss_born = 0;
 	level.vd_boss_enraged = false;
@@ -180,11 +186,20 @@ vd_boss_round_watch()
 	{
 		level waittill( "start_of_round" );
 
-		if ( !level.vd_boss_pending || flag( "dog_round" ) )
+		if ( flag( "dog_round" ) )
+		{
+			continue;
+		}
+		if ( level.round_number >= GetDvarInt( "vd_boss_late" ) && level.round_number - level.vd_boss_round >= GetDvarInt( "vd_boss_every" ) )
+		{
+			level.vd_boss_pending = true;
+		}
+		if ( !level.vd_boss_pending )
 		{
 			continue;
 		}
 		level.vd_boss_pending = false;
+		level.vd_boss_round = level.round_number;
 
 		if ( !vd_boss_enabled() )
 		{
@@ -266,29 +281,23 @@ vd_boss_spawn( health_left )
 		streak = 5;
 	}
 	mult += GetDvarFloat( "vd_boss_streak_hp" ) * streak;
-	switch ( level.vd_boss_type )
-	{
-		case "brute":
-			mult *= 1.5;
-			break;
-		case "stalker":
-			mult *= 0.9;
-			break;
-	}
+	mult *= scripts\sp\zom\vd_bosspower::vd_bp_health( level.vd_boss_type );
 	mult *= 1 + 0.25 * vd_boss_hard();
 	if ( is_true( level.vd_boss_final ) )
 	{
-		mult *= 2.5;	// arena final boss (vd_arena.gsc)
+		mult *= 1.7;	// arena final boss, on top of the Overlord's 1.5 (vd_arena.gsc)
 	}
-	ai.maxhealth = int( level.zombie_health * mult );
+	full = int( level.zombie_health * mult );
+	ai.maxhealth = full;
 	if ( IsDefined( health_left ) && health_left > 0 && health_left < ai.maxhealth )
 	{
 		ai.health = health_left;
 	}
 	else
 	{
-		ai.health = ai.maxhealth;
+		ai.health = full;
 	}
+	ai.maxhealth = full;	// writing health changes maxhealth too
 
 	ai.thundergun_fling_func = ::vd_boss_thundergun_hit;
 	ai.thundergun_knockdown_func = ::vd_boss_thundergun_knockdown;
@@ -303,11 +312,7 @@ vd_boss_spawn( health_left )
 	ai.flung = 1;
 	ai.vd_trap_next = 0;
 
-	ai.vd_boss_speed = "sprint";
-	if ( level.vd_boss_type == "brute" )
-	{
-		ai.vd_boss_speed = "run";
-	}
+	ai.vd_boss_speed = scripts\sp\zom\vd_bosspower::vd_bp_speed( level.vd_boss_type );
 	ai maps\_zombiemode_spawner::set_zombie_run_cycle( ai.vd_boss_speed );
 
 	// The Stalker shows its glow only once a player hurts it.
@@ -327,6 +332,7 @@ vd_boss_spawn( health_left )
 	ai thread vd_boss_stuck_watch();
 	ai thread vd_boss_health_debug();
 	ai thread vd_boss_unmark();
+	ai scripts\sp\zom\vd_bosspower::vd_bp_start( level.vd_boss_type );
 
 	if ( fresh && is_true( level.vd_boss_final ) )
 	{
@@ -334,21 +340,7 @@ vd_boss_spawn( health_left )
 	}
 	else if ( fresh )
 	{
-		switch ( level.vd_boss_type )
-		{
-			case "brute":
-				iprintlnbold( "^1BRUTE BOSS^7 - body shots do half: aim for the head" );
-				break;
-			case "stalker":
-				iprintlnbold( "^1STALKER BOSS^7 - hidden: it glows once it is hurt" );
-				break;
-			case "splitter":
-				iprintlnbold( "^1SPLITTER BOSS^7 - 4 more come when it dies" );
-				break;
-			default:
-				iprintlnbold( "^1BOSS ZOMBIE^7 - kill it for a Max Ammo" );
-				break;
-		}
+		scripts\sp\zom\vd_bosspower::vd_bp_announce( level.vd_boss_type );
 	}
 	vd_boss_debug( "spawned " + level.vd_boss_type + "  hp " + ai.health + "/" + ai.maxhealth + "  (" + mult + "x " + level.zombie_health + ")" );
 	return ai;
@@ -374,8 +366,7 @@ vd_boss_pick_type()
 	{
 		return "plain";
 	}
-	types = array( "brute", "stalker", "splitter" );
-	return types[ RandomInt( types.size ) ];
+	return scripts\sp\zom\vd_bosspower::vd_bp_pick();
 }
 
 // self = boss
@@ -478,6 +469,7 @@ vd_boss_damage( inflictor, attacker, damage, flags, meansofdeath, weapon, vpoint
 		{
 			damage = int( damage * 0.75 );
 		}
+		damage = self scripts\sp\zom\vd_bosspower::vd_bp_filter( damage, attacker, meansofdeath );
 		if ( damage < 1 )
 		{
 			damage = 1;

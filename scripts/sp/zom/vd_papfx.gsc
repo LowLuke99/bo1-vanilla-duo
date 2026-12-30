@@ -63,6 +63,10 @@ vd_pf_watch()
 		guns = self GetWeaponsListPrimaries();
 		for ( i = 0; i < guns.size; i++ )
 		{
+			if ( IsDefined( self.vd_wd_gun ) && self.vd_wd_gun == guns[i] )
+			{
+				continue;	// a GUN ROULETTE gun, gone in 5 seconds
+			}
 			if ( !IsDefined( self.vd_pf[ guns[i] ] ) && maps\_zombiemode_weapons::is_weapon_upgraded( guns[i] ) && scripts\sp\zom\vd_guns::vd_gun_type( guns[i] ) != "wonder" )
 			{
 				self vd_pf_roll( guns[i] );

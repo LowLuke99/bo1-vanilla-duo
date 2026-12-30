@@ -37,6 +37,9 @@ stock.
 | 23 | Rebuild: 8 playstyle classes, round-break upgrade shop, single-button controls | `vd_classes.gsc` + every HUD file | v1.1; its menus were still blank, see goal 24 |
 | 24 | Menu text fix: every HUD string is a plain `"..."` string | every HUD file | v1.1.2, class picker and class HUD seen on screen (solo, Kino) |
 | 25 | Shop fits on screen: 8 HUD elements instead of 17, class HUD steps aside, AMMO works with the starting pistol | `vd_classes.gsc`, `vd_rounds.gsc` | v1.1.2, tested with bots, new layout not seen on screen yet |
+| 26 | 7 new bosses by round, boss health bar, bosses without dog rounds late | `vd_bosspower.gsc`, `vd_boss.gsc` | v1.4, tested with bots |
+| 27 | 4 new classes: Engineer, Pyromancer, Gambler, Timekeeper | `vd_classes2.gsc` | v1.4, tested with bots |
+| 28 | Gun Buddy, Wild Drops, Fiends, Blood Moon | `vd_buddy.gsc`, `vd_wild.gsc`, `vd_fiends.gsc`, `vd_bloodmoon.gsc` | v1.4, tested with bots |
 
 **v0.8 was played to round 28 (2026-12-18): bosses felt hard but fair; menu text was invisible. The v0.9 font change and the v1.1 precaching did not fix it. v1.1.2 uses plain strings, which the game does draw.**
 
@@ -54,7 +57,7 @@ The release zip is still v0.7.1, from before the classes and the shop. For the n
 - **Without git:** on GitHub press **Code > Download ZIP** and unzip it.
 
 Then double-click `Install Vanilla+ Duo.bat` in that folder. In game the top-left message says
-**Vanilla+ Duo v1.3 loaded**.
+**Vanilla+ Duo v1.4 loaded**.
 
 **Just play: no console commands needed.** The mod starts on its standard balance (`vd_hard 0`,
 everything on), aimed at a duo that reached round 37: elites from round 20, and it gets hard from
@@ -77,6 +80,64 @@ Download: https://github.com/LowLuke99/bo1-vanilla-duo/releases/latest/download/
 To remove: `Uninstall Vanilla+ Duo.bat`. To also bring OVERDRIVE back, run
 `powershell -ExecutionPolicy Bypass -File uninstall.ps1 -RestoreOverdrive`.
 
+## New in v1.4: bosses, classes, Gun Buddy, Wild Drops, Fiends, Blood Moon
+
+Every part is tested with bots on a hidden server. Not seen on a real screen yet.
+
+**10 bosses.** Which one comes depends on the round, never the same one twice in a row. A health bar
+at the top shows its name. From round 15 a boss also comes when the last one was 3 rounds ago, even
+without dogs, and has 5% more health per round (at most 2x). Boss powers never down you by
+themselves; only its hits do.
+
+| Boss | Rounds | Power | What to do |
+|---|---|---|---|
+| BRUTE | 1-22 | body shots do half | aim for the head |
+| STALKER | 1-22 | hidden until it is hurt | listen, shoot first |
+| SPLITTER | 1-27 | 4 more come when it dies | kill it with room around you |
+| LEAPER | 8+ | jumps onto the red mark under you | move off the mark |
+| PYRO | 8+ | the ground burns behind it | do not run in circles |
+| TEMPEST | 12+ | calls lightning on red marks | stay off the marks |
+| NECROMANCER | 14+ | raises zombies; with 3 alive it takes half damage | kill those first |
+| WARDEN | 20+ | shield for 9 s (blue bar) | knife it or blow it up |
+| LEECH LORD | 20+ | drains players close to it and heals | keep your distance |
+| OVERLORD | 28+ | 3 phases with 3 random powers from this list | also the final boss of the arena |
+
+**4 new classes** (12 in total), each with tracks, a capstone and an ability on double-tap [JUMP].
+
+| Class | Strength | Drawback | Ability | Capstone |
+|---|---|---|---|---|
+| ENGINEER | starts with a Gun Buddy, buddies do 1.5x | own guns 0.8x | SENTRY: a fast gun that holds a spot | TWIN BUDDY: a second one |
+| PYROMANCER | bullets set zombies on fire | bullets 0.8x | INFERNO: a ring of fire around you | HELLWALKER: zombies near you catch fire |
+| GAMBLER | every hit rolls up to 2x | bad rolls do 0.5x | ROLL THE DICE: a wild drop, points, Max Ammo or bad luck | ALL IN: 5 in 100 hits do 10x |
+| TIMEKEEPER | a hit on you slows the zombies around you | guns 0.9x | TIME STOP: zombies freeze for 6 s | PARADOX: once a round a killing hit is undone |
+
+**Gun Buddy.** A gun that floats next to you and shoots by itself. 4 levels in the upgrade shop: 2500,
+5000, 9000, 14000 points from round 3, 8, 14, 20. Level 4 also fires rockets. Bleeding out costs one level.
+
+**Wild Drops.** 2.5 in 100 kills, at most 2 a round, for both players: GUN ROULETTE (a new packed gun
+every few seconds), TIME FREEZE (one hit shatters a zombie), GROUND SLAM (jump to send a shockwave),
+GUN SWARM (4 guns circle you).
+
+**Fiends.** From round 6, at most 2 at once: BOMBER (blows up next to you), SHOCKER (teleports), THIEF
+(steals 500 points; kill it to get them back with extra).
+
+**Blood Moon.** Round 10 and every 8th after it: red screen, sprinting zombies with 25% more health,
+lightning on red marks. Nobody bleeds out: 1500 points each and a Max Ammo.
+
+LOW GRAVITY is no longer in the random mutators.
+
+| Setting | Default | |
+|---|---|---|
+| `vd_boss_bar` | 1 | boss health bar |
+| `vd_boss_late` / `vd_boss_every` | 15 / 3 | extra bosses without dogs: from this round, every so many rounds |
+| `vd_buddy` / `vd_buddy_power` | 1 / 1 | Gun Buddy on, damage scale |
+| `vd_wild_chance` | 2.5 | Wild Drops per 100 kills (0 = off) |
+| `vd_fiend_round` | 6 | first round with Fiends (99 = off) |
+| `vd_bloodmoon`, `vd_bm_start`, `vd_bm_every` | 1, 10, 8 | Blood Moon |
+
+Try one now, in the host console: `vd_boss_kind warden`, `vd_wild_give swarm`, `vd_fiend_spawn thief`,
+`vd_buddy_give 4`, `vd_bm_next 1`.
+
 ## Small arena, relic guns, Pack-a-Punch effects (v1.3)
 
 Tested with bots on a hidden server. Not seen on a real screen yet.
@@ -84,7 +145,7 @@ Tested with bots on a hidden server. Not seen on a real screen yet.
 **Small arena (Kino).** The host is asked at the start: SMALL ARENA or FULL MAP ([FIRE] switches,
 [USE] picks, no pick in 20 seconds = arena). The arena is the theater, the stage and the dressing
 room. Power is on, all five perk machines, the box and the Pack-a-Punch are inside, and the other
-doors stay shut. At round 20 the **final boss** comes: 2.5x the health of a normal boss. Beating it
+doors stay shut. At round 20 the **final boss** comes, an OVERLORD with 2.5x the health of a normal boss. Beating it
 pays 10000 points each, and the game goes on.
 
 **Perk shuffle.** The perk machines trade places every game, on the full map too.
@@ -118,15 +179,15 @@ Quick look, in the host console: `vd_relic_give storm` (or `widow`, `dragon`, `s
 
 ## Classes and the upgrade shop (v1.1)
 
-`vd_classes.gsc`. v1.1 replaces the old kits, kit XP, prestige and gun kits with **8 playstyle
-classes**. Each one has a strength, a drawback, 3 upgrade tracks (3 tiers each) and a late
+`vd_classes.gsc`. v1.1 replaces the old kits, kit XP, prestige and gun kits with **playstyle
+classes** (8 here, 4 more in v1.4). Each one has a strength, a drawback, 3 upgrade tracks (3 tiers each) and a late
 **capstone**. You buy upgrades with normal points.
 
 **Controls: single buttons only, nothing held together.**
 
 | Menu | When | Buttons |
 |---|---|---|
-| Class picker | first spawn, 45 s | [FIRE] next, [AIM] back, [USE] pick |
+| Class picker | first spawn, 60 s | [FIRE] next, [AIM] back, [USE] pick |
 | Upgrade shop | opens by itself at **every round break**, 20 s | [FIRE] down, [AIM] up, [USE] buy, [MELEE] close |
 
 The shop is a scrolling list: your points at the top, then the selected row, big and yellow, between
@@ -189,7 +250,7 @@ elite rewards now pay points (10 per old XP point).
 | Dvar | Default | What |
 |---|---|---|
 | `vd_classes` | 1 | Classes on/off, read at map start |
-| `vd_class_time` | 45 | Picker seconds |
+| `vd_class_time` | 60 | Picker seconds |
 | `vd_shop_time` | 20 | Shop seconds |
 | `vd_up_cost` | 1 | Upgrade price scale |
 | `vd_kit_zhp` | 1.5 | Zombie health % per average upgrade level above 1 |
@@ -393,7 +454,7 @@ From round 6, every 2nd round (not dog rounds, never the same twice in a row), s
 
 | Mutator | Effect |
 |---|---|
-| LOW GRAVITY | jump higher, fall slower (skipped on Moon) |
+| LOW GRAVITY | jump higher, fall slower. Only with `vd_mut_next lowgrav` since v1.4 |
 | SPRINTERS | every zombie runs; kills +10 points |
 | HEADHUNTER | bullet headshot kills +50 points |
 | OVERCHARGED | your guns +50% damage |
@@ -427,7 +488,7 @@ Dvars: `vd_fun`, `vd_gold_round`. Delete `vd_fun.gsc` to remove both.
 
 ## Testing v1.1 (host, solo is fine)
 
-1. Top-left: **Vanilla+ Duo v1.3 loaded**. Picker shows **words**: class name, green strength, red
+1. Top-left: **Vanilla+ Duo v1.4 loaded**. Picker shows **words**: class name, green strength, red
    drawback, 3 blue tracks, pink capstone, countdown. [FIRE]/[AIM] flip classes, [USE] picks.
    If the box is still empty, read the kill feed (bottom left): it prints the same text. Tell Claude.
 2. Top right: your class name and 3 track lines ending in TIER 0 (dim).
@@ -514,7 +575,7 @@ No Numa's flogger never ragdoll it (`trap_reaction_func`, `.flung`), so the flog
 it. Ascension's monkey rounds are
 not hooked: the Max Ammo drop lives in the map-only monkey script.
 
-**Boss types** (v0.8, `vd_boss_types`): each boss rolls one.
+**Boss types** (v0.8, `vd_boss_types`; 7 more since v1.4, see the top).
 **Brute**: 1.5x health, runs instead of sprinting, body shots do 50% (headshots and the knife full).
 **Stalker**: 0.9x health, no glow until it has lost 25% of its health. **Splitter**: when it dies, 4 sprinting
 zombies with 2x the round's health spawn; the Max Ammo drops once they are dead (or after 120 s).

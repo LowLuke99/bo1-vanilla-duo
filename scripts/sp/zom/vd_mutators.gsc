@@ -4,9 +4,9 @@
 //
 //  From round vd_mut_start (6), every vd_mut_every (2) rounds rolls a twist
 //  for that one round. It shows at the top under the challenge line.
-//  Never in dog rounds. Never the same one twice in a row.
+//  Never in dog rounds or a Blood Moon. Never the same one twice in a row.
 //
-//      LOW GRAVITY      everyone jumps higher and falls slower (not on Moon)
+//      LOW GRAVITY      only with the test shortcut (Luke does not like it)
 //      SPRINTERS        every zombie runs; kills pay +10 points
 //      HEADHUNTER       bullet headshot kills pay +50 points
 //      OVERCHARGED      your guns do +50% damage
@@ -85,7 +85,7 @@ vd_mu_boot()
 	level.vd_mu_last = "";
 	level.vd_mu_force = "";
 	level.vd_mu_boom_time = 0;
-	level.vd_mu_ids = array( "lowgrav", "sprint", "headhunter", "overcharged", "vampire", "chain", "tough" );
+	level.vd_mu_ids = array( "sprint", "headhunter", "overcharged", "vampire", "chain", "tough" );
 
 	while ( !IsDefined( level.flag ) || !IsDefined( level.flag["begin_spawning"] ) )
 	{
@@ -138,7 +138,7 @@ vd_mu_round_watch()
 	for ( ;; )
 	{
 		level waittill( "start_of_round" );
-		if ( vd_mu_dog_round() )
+		if ( vd_mu_dog_round() || scripts\sp\zom\vd_bloodmoon::vd_bm_now() )
 		{
 			continue;
 		}

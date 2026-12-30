@@ -408,6 +408,10 @@ vd_gun_slot_snapshot()
 	guns = self GetWeaponsListPrimaries();
 	for ( i = 0; i < guns.size; i++ )
 	{
+		if ( IsDefined( self.vd_wd_gun ) && self.vd_wd_gun == guns[i] )
+		{
+			continue;	// a GUN ROULETTE gun is only borrowed
+		}
 		s = SpawnStruct();
 		s.weapon = guns[i];
 		s.clip = self GetWeaponAmmoClip( guns[i] );
@@ -469,7 +473,7 @@ vd_gun_near_pap()
 // What the machine offers for the gun in your hands, or undefined.
 vd_gun_repack_offer()
 {
-	if ( GetDvarInt( "vd_repack" ) != 1 || !level.vd_pap_on || !self vd_gun_playing() || !self vd_gun_near_pap() )
+	if ( GetDvarInt( "vd_repack" ) != 1 || !level.vd_pap_on || self has_powerup_weapon() || !self vd_gun_playing() || !self vd_gun_near_pap() )
 	{
 		return undefined;
 	}
